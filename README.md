@@ -69,6 +69,7 @@ Event-driven microservice architecture. See [docs/03_architecture/architecture.m
 | Supervisor feedback | [docs/10_supervisor_feedback.md](docs/10_supervisor_feedback.md) |
 | Research article (draft) and its experiment | [docs/11_paper/manuscript.md](docs/11_paper/manuscript.md), [ml/experiments/inflation/](ml/experiments/inflation/), behaviour simulator [sim/](sim/), EdNet calibration [ml/ednet/](ml/ednet/) |
 | Stage reports | [docs/06_reports/pre-defense-1.md](docs/06_reports/pre-defense-1.md) |
+| Capstone Project course (CP 2026): PA1 report and prior-work snapshot | [docs/13_capstone/pa1_problem_definition.md](docs/13_capstone/pa1_problem_definition.md), [docs/13_capstone/prior_work_snapshot.md](docs/13_capstone/prior_work_snapshot.md) |
 
 ## Repository structure
 
