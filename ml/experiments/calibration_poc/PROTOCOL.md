@@ -49,3 +49,4 @@ Among accepted candidates the one with the highest mean recall at 12 % prevalenc
 ## Changes
 
 - 22 December 2026, before the first run: the harness check uses 200 repetitions instead of one copy, for the reason given there.
+- 22 December 2026, after the first run: the run showed that C2 and C3 are silent on many quizzes, because with a small reference more than 5 % of its own calibration attempts lie outside the range on some feature and no usable cutoff exists. Two outputs were added to describe this: the number of silent quizzes, and an exploratory table with 120 to 960 reference students on ten larger quizzes (seeds 3101-3110). The candidates, the criterion and the decision rule are unchanged, and the exploratory table does not enter the decision.
