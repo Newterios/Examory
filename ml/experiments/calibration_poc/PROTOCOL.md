@@ -1,0 +1,51 @@
+# PoC protocol: does the rule detector hold its false-positive rate on a quiz it was not calibrated on?
+
+Task LMS-49. Written on 22 December 2026, before the first run. Changes made after a run are listed in the last section.
+
+## Why this component
+
+The course MVP shows a teacher the attempts flagged by the quantile rules (H1, 14 November 2026). On 23 November the first run of those rules on the platform (pull request #39) flagged both crafted attempts of the M4 scenario and four of its eight ordinary attempts. The rules had been calibrated on the stage-1 generator, and all four extra alerts named one feature, the variance of answer times. If this happens in a real quiz, the teacher gets a list that is mostly noise and an ordinary student is put on it. The risk register rates this R3, and tasks LMS-47, LMS-49 and LMS-55 depend on the answer.
+
+## Technical question
+
+Which calibration keeps the false-positive rate of the rules at or below 5 % on a quiz the detector has never seen, and what recall is left?
+
+## Candidates
+
+A 2 x 2 design: where the reference comes from, and whether both tails of a feature count.
+
+| ID | Reference and cutoff | Tails |
+|---|---|---|
+| C0 | Demo artifact: generator, 2,000 students, seed 42, cutoff chosen on the generator's validation cohorts. This is what #39 deploys | both |
+| C1 | As C0, cutoff chosen again for the one-sided score | suspicious tail only |
+| C2 | The quiz's own earlier attempts, no labels used. Half of the reference cohorts fit the ranks, the other half set the cutoff | both |
+| C3 | As C2 | suspicious tail only |
+
+Suspicious tail, fixed here: low for the mean, median, 10th percentile, final answer time and duration; high for the fast-answer share, answer changes (count and share), z-score, synchronous peers, answer agreement and rarity agreement. Variance of answer times, score, and the missing-value indicators have no suspicious tail and do not raise a signal under C1 and C3.
+
+For C2 and C3 the cutoff is the smallest score such that at most 5 % of the calibration attempts reach it. Cheating attempts inside the reference stay there, because a real quiz has no labels.
+
+## Data
+
+- `examory-sim`, world `bl` (cheating simulated as behaviour), parameters `ml/ednet/calibration.json`, mechanisms `sim/params/mechanisms.json`.
+- 20 quizzes, seeds 3001-3020. These seeds were not used in the H1 experiment (1001-1020). Each quiz has its own 20 questions, 300 students in 15 cohorts and 3 attempts per student.
+- Two prevalences: 12 % of all attempts, and 1.67 % (about 5 % of final attempts).
+- In every quiz 6 cohorts are the reference (120 students) and 9 are the test. The assignment is a seeded permutation. Test cohorts are never used to fit or to set a cutoff.
+- Everything is synthetic. The result says nothing about real misconduct.
+
+## Measurements
+
+- False-positive rate on ordinary test attempts and recall on cheating test attempts, per quiz, then the mean over the 20 quizzes with a 95 % bootstrap interval over quizzes (10,000 resamples).
+- Recall per cheating type. Lift: precision divided by prevalence in the test cohorts.
+- Sensitivity to the size of the reference: 2, 4 and 6 cohorts (40, 80, 120 students).
+- Harness check: the ten attempts of the M4 scenario are rebuilt in Python with the same pseudo-random draws. C0 has to reproduce the published result of #39 (both crafted attempts, four ordinary ones, all four on variance).
+
+## Success criterion and decision rule
+
+A candidate is accepted if, at both prevalences, the mean false-positive rate is at most 5 % with an upper interval bound of at most 7 %, and the lower bound of the lift is above 1.
+
+Among accepted candidates the one with the highest mean recall at 12 % prevalence is adopted. If two are within 2 percentage points, the one with fewer moving parts wins (C0, then C1, C2, C3). If none is accepted, the rules go to shadow mode as well, and the M4 demonstration shows signals marked as not calibrated.
+
+## Changes after the first run
+
+None.
