@@ -38,7 +38,7 @@ For C2 and C3 the cutoff is the smallest score such that at most 5 % of the cali
 - False-positive rate on ordinary test attempts and recall on cheating test attempts, per quiz, then the mean over the 20 quizzes with a 95 % bootstrap interval over quizzes (10,000 resamples).
 - Recall per cheating type. Lift: precision divided by prevalence in the test cohorts.
 - Sensitivity to the size of the reference: 2, 4 and 6 cohorts (40, 80, 120 students).
-- Harness check: the ten attempts of the M4 scenario are rebuilt in Python with the same pseudo-random draws. C0 has to reproduce the published result of #39 (both crafted attempts, four ordinary ones, all four on variance).
+- Harness check: the ten attempts of the M4 scenario are rebuilt in Python. The Go test labels its random draws with question ids created by the server, so the individual times differ from run to run and one run cannot be copied exactly. The scenario is therefore repeated 200 times. C0 has to flag both crafted attempts every time, and the four ordinary attempts of #39, named only for variance, have to be a typical outcome.
 
 ## Success criterion and decision rule
 
@@ -46,6 +46,6 @@ A candidate is accepted if, at both prevalences, the mean false-positive rate is
 
 Among accepted candidates the one with the highest mean recall at 12 % prevalence is adopted. If two are within 2 percentage points, the one with fewer moving parts wins (C0, then C1, C2, C3). If none is accepted, the rules go to shadow mode as well, and the M4 demonstration shows signals marked as not calibrated.
 
-## Changes after the first run
+## Changes
 
-None.
+- 22 December 2026, before the first run: the harness check uses 200 repetitions instead of one copy, for the reason given there.
