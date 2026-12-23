@@ -159,7 +159,7 @@ class ServiceTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(prefix="anomaly-svc-")
         root = Path(cls.tmp.name)
         cls.csv = root / "quiz.csv"
-        subprocess.run([sys.executable, "ml/datasets/generate_quiz_behavior.py", "--students", "120", "--seed", "42",
+        subprocess.run([sys.executable, "ml/datasets/generate_quiz_behavior.py", "--students", "200", "--seed", "42",
                         "--output", str(cls.csv)], check=True, capture_output=True)
         write_json(root / "split.json", create_manifest(cls.csv, 42))
         train(cls.csv, root / "split.json", root / "model")
