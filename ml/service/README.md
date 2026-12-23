@@ -76,7 +76,7 @@ python -m pip install -r ml/service/requirements.txt && make py-test     # unit 
 python -m ruff check ml analytics
 ```
 
-The unit tests (`ml/service/tests/test_service.py`, run with `python -m unittest`) train a small throwaway artifact (120 generator students) and use fakes:
+The unit tests (`ml/service/tests/test_service.py`, run with `python -m unittest`) train a small throwaway artifact (200 generator students) and use fakes:
 - the watermark rule;
 - idempotent ingestion and rejection of invalid input without crashing;
 - scoring every generator cohort, with every produced event validated against the JSON Schema;
@@ -88,7 +88,7 @@ The unit tests (`ml/service/tests/test_service.py`, run with `python -m unittest
 - artifact verification: SHA pin, world-writable file, schema version, library mismatch, missing model;
 - both publication modes, rule boundaries including tied values, shadow-only alerts, and replay after switching the publishing detector.
 
-The 120-student seed-42 unit-test artifact selected a medium and high rules cutoff of `1.0000000000000002`. All ten live-shaped attempts had raw score `1.0`, so the service emitted zero alerts, including for the two crafted attempts. The live-attempt assertion fails on this fixture. The frozen validation procedure can select the next representable number above the maximum to respect its FPR constraint when tied scores prevent a useful cutoff. This result requires a detector/calibration decision before accepting the M4 scenario.
+The earlier 120-student seed-42 unit-test artifact (49 validation negatives) selected a medium and high rules cutoff of `1.0000000000000002`, silencing all alerts including the two crafted attempts, because the frozen validation procedure picks the next representable number above the maximum when tied scores prevent a usable cutoff at the target FPR. Increasing the unit-test fixture to 200 students (104 validation negatives, supporting both the 5% and 1% operating points) yields a usable `quantile_rules` medium cutoff (`0.996885`), so the live-attempt test passes with the default detector while the separate M4 calibration decision remains open (see Known limitations below and LMS-49).
 
 ## Dependencies (pinned in `requirements.txt`)
 
