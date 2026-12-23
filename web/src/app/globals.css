@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #fafafb;
+  --bg-surface: #ffffff;
+  --text-primary: #111827;
+  --text-secondary: #5b6472;
+  --accent: #1f3a5f;
+  --accent-hover: #182e4c;
+  --border: #e3e6ec;
+  --track: #e5e8ee;
+  --selected: #eef1f6;
+  --warning: #b45309;
+  --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --error-text: #b91c1c;
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-ink: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-border: var(--border);
+  --color-track: var(--track);
+  --color-selected: var(--selected);
+  --color-warning: var(--warning);
+  --color-error-bg: var(--error-bg);
+  --color-error-border: var(--error-border);
+  --color-error-text: var(--error-text);
+  --font-sans: var(--font-geist), "Geist", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-geist), "Geist", system-ui, -apple-system, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
