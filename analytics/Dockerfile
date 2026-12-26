@@ -13,6 +13,7 @@ RUN addgroup -S analytics && adduser -S analytics -G analytics
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
+COPY prototypes ./prototypes
 USER analytics
 EXPOSE 8090
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Examory — Analytics Dashboard Prototypes (LMS-16)</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header-inner">
+        <a class="brand" href="./index.html">Examory Analytics Prototypes</a>
+        <nav class="nav-links" aria-label="Dashboard prototypes">
+          <a class="nav-link" href="./student-dashboard.html">Student dashboard</a>
+          <a class="nav-link" href="./teacher-dashboard.html">Teacher dashboard</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container">
+      <h1>Chart.js Dashboard Prototypes</h1>
+      <p class="subtitle">
+        Synthetic fixture-backed prototypes for <strong>LMS-16</strong> following
+        <code>docs/04_uml/prototypes/dashboards_spec.md</code>. All charts include accessible
+        HTML table alternatives (<code>NFR-14</code>) and explicit UI state toggles
+        (<code>NFR-15</code>).
+      </p>
+      <div class="grid grid-2">
+        <section class="card">
+          <h2>Student Dashboard</h2>
+          <p class="subtitle">
+            Module progress bar chart, normalized quiz score trend, weak topics with
+            insufficient-data state, recommended materials, and deadlines in
+            <code>Asia/Almaty</code>.
+          </p>
+          <p style="margin-top: 16px">
+            <a class="nav-link active" href="./student-dashboard.html">Open student prototype</a>
+          </p>
+        </section>
+        <section class="card">
+          <h2>Teacher Dashboard</h2>
+          <p class="subtitle">
+            Score distribution histogram, group trend, learning-support candidates (kept
+            separate from misconduct), and variant comparison (7 d vs 30 d baseline).
+          </p>
+          <p style="margin-top: 16px">
+            <a class="nav-link active" href="./teacher-dashboard.html">Open teacher prototype</a>
+          </p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
