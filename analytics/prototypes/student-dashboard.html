@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Examory — Student Dashboard Prototype (Chart.js)</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header-inner">
+        <a class="brand" href="./index.html">Examory Analytics Prototypes</a>
+        <nav class="nav-links" aria-label="Dashboard prototypes">
+          <a class="nav-link active" href="./student-dashboard.html">Student dashboard</a>
+          <a class="nav-link" href="./teacher-dashboard.html">Teacher dashboard</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <h1>Student Dashboard</h1>
+      <p class="subtitle">
+        Synthetic fixture preview · Algorithms and Data Structures · Timezone:
+        <strong>Asia/Almaty</strong>
+      </p>
+
+      <div class="toolbar" aria-label="Prototype state controls">
+        <div class="state-buttons" role="group" aria-label="UI state">
+          <button class="state-btn" type="button" data-state="populated" aria-pressed="true">
+            Populated
+          </button>
+          <button class="state-btn" type="button" data-state="empty" aria-pressed="false">
+            Empty
+          </button>
+          <button class="state-btn" type="button" data-state="loading" aria-pressed="false">
+            Loading
+          </button>
+          <button class="state-btn" type="button" data-state="stale" aria-pressed="false">
+            Stale
+          </button>
+          <button class="state-btn" type="button" data-state="error" aria-pressed="false">
+            Error
+          </button>
+        </div>
+        <div class="meta" id="freshness-meta">Last refresh: loading…</div>
+      </div>
+
+      <div id="state-banner" hidden></div>
+      <div id="dashboard-content"></div>
+    </main>
+
+    <script src="./vendor/chart.umd.min.js"></script>
+    <script src="./student-dashboard.js"></script>
+  </body>
+</html>
