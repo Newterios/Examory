@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -26,6 +26,7 @@ import {
   type RiskSignal,
   type RiskStatus,
 } from "@/lib/grading/types";
+import { FreshnessBanner } from "@/components/ui/FreshnessBanner";
 import { formatAlmatyDateTime } from "@/lib/quizzes/format";
 
 const STATUS_OPTIONS: Array<{ value: "" | RiskStatus; label: string }> = [
@@ -98,21 +99,31 @@ export function RiskListPanel() {
   const [items, setItems] = useState<RiskSignal[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>(DEFAULT_RISK_NOTICE);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [staleError, setStaleError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [loadedFilterKey, setLoadedFilterKey] = useState<string>("");
+  const hasLoadedOnceRef = useRef(false);
+  const lastFilterKeyRef = useRef<string>("");
+
+  const filterKey = `${statusFilter}|${appliedCourse}|${appliedQuiz}`;
 
   const triggerReload = useCallback(() => {
     setIsLoading(true);
     setError(null);
+    setStaleError(null);
     setLoadMoreError(null);
     setReloadCount((n) => n + 1);
   }, []);
 
   useEffect(() => {
     let active = true;
+    const isSameFilterRefresh =
+      hasLoadedOnceRef.current && lastFilterKeyRef.current === filterKey;
 
     listRisks(fetchWithAuth, {
       status: statusFilter || undefined,
@@ -122,22 +133,35 @@ export function RiskListPanel() {
     })
       .then((page) => {
         if (!active) return;
+        hasLoadedOnceRef.current = true;
+        lastFilterKeyRef.current = filterKey;
+        setLoadedFilterKey(filterKey);
         setItems(page.items);
         setNextCursor(page.next_cursor);
         if (page.notice) {
           setNotice(page.notice);
         }
+        setLastUpdatedAt(new Date().toISOString());
+        setStaleError(null);
         setError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setItems([]);
-        setNextCursor(null);
-        setError(
+        const message =
           err instanceof GradingApiError
             ? err.message
-            : "Unable to load risk signals. Please try again.",
-        );
+            : "Unable to load risk signals. Please try again.";
+        // Preserve already-loaded signals as stale data only on same-filter refresh (NFR-15).
+        if (isSameFilterRefresh) {
+          setStaleError(message);
+          setError(null);
+        } else {
+          lastFilterKeyRef.current = filterKey;
+          setLoadedFilterKey(filterKey);
+          setItems([]);
+          setNextCursor(null);
+          setError(message);
+        }
       })
       .finally(() => {
         if (!active) return;
@@ -147,7 +171,7 @@ export function RiskListPanel() {
     return () => {
       active = false;
     };
-  }, [fetchWithAuth, statusFilter, appliedCourse, appliedQuiz, reloadCount]);
+  }, [fetchWithAuth, statusFilter, appliedCourse, appliedQuiz, filterKey, reloadCount]);
 
   function handleStatusSelect(value: "" | RiskStatus) {
     if (value === statusFilter) return;
@@ -242,6 +266,14 @@ export function RiskListPanel() {
         </button>
       </div>
 
+      {/* Freshness / stale banner (NFR-15) */}
+      <FreshnessBanner
+        lastUpdatedAt={lastUpdatedAt}
+        staleError={staleError}
+        onRetry={triggerReload}
+        isRetrying={isLoading}
+      />
+
       {/* Human-in-the-loop notice banner (FR-26 / FR-28) */}
       <div className="flex items-start gap-2.5 rounded-[8px] border border-border bg-selected px-4 py-3 text-[13px] leading-5 text-ink">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
@@ -285,6 +317,8 @@ export function RiskListPanel() {
             <input
               id="course-filter"
               type="text"
+              aria-invalid={Boolean(filterError)}
+              aria-describedby={filterError ? "risk-filter-error" : undefined}
               value={courseDraft}
               onChange={(e) => setCourseDraft(e.target.value)}
               placeholder="e.g. c_10"
@@ -299,6 +333,8 @@ export function RiskListPanel() {
             <input
               id="quiz-filter"
               type="text"
+              aria-invalid={Boolean(filterError)}
+              aria-describedby={filterError ? "risk-filter-error" : undefined}
               value={quizDraft}
               onChange={(e) => setQuizDraft(e.target.value)}
               placeholder="e.g. quiz-id"
@@ -325,6 +361,7 @@ export function RiskListPanel() {
 
         {filterError && (
           <div
+            id="risk-filter-error"
             role="alert"
             className="mt-3 flex items-start gap-2 rounded-[6px] border border-error-border bg-error-bg px-3 py-2 text-[13px] text-error-text"
           >
@@ -335,8 +372,12 @@ export function RiskListPanel() {
       </section>
 
       {/* Signal list */}
-      {isLoading ? (
-        <div className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
+      {isLoading && loadedFilterKey !== filterKey ? (
+        <div
+          role="status"
+          aria-busy="true"
+          className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary"
+        >
           Loading risk signals...
         </div>
       ) : error ? (

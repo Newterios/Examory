@@ -80,9 +80,17 @@ function AttemptPageContent() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6"
+      >
         {isInitializing || isLoading ? (
-          <div className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
+          <div
+            role="status"
+            aria-busy="true"
+            className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary"
+          >
             Loading attempt...
           </div>
         ) : !user ? null : error ? (
