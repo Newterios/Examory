@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   LogOut,
   RotateCw,
 } from "lucide-react";
+import { FreshnessBanner } from "@/components/ui/FreshnessBanner";
 import { useAuth } from "@/lib/auth/context";
 import { listQuizzes, QuizApiError } from "@/lib/quizzes/api";
 import { formatAlmatyDateTime, formatDuration } from "@/lib/quizzes/format";
@@ -31,11 +32,15 @@ export default function DashboardPage() {
   const [quizzes, setQuizzes] = useState<StudentQuizListItem[]>([]);
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(true);
   const [quizzesError, setQuizzesError] = useState<string | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [staleError, setStaleError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const hasLoadedQuizzesRef = useRef(false);
 
   const handleRefreshQuizzes = useCallback(() => {
     setIsLoadingQuizzes(true);
     setQuizzesError(null);
+    setStaleError(null);
     setReloadCount((n) => n + 1);
   }, []);
 
@@ -54,17 +59,25 @@ export default function DashboardPage() {
     listQuizzes(fetchWithAuth, { limit: 20 })
       .then((page) => {
         if (!active) return;
+        hasLoadedQuizzesRef.current = true;
         setQuizzes(page.items);
+        setLastUpdatedAt(new Date().toISOString());
+        setStaleError(null);
         setQuizzesError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setQuizzes([]);
-        setQuizzesError(
+        const message =
           err instanceof QuizApiError
             ? err.message
-            : "Unable to load assigned quizzes. Please try again.",
-        );
+            : "Unable to load assigned quizzes. Please try again.";
+        if (hasLoadedQuizzesRef.current) {
+          setStaleError(message);
+          setQuizzesError(null);
+        } else {
+          setQuizzes([]);
+          setQuizzesError(message);
+        }
       })
       .finally(() => {
         if (!active) return;
@@ -88,7 +101,13 @@ export default function DashboardPage() {
 
   if (isInitializing || !user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page px-4">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        role="status"
+        aria-busy="true"
+        className="flex min-h-screen items-center justify-center bg-page px-4"
+      >
         <p className="text-[15px] text-secondary">Loading session...</p>
       </main>
     );
@@ -117,7 +136,11 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6"
+      >
         <div className="space-y-1">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">
             Welcome, {user.display_name}
@@ -166,9 +189,17 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div className="mt-4 border-t border-border pt-4">
-              {isLoadingQuizzes ? (
-                <p className="text-[15px] text-secondary">Loading assigned quizzes...</p>
+            <div className="mt-4 space-y-4 border-t border-border pt-4">
+              <FreshnessBanner
+                lastUpdatedAt={lastUpdatedAt}
+                staleError={staleError}
+                onRetry={handleRefreshQuizzes}
+                isRetrying={isLoadingQuizzes}
+              />
+              {isLoadingQuizzes && lastUpdatedAt === null ? (
+                <p role="status" aria-busy="true" className="text-[15px] text-secondary">
+                  Loading assigned quizzes...
+                </p>
               ) : quizzesError ? (
                 <div
                   role="alert"

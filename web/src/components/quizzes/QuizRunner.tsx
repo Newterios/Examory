@@ -75,6 +75,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
 
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const submitButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const sortedQuestions = useMemo(
     () => [...attempt.questions].sort((a, b) => a.index - b.index),
@@ -256,7 +257,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
     });
   }, [activeQuestion, attempt.status, ensureQuestionShown]);
 
-  // Modal keyboard focus and Escape dismissal.
+  // Modal keyboard focus trap and Escape dismissal.
   useEffect(() => {
     if (!isSubmitOpen) return;
     cancelButtonRef.current?.focus();
@@ -265,6 +266,23 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
       if (event.key === "Escape" && !isSubmitting) {
         setIsSubmitOpen(false);
         submitButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
@@ -745,7 +763,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
           aria-modal="true"
           aria-labelledby="submit-dialog-title"
         >
-          <div className="w-full max-w-[440px] rounded-[8px] border border-border bg-surface p-6">
+          <div
+            ref={dialogRef}
+            className="w-full max-w-[440px] rounded-[8px] border border-border bg-surface p-6"
+          >
             <h2
               id="submit-dialog-title"
               className="text-[22px] font-semibold leading-tight text-ink"

@@ -131,59 +131,61 @@ export function QuizStartCard({ quiz, onReload, nowMs }: QuizStartCardProps) {
         </h1>
 
         <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-border pt-6 sm:grid-cols-2">
-          <div className="flex items-start gap-2.5">
-            <HelpCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-secondary"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <div>
-              <dt className="text-[13px] text-secondary">Questions</dt>
-              <dd className="text-[15px] font-medium text-ink">{quiz.question_count}</dd>
-            </div>
+          <div>
+            <dt className="flex items-center gap-2 text-[13px] text-secondary">
+              <HelpCircle
+                className="h-4 w-4 shrink-0 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Questions</span>
+            </dt>
+            <dd className="mt-1 pl-6 text-[15px] font-medium text-ink">
+              {quiz.question_count}
+            </dd>
           </div>
 
-          <div className="flex items-start gap-2.5">
-            <Clock
-              className="mt-0.5 h-4 w-4 shrink-0 text-secondary"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <div>
-              <dt className="text-[13px] text-secondary">Time limit</dt>
-              <dd className="text-[15px] font-medium text-ink">
-                {formatDuration(quiz.time_limit_sec)}
-              </dd>
-            </div>
+          <div>
+            <dt className="flex items-center gap-2 text-[13px] text-secondary">
+              <Clock
+                className="h-4 w-4 shrink-0 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Time limit</span>
+            </dt>
+            <dd className="mt-1 pl-6 text-[15px] font-medium text-ink">
+              {formatDuration(quiz.time_limit_sec)}
+            </dd>
           </div>
 
-          <div className="flex items-start gap-2.5">
-            <RotateCcw
-              className="mt-0.5 h-4 w-4 shrink-0 text-secondary"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <div>
-              <dt className="text-[13px] text-secondary">Attempts used</dt>
-              <dd className="text-[15px] font-medium text-ink">
-                {quiz.attempts_used} / {quiz.max_attempts}
-              </dd>
-            </div>
+          <div>
+            <dt className="flex items-center gap-2 text-[13px] text-secondary">
+              <RotateCcw
+                className="h-4 w-4 shrink-0 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Attempts used</span>
+            </dt>
+            <dd className="mt-1 pl-6 text-[15px] font-medium text-ink">
+              {quiz.attempts_used} / {quiz.max_attempts}
+            </dd>
           </div>
 
-          <div className="flex items-start gap-2.5">
-            <Calendar
-              className="mt-0.5 h-4 w-4 shrink-0 text-secondary"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <div>
-              <dt className="text-[13px] text-secondary">Availability</dt>
-              <dd className="text-[13px] leading-5 text-ink">
-                <div>From: {formatAlmatyDateTime(quiz.assignment.opens_at)}</div>
-                <div>Until: {formatAlmatyDateTime(quiz.assignment.closes_at)}</div>
-              </dd>
-            </div>
+          <div>
+            <dt className="flex items-center gap-2 text-[13px] text-secondary">
+              <Calendar
+                className="h-4 w-4 shrink-0 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Availability</span>
+            </dt>
+            <dd className="mt-1 pl-6 text-[13px] leading-5 text-ink">
+              <div>From: {formatAlmatyDateTime(quiz.assignment.opens_at)}</div>
+              <div>Until: {formatAlmatyDateTime(quiz.assignment.closes_at)}</div>
+            </dd>
           </div>
         </dl>
 
