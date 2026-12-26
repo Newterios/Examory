@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GraduationCap, LogOut } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Clock,
+  GraduationCap,
+  LogOut,
+  RotateCw,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
+import { listQuizzes, QuizApiError } from "@/lib/quizzes/api";
+import { formatAlmatyDateTime, formatDuration } from "@/lib/quizzes/format";
+import type { StudentQuizListItem } from "@/lib/quizzes/types";
 
 const ROLE_LABELS: Record<string, string> = {
   student: "Student",
@@ -14,14 +25,56 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, isInitializing, signOut } = useAuth();
+  const { user, isInitializing, signOut, fetchWithAuth } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const [quizzes, setQuizzes] = useState<StudentQuizListItem[]>([]);
+  const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(true);
+  const [quizzesError, setQuizzesError] = useState<string | null>(null);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  const handleRefreshQuizzes = useCallback(() => {
+    setIsLoadingQuizzes(true);
+    setQuizzesError(null);
+    setReloadCount((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!isInitializing && !user) {
       router.replace("/login");
     }
   }, [isInitializing, user, router]);
+
+  useEffect(() => {
+    if (isInitializing || user?.role !== "student") {
+      return;
+    }
+
+    let active = true;
+    listQuizzes(fetchWithAuth, { limit: 20 })
+      .then((page) => {
+        if (!active) return;
+        setQuizzes(page.items);
+        setQuizzesError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setQuizzes([]);
+        setQuizzesError(
+          err instanceof QuizApiError
+            ? err.message
+            : "Unable to load assigned quizzes. Please try again.",
+        );
+      })
+      .finally(() => {
+        if (!active) return;
+        setIsLoadingQuizzes(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isInitializing, user, fetchWithAuth, reloadCount]);
 
   async function handleSignOut() {
     if (isSigningOut) return;
@@ -98,14 +151,90 @@ export default function DashboardPage() {
           </dl>
         </section>
 
-        <section className="rounded-[8px] border border-border bg-surface p-6">
-          <h2 className="text-[16px] font-semibold text-ink">Upcoming M4 views</h2>
-          <p className="mt-2 text-[15px] leading-[1.5] text-secondary">
-            This is the initial authenticated shell for the Examory web client (LMS-45).
-            Upcoming views will connect quiz taking, teacher risk review, and personalized
-            learning analytics to the platform services.
-          </p>
-        </section>
+        {user.role === "student" ? (
+          <section className="rounded-[8px] border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[16px] font-semibold text-ink">Assigned quizzes</h2>
+              <button
+                type="button"
+                onClick={handleRefreshQuizzes}
+                disabled={isLoadingQuizzes}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+              >
+                <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div className="mt-4 border-t border-border pt-4">
+              {isLoadingQuizzes ? (
+                <p className="text-[15px] text-secondary">Loading assigned quizzes...</p>
+              ) : quizzesError ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-3.5 py-3 text-[13px] text-error-text"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{quizzesError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRefreshQuizzes}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected"
+                  >
+                    <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              ) : quizzes.length === 0 ? (
+                <p className="text-[15px] text-secondary">
+                  No quizzes are assigned to your group yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {quizzes.map((quiz) => (
+                    <li
+                      key={quiz.id}
+                      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="space-y-1">
+                        <h3 className="text-[16px] font-semibold text-ink">
+                          {quiz.title}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-secondary">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                            {formatDuration(quiz.time_limit_sec)}
+                          </span>
+                          <span>Max attempts: {quiz.max_attempts}</span>
+                          <span>
+                            Closes: {formatAlmatyDateTime(quiz.assignment.closes_at)}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        href={`/quizzes/${encodeURIComponent(quiz.id)}`}
+                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[6px] bg-accent px-4 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover"
+                      >
+                        <span>Open quiz</span>
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-[8px] border border-border bg-surface p-6">
+            <h2 className="text-[16px] font-semibold text-ink">Upcoming M4 views</h2>
+            <p className="mt-2 text-[15px] leading-[1.5] text-secondary">
+              Teacher risk review (LMS-47) and analytics views will connect here next.
+              Quiz-taking screens (LMS-46) are available to student accounts.
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );
