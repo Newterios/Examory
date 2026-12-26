@@ -1,6 +1,6 @@
 # Examory Web Client
 
-Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Implements project setup, login, and token refresh (`LMS-45`) plus the student quiz-taking flow (`LMS-46`) aligned with the `auth` and `quizzes` service contracts from `LMS-38` (PR #31) and the design tokens in [`../docs/04_uml/prototypes/student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
+Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Implements project setup, login, and token refresh (`LMS-45`), the student quiz-taking flow (`LMS-46`), and the teacher/admin risk review screen (`LMS-47`) aligned with the `auth`, `quizzes`, and `grading` service contracts from `LMS-38` (PR #31) and the design tokens in [`../docs/04_uml/prototypes/student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
 
 ## Local Setup
 
@@ -31,9 +31,11 @@ Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Implement
 ## Routes
 
 - `/login` — sign-in form with RFC 9457 error handling.
-- `/dashboard` — account summary and, for students, the list of assigned quizzes.
+- `/dashboard` — account summary, assigned quizzes (students), and Risk review entry card (teachers/admins).
 - `/quizzes/[quizId]` — quiz details, `Asia/Almaty` availability window, and Start / Resume attempt actions.
 - `/attempts/[attemptId]` — timed quiz runner (server-synced countdown, `shown` tracking, serialized answer saving with retry, submit confirmation dialog with `Idempotency-Key`, and finalized result view).
+- `/risks` — teacher/admin list of risk signals with status, course ID, and quiz ID filters plus pagination.
+- `/risks/[riskId]` — signal explanation, evidence panel (`mean_answer_time_ms`, nullable `z_score`, `synchronous_with`), human-in-the-loop notice, and confirm/dismiss form (teachers only; admins read-only).
 
 ## Auth Contract & Token Refresh
 
@@ -66,6 +68,16 @@ All quiz requests run through `fetchWithAuth()` against `/api/quizzes/*` (proxie
 | `POST` | `/api/quizzes/v1/attempts/{attemptId}/questions/{questionId}/shown` | Record first display time (server clock) |
 | `PUT` | `/api/quizzes/v1/attempts/{attemptId}/answers/{questionId}` | Save `{selected_option_ids}` (awaits `shown`; retries once on `409 question_not_shown`) |
 | `POST` | `/api/quizzes/v1/attempts/{attemptId}/submit` | Finalize attempt with a stable `Idempotency-Key` header |
+
+## Grading / Risk Review Contract (`LMS-47`)
+
+All grading requests run through `fetchWithAuth()` against `/api/grading/*` (proxied to `grading` via the gateway). Only teachers and administrators may read risk signals; only teachers may submit reviews (`FR-25`, `FR-26`).
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/grading/v1/risks` | List signals filtered by `status`, `course_id`, `quiz_id`, paginated by `cursor` |
+| `GET` | `/api/grading/v1/risks/{riskId}` | Load signal explanation, evidence, attempt summary, `ETag: "v<version>"` (audited) |
+| `POST` | `/api/grading/v1/risks/{riskId}/review` | Confirm or dismiss with `{decision, comment}`, `If-Match`, and `Idempotency-Key` |
 
 ## Design Tokens
 
