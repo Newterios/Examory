@@ -49,6 +49,9 @@ type settings struct {
 	logLevel                                  string
 	accessTTL, refreshTTL, familyMaxAge       time.Duration
 	hashConcurrency                           int
+	campusNetworks                            []*net.IPNet
+	loginFailures, campusLoginFailures        int
+	apiPerIP                                  int
 }
 
 func load() (settings, error) {
@@ -75,10 +78,21 @@ func load() (settings, error) {
 		refreshTTL:        e.Duration("AUTH_REFRESH_TTL", 7*24*time.Hour, config.DurationRange{Min: time.Hour, Max: 30 * 24 * time.Hour}),
 		familyMaxAge:      e.Duration("AUTH_SESSION_MAX_AGE", 30*24*time.Hour, config.DurationRange{Min: time.Hour, Max: 90 * 24 * time.Hour}),
 		hashConcurrency:   e.Int("AUTH_HASH_CONCURRENCY", 4, config.IntRange{Min: 1, Max: 64}),
+
+		loginFailures:       e.Int("AUTH_LOGIN_FAILURES_PER_IP", 10, config.IntRange{Min: 1, Max: 10000}),
+		campusLoginFailures: e.Int("AUTH_CAMPUS_LOGIN_FAILURES", 100, config.IntRange{Min: 1, Max: 10000}),
+		apiPerIP:            e.Int("AUTH_RATE_LIMIT_PER_IP", 3000, config.IntRange{Min: 10, Max: 100000}),
 	}
 	e.Check(len(s.kafka) > 0, "AUTH_KAFKA_BROKERS", "is required")
 	e.Check(s.signingSeed != "" || s.devMode, "AUTH_JWT_SIGNING_KEY", "is required unless AUTH_DEV_MODE=true")
 	e.Check((s.bootstrapEmail == "") == (s.bootstrapPassword == ""), "AUTH_BOOTSTRAP_ADMIN_PASSWORD", "must be set together with AUTH_BOOTSTRAP_ADMIN_EMAIL")
+	for _, cidr := range e.List("AUTH_CAMPUS_CIDRS", nil) {
+		_, n, err := net.ParseCIDR(cidr)
+		e.Check(err == nil, "AUTH_CAMPUS_CIDRS", "must be a comma-separated list of CIDRs such as 203.0.113.7/32")
+		if err == nil {
+			s.campusNetworks = append(s.campusNetworks, n)
+		}
+	}
 	e.Check(s.familyMaxAge >= s.refreshTTL, "AUTH_SESSION_MAX_AGE", "must be >= AUTH_REFRESH_TTL")
 	return s, e.Err()
 }
@@ -228,6 +242,11 @@ func run() error {
 		AllowOrigins: cfg.corsOrigins,
 		JWKS:         jwks,
 		Limiter:      limiter,
+
+		LoginFailuresPerIP:  cfg.loginFailures,
+		CampusLoginFailures: cfg.campusLoginFailures,
+		CampusNetworks:      cfg.campusNetworks,
+		APIPerIP:            cfg.apiPerIP,
 		Checks: map[string]httpx.CheckFunc{
 			"postgres": pool.Ping,
 			"redis":    redisx.Ping(rdb),

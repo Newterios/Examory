@@ -91,7 +91,7 @@ When the flag is off, any of these headers → **400 `simulation_disabled`**. Wh
 | `QUIZZES_SIM_CLOCK` | `disabled` | `enabled` only for research replay |
 | `QUIZZES_ANSWER_GRACE` | `2s` | 0–30 s |
 | `QUIZZES_SWEEP_INTERVAL` | `5s` | 1 s–5 min |
-| `QUIZZES_RATE_LIMIT_PER_IP` / `_PER_SUBJECT` | `600` / `300` per minute | raise for replay |
+| `QUIZZES_RATE_LIMIT_PER_IP` / `_PER_SUBJECT` | `6000` / `300` per minute. The IP limit is only a flood guard: a whole university can share one address | raise for replay |
 | `QUIZZES_TRUSTED_PROXIES` | none | CIDRs whose `X-Forwarded-For` is trusted (the gateway) |
 | `QUIZZES_CORS_ORIGINS` | none | exact-match allow-list |
 | `QUIZZES_DEV_MODE` | `false` | lets the producer auto-create topics |

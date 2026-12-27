@@ -29,17 +29,21 @@ const CookiePath = "/v1/auth"
 
 // Config configures the router.
 type Config struct {
-	Engine        httpx.EngineConfig
-	CookieSecure  bool
-	RefreshTTL    time.Duration
-	AllowOrigins  []string // also allowed for the CSRF Origin check
-	JWKS          authn.JWKSet
-	Limiter       ratelimit.Limiter
-	LoginPerIP    int           // login attempts per IP per LoginWindow (20)
-	LoginWindow   time.Duration // (5m)
-	APIPerIP      int           // requests per IP per minute (300)
-	APIPerSubject int           // requests per user per minute (600)
-	Checks        map[string]httpx.CheckFunc
+	Engine       httpx.EngineConfig
+	CookieSecure bool
+	RefreshTTL   time.Duration
+	AllowOrigins []string // also allowed for the CSRF Origin check
+	JWKS         authn.JWKSet
+	Limiter      ratelimit.Limiter
+	// Only failed logins count per IP: a whole class, or the whole
+	// university, can share one public address.
+	LoginFailuresPerIP  int           // per LoginWindow (10)
+	CampusLoginFailures int           // the same for CampusNetworks (100)
+	CampusNetworks      []*net.IPNet  // shared university addresses
+	LoginWindow         time.Duration // (1m)
+	APIPerIP            int           // requests per IP per minute (3000)
+	APIPerSubject       int           // requests per user per minute (600)
+	Checks              map[string]httpx.CheckFunc
 }
 
 // Handler holds the HTTP dependencies.
@@ -51,14 +55,17 @@ type Handler struct {
 
 // NewRouter builds the Gin engine with all routes.
 func NewRouter(svc *app.Service, verifier *authn.Verifier, cfg Config) (*gin.Engine, error) {
-	if cfg.LoginPerIP <= 0 {
-		cfg.LoginPerIP = 20
+	if cfg.LoginFailuresPerIP <= 0 {
+		cfg.LoginFailuresPerIP = 10
+	}
+	if cfg.CampusLoginFailures <= 0 {
+		cfg.CampusLoginFailures = 100
 	}
 	if cfg.LoginWindow <= 0 {
-		cfg.LoginWindow = 5 * time.Minute
+		cfg.LoginWindow = time.Minute
 	}
 	if cfg.APIPerIP <= 0 {
-		cfg.APIPerIP = 300
+		cfg.APIPerIP = 3000
 	}
 	if cfg.APIPerSubject <= 0 {
 		cfg.APIPerSubject = 600
@@ -82,7 +89,7 @@ func NewRouter(svc *app.Service, verifier *authn.Verifier, cfg Config) (*gin.Eng
 	perSub := httpx.RateLimit(cfg.Limiter, lg, "api_sub", cfg.APIPerSubject, time.Minute, httpx.BySubject)
 
 	a := e.Group("/v1/auth", perIP, h.sameOrigin)
-	a.POST("/login", httpx.RateLimit(cfg.Limiter, lg, "login_ip", cfg.LoginPerIP, cfg.LoginWindow, httpx.ByIP), h.login)
+	a.POST("/login", h.login)
 	a.POST("/refresh", h.refresh)
 	a.POST("/logout", h.logout)
 
@@ -278,12 +285,36 @@ func (h *Handler) login(c *gin.Context) {
 	if !httpx.BindJSON(c, &req, maxAuthBody) {
 		return
 	}
-	s, err := h.svc.Login(c.Request.Context(), req.Email, req.Password, clientIP(c))
+	// Checked before the password hash, so a blocked address costs no CPU.
+	ctx, key, limit := c.Request.Context(), "login_fail:"+httpx.ByIP(c), h.loginFailureLimit(c)
+	if d, err := h.cfg.Limiter.Peek(ctx, key, limit); err != nil {
+		h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", err.Error()))
+	} else if !d.Allowed {
+		httpx.TooManyRequests(c, d.RetryAfter)
+		return
+	}
+	s, err := h.svc.Login(ctx, req.Email, req.Password, clientIP(c))
 	if err != nil {
+		if errors.Is(err, domain.ErrInvalidCredentials) {
+			if _, lerr := h.cfg.Limiter.Allow(ctx, key, limit, h.cfg.LoginWindow); lerr != nil {
+				h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", lerr.Error()))
+			}
+		}
 		h.fail(c, err)
 		return
 	}
 	h.writeSession(c, s)
+}
+
+func (h *Handler) loginFailureLimit(c *gin.Context) int {
+	if ip := net.ParseIP(c.ClientIP()); ip != nil {
+		for _, n := range h.cfg.CampusNetworks {
+			if n.Contains(ip) {
+				return h.cfg.CampusLoginFailures
+			}
+		}
+	}
+	return h.cfg.LoginFailuresPerIP
 }
 
 func (h *Handler) refresh(c *gin.Context) {

@@ -79,7 +79,7 @@ Every risk response carries `notice`: a signal is a relative ranking for teacher
 | `GRADING_JWKS_URL` | — (required) | auth JWKS |
 | `GRADING_JWT_ISSUER` / `GRADING_JWT_AUDIENCE` | `examory-auth` / `examory` | |
 | `GRADING_CONSUMER_GROUP` | `grading` | also the dedup namespace |
-| `GRADING_RATE_LIMIT_PER_IP` / `_PER_SUBJECT` | 600 / 300 per minute | |
+| `GRADING_RATE_LIMIT_PER_IP` / `_PER_SUBJECT` | 6000 / 300 per minute | |
 | `GRADING_TRUSTED_PROXIES`, `GRADING_CORS_ORIGINS`, `GRADING_LOG_LEVEL`, `GRADING_DEV_MODE` | | as in the other services |
 
 ## Run and test

@@ -90,6 +90,10 @@ Payloads carry identifiers only — no e-mail or names (NFR-9). `context.group_i
 | `AUTH_REFRESH_TTL` | `168h` | lifetime of each refresh token |
 | `AUTH_SESSION_MAX_AGE` | `720h` | absolute lifetime of a session family regardless of rotation |
 | `AUTH_HASH_CONCURRENCY` | `4` | max simultaneous Argon2id computations (19 MiB each) |
+| `AUTH_LOGIN_FAILURES_PER_IP` | `10` | failed logins per IP per minute; successful logins do not count |
+| `AUTH_CAMPUS_CIDRS` | none | public addresses of the university network |
+| `AUTH_CAMPUS_LOGIN_FAILURES` | `100` | the same limit for `AUTH_CAMPUS_CIDRS` |
+| `AUTH_RATE_LIMIT_PER_IP` | `3000` | all requests per IP per minute (flood guard) |
 | `AUTH_LOG_LEVEL` | `info` | |
 
 **Key rotation:** generate a new seed; deploy with the new `AUTH_JWT_SIGNING_KEY` and the old public key in `AUTH_JWT_EXTRA_PUBLIC_KEYS`; remove the old key after 10 minutes (access-token TTL) plus the JWKS cache time (5 min).
@@ -116,7 +120,7 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 
 | Threat | Mitigation |
 |---|---|
-| Online password guessing / credential stuffing | per-IP limit on login (20 / 5 min, Redis with in-memory fallback) plus gateway limit; per-account exponential lockout (5 failures → 30 s, doubling to 15 min, 24 h window) keyed by a hash of the e-mail, also for unknown e-mails; while locked the password is not checked |
+| Online password guessing / credential stuffing | per-IP limit on **failed** logins (10 per minute; 100 for `AUTH_CAMPUS_CIDRS`; Redis with in-memory fallback), so students behind one campus address are not blocked by each other's successful logins, plus a gateway flood limit; per-account exponential lockout (5 failures → 30 s, doubling to 15 min, 24 h window) keyed by a hash of the e-mail, also for unknown e-mails; while locked the password is not checked |
 | User enumeration | identical 401 for unknown/deactivated/wrong password; dummy Argon2id verification for missing accounts (same cost); lockout applies to unknown e-mails |
 | Offline cracking after a DB leak | Argon2id with OWASP parameters, per-password salt; refresh tokens stored only as SHA-256 |
 | Hash-based DoS | 256-byte input cap, concurrency semaphore on hashing, capped stored parameters, body size caps |
