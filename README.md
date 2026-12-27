@@ -49,7 +49,7 @@ Event-driven microservice architecture. See [docs/03_architecture/architecture.m
 | Exam session client agent | Go, Windows API (WMI) |
 | Data | PostgreSQL, MongoDB, Redis |
 | Event bus | Apache Kafka |
-| Object storage | MinIO (files, exam video recordings) |
+| Object storage | Garage, S3 API (files, exam video recordings) |
 | Infrastructure | Docker, Nginx (API gateway), GitHub Actions |
 
 ## Documentation map
@@ -91,7 +91,7 @@ analytics/            personalized learning analytics module
 ml/                   ML experiments, notebooks, model training and inference services
 sim/                  behaviour-level quiz simulator (Go): honest learner model, cheating mechanisms, paired worlds
 .github/workflows/    CI
-docker-compose.yml    local infrastructure (PostgreSQL, MongoDB, Redis, Kafka, MinIO)
+docker-compose.yml    local infrastructure (PostgreSQL, MongoDB, Redis, Kafka, Garage)
 ```
 
 ## Project status
@@ -125,7 +125,7 @@ YouTrack: project [LMS](https://examory.youtrack.cloud/projects/LMS) · [Kanban 
 The platform core is under development (stage 2). What runs today:
 
 ```bash
-# local infrastructure: PostgreSQL, MongoDB, Redis, Kafka, Kafka UI (localhost:8080), MinIO
+# local infrastructure: PostgreSQL, MongoDB, Redis, Kafka, Kafka UI (localhost:8080), Garage
 docker compose up -d
 
 # ML baselines (Python 3.12)

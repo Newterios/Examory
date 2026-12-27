@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,11 +23,12 @@ import (
 	"github.com/Newterios/Examory/services/platform/testpg"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/minio/minio-go/v7"
 )
 
-func TestUploadsInPostgresAndMinIO(t *testing.T) {
-	if os.Getenv("MINIO_ENDPOINT") == "" {
-		t.Skip("set private test MINIO_ENDPOINT, MINIO_PUBLIC_ENDPOINT, MINIO_ACCESS_KEY and MINIO_SECRET_KEY")
+func TestUploadsInPostgresAndObjectStorage(t *testing.T) {
+	if os.Getenv("S3_ENDPOINT") == "" {
+		t.Skip("set private test S3_ENDPOINT, S3_PUBLIC_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY")
 	}
 	db, err := pgxpool.New(context.Background(), testpg.New(t))
 	if err != nil {
@@ -136,5 +138,56 @@ func TestUploadsInPostgresAndMinIO(t *testing.T) {
 		if got, _ := call("PUT", internal, token, test.content); got != test.status {
 			t.Fatalf("immutable write %d want %d", got, test.status)
 		}
+	}
+
+	// Two writers with different texts at the same time: exactly one wins and
+	// the stored object is the winner's.
+	race := ids.NewV7()
+	texts := [][]byte{[]byte("first text"), []byte("second text")}
+	codes := make([]int, len(texts))
+	var wg sync.WaitGroup
+	for i := range texts {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes[i], _ = call("PUT", "/internal/v1/submissions/"+race+"/text", token, texts[i])
+		}()
+	}
+	wg.Wait()
+	winner := 0
+	if codes[1] == 204 {
+		winner = 1
+	}
+	if codes[winner] != 204 || codes[1-winner] != 409 {
+		t.Fatalf("concurrent writes: %v", codes)
+	}
+	stored := func(c *minio.Client, bucket, key string) ([]byte, error) {
+		obj, err := c.GetObject(context.Background(), bucket, key, minio.GetObjectOptions{})
+		if err != nil {
+			return nil, err
+		}
+		defer obj.Close()
+		return io.ReadAll(obj)
+	}
+	if b, err := stored(svc.s3, textBucket, race+"/extracted.txt"); err != nil || !bytes.Equal(b, texts[winner]) {
+		t.Fatalf("stored %q, want %q: %v", b, texts[winner], err)
+	}
+
+	// The integrity worker's key reads extracted text and nothing else.
+	if os.Getenv("S3_READER_ACCESS_KEY") == "" {
+		return
+	}
+	reader, err := client(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_READER_ACCESS_KEY"), os.Getenv("S3_READER_SECRET_KEY"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := stored(reader, textBucket, race+"/extracted.txt"); err != nil || !bytes.Equal(b, texts[winner]) {
+		t.Fatalf("reader cannot read text: %v", err)
+	}
+	if _, err := stored(reader, uploadsBucket, "uploads/"+grant.ID); minio.ToErrorResponse(err).StatusCode != 403 {
+		t.Fatalf("reader must not see raw uploads: %v", err)
+	}
+	if _, err := reader.PutObject(context.Background(), textBucket, race+"/extracted.txt", bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{}); minio.ToErrorResponse(err).StatusCode != 403 {
+		t.Fatalf("reader must not write: %v", err)
 	}
 }

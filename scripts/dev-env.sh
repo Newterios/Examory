@@ -3,13 +3,21 @@
 # Refuses to overwrite an existing .env. Never commit the result.
 set -eu
 cd "$(dirname "$0")/.."
+hex() { openssl rand -hex "$1"; }
 rnd() { openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-"${1:-32}"; }
 umask 077
 if [ -f .env ]; then
   # Upgrade path: add keys introduced by later stages, never overwrite existing ones.
   added=""
-  for key in FILES_INTERNAL_TOKEN FILES_DB_PASSWORD INTEGRITY_S3_SECRET FILES_S3_SECRET INTEGRITY_DB_PASSWORD COURSES_DB_PASSWORD COURSES_INTERNAL_TOKEN GRADING_DB_PASSWORD ANOMALY_DB_PASSWORD; do
+  for key in FILES_INTERNAL_TOKEN FILES_DB_PASSWORD INTEGRITY_DB_PASSWORD COURSES_DB_PASSWORD COURSES_INTERNAL_TOKEN GRADING_DB_PASSWORD ANOMALY_DB_PASSWORD; do
     if ! grep -q "^$key=" .env; then echo "$key=$(rnd 32)" >> .env; added="$added $key"; fi
+  done
+  # Garage needs hexadecimal secrets; its key ids are "GK" plus 24 hex digits.
+  for key in FILES_S3_ACCESS_KEY INTEGRITY_S3_ACCESS_KEY; do
+    if ! grep -q "^$key=" .env; then echo "$key=GK$(hex 12)" >> .env; added="$added $key"; fi
+  done
+  for key in GARAGE_RPC_SECRET GARAGE_ADMIN_TOKEN FILES_S3_SECRET_KEY INTEGRITY_S3_SECRET_KEY; do
+    if ! grep -q "^$key=" .env; then echo "$key=$(hex 32)" >> .env; added="$added $key"; fi
   done
   echo ".env exists; added missing keys:${added:- none}"
   exit 0
@@ -21,8 +29,10 @@ fi
   echo "COURSES_DB_PASSWORD=$(rnd 32)"
   echo "COURSES_INTERNAL_TOKEN=$(rnd 48)"
   echo "INTEGRITY_DB_PASSWORD=$(rnd 32)"
-  echo "FILES_S3_SECRET=$(rnd 32)"
-  echo "INTEGRITY_S3_SECRET=$(rnd 32)"
+  echo "FILES_S3_ACCESS_KEY=GK$(hex 12)"
+  echo "FILES_S3_SECRET_KEY=$(hex 32)"
+  echo "INTEGRITY_S3_ACCESS_KEY=GK$(hex 12)"
+  echo "INTEGRITY_S3_SECRET_KEY=$(hex 32)"
   echo "FILES_DB_PASSWORD=$(rnd 32)"
   echo "FILES_INTERNAL_TOKEN=$(rnd 32)"
   echo "QUIZZES_DB_PASSWORD=$(rnd 32)"
@@ -30,7 +40,8 @@ fi
   echo "ANOMALY_DB_PASSWORD=$(rnd 32)"
   echo "REDIS_PASSWORD=$(rnd 32)"
   echo "MONGO_PASSWORD=$(rnd 32)"
-  echo "MINIO_ROOT_PASSWORD=$(rnd 32)"
+  echo "GARAGE_RPC_SECRET=$(hex 32)"
+  echo "GARAGE_ADMIN_TOKEN=$(hex 32)"
   echo "# Ed25519 seed (32 random bytes, base64) for access tokens."
   echo "AUTH_JWT_SIGNING_KEY=$(openssl rand -base64 32)"
   echo "AUTH_BOOTSTRAP_ADMIN_EMAIL=admin@examory.local"

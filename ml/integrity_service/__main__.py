@@ -22,10 +22,10 @@ log = logging.getLogger(__name__)
 class TextObjects:
     def __init__(self):
         self.client = Minio(
-            os.environ["MINIO_ENDPOINT"],
-            os.environ["MINIO_ACCESS_KEY"],
-            os.environ["MINIO_SECRET_KEY"],
-            secure=os.getenv("MINIO_TLS", "true") == "true",
+            os.environ["S3_ENDPOINT"],
+            os.environ["S3_ACCESS_KEY"],
+            os.environ["S3_SECRET_KEY"],
+            secure=os.getenv("S3_TLS", "true") == "true",
             http_client=urllib3.PoolManager(
                 timeout=urllib3.Timeout(connect=3, read=8), retries=False
             ),

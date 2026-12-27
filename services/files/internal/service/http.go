@@ -26,7 +26,12 @@ import (
 	"time"
 )
 
-const bucket = "submissions"
+// Storage rights are granted per bucket. Raw student files and extracted text
+// are kept apart, so the integrity worker can read only the text.
+const (
+	uploadsBucket = "uploads"
+	textBucket    = "submissions"
+)
 
 type Service struct {
 	db         *pgxpool.Pool
@@ -37,21 +42,21 @@ type Service struct {
 func client(endpoint, key, secret string) (*minio.Client, error) {
 	if !strings.Contains(endpoint, "://") {
 		scheme := "http"
-		if os.Getenv("MINIO_SECURE") == "true" {
+		if os.Getenv("S3_TLS") == "true" {
 			scheme = "https"
 		}
 		endpoint = scheme + "://" + endpoint
 	}
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || strings.Trim(u.Path, "/") != "" {
-		return nil, errors.New("invalid MinIO endpoint")
+		return nil, errors.New("invalid S3 endpoint")
 	}
 	return minio.New(u.Host, &minio.Options{Creds: credentials.NewStaticV4(key, secret, ""), Region: "us-east-1", Secure: u.Scheme == "https", BucketLookup: minio.BucketLookupPath})
 }
 func New(db *pgxpool.Pool, token string) (*Service, error) {
-	endpoint := os.Getenv("MINIO_ENDPOINT")
-	pub := os.Getenv("MINIO_PUBLIC_ENDPOINT")
-	key, secret := os.Getenv("MINIO_ACCESS_KEY"), os.Getenv("MINIO_SECRET_KEY")
+	endpoint := os.Getenv("S3_ENDPOINT")
+	pub := os.Getenv("S3_PUBLIC_ENDPOINT")
+	key, secret := os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY")
 	if token == "" || pub == "" || key == "" || secret == "" {
 		return nil, errors.New("files requires internal token, S3 credentials and public endpoint")
 	}
@@ -100,7 +105,7 @@ func (s *Service) begin(c *gin.Context) {
 	id := ids.NewV7()
 	expiry := time.Now().UTC().Add(5 * time.Minute)
 	policy := minio.NewPostPolicy()
-	for _, err := range []error{policy.SetBucket(bucket), policy.SetKey("uploads/" + id), policy.SetContentType(in.MIME), policy.SetContentLengthRange(in.Size, in.Size), policy.SetExpires(expiry)} {
+	for _, err := range []error{policy.SetBucket(uploadsBucket), policy.SetKey("uploads/" + id), policy.SetContentType(in.MIME), policy.SetContentLengthRange(in.Size, in.Size), policy.SetExpires(expiry)} {
 		if err != nil {
 			c.Status(500)
 			return
@@ -142,7 +147,7 @@ func failRead(c *gin.Context, err error) {
 	}
 }
 func (s *Service) read(ctx context.Context, key string, limit int64) ([]byte, error) {
-	obj, err := s.s3.GetObject(ctx, bucket, key, minio.GetObjectOptions{})
+	obj, err := s.s3.GetObject(ctx, uploadsBucket, key, minio.GetObjectOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -160,24 +165,35 @@ func (s *Service) read(ctx context.Context, key string, limit int64) ([]byte, er
 var errContent = errors.New("invalid object content")
 
 func digest(data []byte) string { d := sha256.Sum256(data); return hex.EncodeToString(d[:]) }
-func (s *Service) putOnce(ctx context.Context, key string, data []byte, mime string) error {
-	opts := minio.PutObjectOptions{ContentType: mime, DisableMultipart: true}
-	opts.SetMatchETagExcept("*")
-	_, err := s.s3.PutObject(ctx, bucket, key, bytes.NewReader(data), int64(len(data)), opts)
-	if err == nil {
-		return nil
-	}
-	if e := minio.ToErrorResponse(err); e.Code != "PreconditionFailed" && e.StatusCode != 412 {
-		return err
-	}
-	prior, err := s.read(ctx, key, int64(len(data)))
+func (s *Service) put(ctx context.Context, bucket, key string, data []byte, mime string) error {
+	_, err := s.s3.PutObject(ctx, bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: mime, DisableMultipart: true})
+	return err
+}
+
+// putTextOnce stores the extracted text of a submission exactly once. The
+// digest in PostgreSQL decides which content is final, because the object
+// storage has no conditional writes. The first writer holds the row until its
+// object is stored; an identical repeat succeeds, other content is refused.
+func (s *Service) putTextOnce(ctx context.Context, submissionID string, data []byte) error {
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(prior, data) {
+	defer tx.Rollback(ctx)
+	sum, stored := digest(data), ""
+	if _, err = tx.Exec(ctx, "INSERT INTO extracted_texts(submission_id,sha256) VALUES($1,$2) ON CONFLICT (submission_id) DO NOTHING", submissionID, sum); err != nil {
+		return err
+	}
+	if err = tx.QueryRow(ctx, "SELECT sha256 FROM extracted_texts WHERE submission_id=$1", submissionID).Scan(&stored); err != nil {
+		return err
+	}
+	if stored != sum {
 		return errContent
 	}
-	return nil
+	if err = s.put(ctx, textBucket, submissionID+"/extracted.txt", data, "text/plain; charset=utf-8"); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 func (s *Service) complete(c *gin.Context) {
 	id := c.Param("id")
@@ -220,7 +236,8 @@ func (s *Service) complete(c *gin.Context) {
 		return
 	}
 	i.SHA256 = digest(b)
-	if err = s.putOnce(ctx, "blobs/"+id+"/"+i.SHA256, b, i.MIME); err != nil {
+	// The key contains the digest, so a repeated write stores the same bytes.
+	if err = s.put(ctx, uploadsBucket, "blobs/"+id+"/"+i.SHA256, b, i.MIME); err != nil {
 		c.Status(503)
 		return
 	}
@@ -280,7 +297,7 @@ func (s *Service) extract(c *gin.Context) {
 		c.Status(422)
 		return
 	}
-	if err = s.putOnce(c.Request.Context(), id+"/extracted.txt", b, "text/plain; charset=utf-8"); err != nil {
+	if err = s.putTextOnce(c.Request.Context(), id, b); err != nil {
 		if errors.Is(err, errContent) {
 			c.Status(http.StatusConflict)
 		} else {
