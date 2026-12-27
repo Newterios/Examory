@@ -28,6 +28,19 @@ func (s *Service) allowed(ctx context.Context, a Actor, course, group string) (b
 	}
 	return s.cfg.Access.Allowed(ctx, course, teacher, group)
 }
+
+// ownsAttempt authorizes a student on an attempt that already exists. It needs
+// no other service: membership was checked when the attempt started, and saving
+// an answer must work while courses is slow or down. A student who loses the
+// enrollment can finish an open attempt but cannot start a new one. A student
+// moved to another group loses the attempt once the token is refreshed.
+func ownsAttempt(a Actor, at *domain.Attempt) error {
+	if at.UserID != a.UserID || a.GroupID == "" || at.GroupID != a.GroupID {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
 func (s *Service) authorize(ctx context.Context, a Actor, course, group string) error {
 	ok, err := s.allowed(ctx, a, course, group)
 	if err != nil {
