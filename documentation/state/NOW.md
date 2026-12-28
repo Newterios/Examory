@@ -3,12 +3,12 @@
 Read this at the start of every session. It says only what is true today. Claude Code prints the marked block by itself.
 
 <!-- session:start -->
-Checked against origin/main 14cbb69 on 2026-12-28.
+Checked against origin/main c5d02ff on 2026-12-28.
 
 - Main holds documents, the behaviour simulator (`sim/`) and offline ML (`ml/`). It has no platform service, no web client.
 - 36 pull requests are open. The platform core is #31 (auth, quizzes, grading, anomaly scorer, gateway, `Makefile`). Everything else builds on it. Order and defects: `documentation/state/pull-requests.md`.
 - Next milestone M4, 31 January 2027, on staging: a student signs in, opens a course, takes a quiz; the scorer raises a signal; the teacher sees the evidence and decides.
-- Present phase: 0, land what exists. T-001 (this workspace) waits for review and merge; next are T-002, T-003, T-006 and T-007 on `tasks/BOARD.md`.
+- Present phase: 0, land what exists. T-001 (this workspace) is merged; next are T-002, T-003, T-006 and T-007 on `tasks/BOARD.md`.
 - The target design (`documentation/architecture/overview.md`) is planned, not built. The owner dropped the one-server limit on 28 December 2026; the supervisor agrees with the wider scope, and `docs/` still describes one server until T-003.
 - No detector in an open pull request keeps a 5 % false-positive rate on a quiz it has not seen. Signals in a demo are labelled as not calibrated. Numbers: `documentation/ml/results-today.md`.
 - `main` is not protected on GitHub. CI has no job for `web/` and `analytics/`.

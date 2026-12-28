@@ -8,7 +8,7 @@ The team lead copies tasks to YouTrack; an existing YouTrack number is named in 
 
 | Task | Title | Owner | Status | Depends on | Size |
 |---|---|---|---|---|---|
-| [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | review | nothing | M |
+| [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | done | nothing | M |
 | [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | todo | T-001 | M |
 | [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | todo | T-001 | M |
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | todo | T-002 | S |
