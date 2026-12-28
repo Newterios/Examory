@@ -2,7 +2,7 @@
 
 Read this when you add a way to edit course configuration, or a field that somebody can edit.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. The open pull requests change a course or assignment directly through their API.
 
 ## Context

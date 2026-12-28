@@ -140,5 +140,5 @@ The repository is public. No secret enters git, not even in encrypted form. The 
 ## Open questions
 
 - Which place in Kazakhstan gives three failure domains? None is confirmed, and three racks in one building do not count. Until a provider confirms it in writing, the honest claim is "survives the loss of one node". [Yandex Cloud](https://yandex.cloud/ru-kz/docs/overview/concepts/geo-scope) describes one data centre (ask the provider), VK Cloud opened a [second zone](https://vkcloud.kz/blog/vk-tech-zapustila-vtoruyu-zonu-dostupnosti-vk-cloud-v-respublike-kazakhstan/) in March 2026.
-- `docs/` still names one server and excludes Kubernetes. The supervisor gets a note before that text changes.
+- `docs/` still names one server and excludes Kubernetes. The supervisor agrees with the change; T-003 corrects that text.
 - Node and pod numbers come from the load test in [performance.md](../engineering/performance.md).

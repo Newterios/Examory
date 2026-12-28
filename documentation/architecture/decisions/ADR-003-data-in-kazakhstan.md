@@ -2,7 +2,7 @@
 
 Read this when you choose a host, a storage, an external service or a CDN rule, or send any data to a third party.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. The approved specification already assumes storage in Kazakhstan (section 6.1). No production host has been chosen.
 
 ## Context

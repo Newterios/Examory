@@ -2,7 +2,7 @@
 
 Read this when you change the browser session, a call from a page to a service, or anything about cookies and tokens in the web client.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. In open pull requests #63 to #66 the page keeps the access token in memory, and the Next.js server only forwards its `/api` calls to the gateway.
 
 ## Context

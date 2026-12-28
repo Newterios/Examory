@@ -2,7 +2,7 @@
 
 Read this when you change how an exam starts, saves answers, ends, or behaves when something fails.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. Open pull request #31 creates an attempt at the start and stores every answer on the server; #64 is the quiz screen.
 
 ## Context
