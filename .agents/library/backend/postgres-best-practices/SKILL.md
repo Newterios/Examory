@@ -5,8 +5,6 @@ description: Best practices and guidelines for working with Postgres. Covers sch
 
 > Note for Examory: The project runs PostgreSQL 16: ignore [PG17+]/[PG18+] features. With a connection pool set the RLS tenant with SET LOCAL, never SET. Ask before any destructive or server-admin command.
 
-> Note for Examory: The project runs PostgreSQL 16: ignore [PG17+]/[PG18+] features. With a connection pool set the RLS tenant with SET LOCAL, never SET. Ask before any destructive or server-admin command.
-
 # Postgres Best Practices
 
 Guidelines and best practices for working with Postgres, covering schema design, indexing, query optimization, and common pitfalls.

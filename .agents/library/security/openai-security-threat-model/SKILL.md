@@ -14,8 +14,6 @@ description: Repository-grounded threat modeling that enumerates trust boundarie
 
 > Note for Examory: Do not commit open, unfixed weaknesses to the public repo; ask where to save the file. Ignore the empty TODO sections at the end.
 
-> Note for Examory: Do not commit open, unfixed weaknesses to the public repo; ask where to save the file. Ignore the empty TODO sections at the end.
-
 # Threat Model Source Code Repo
 
 Deliver an actionable AppSec-grade threat model that is specific to the repository or a project path, not a generic checklist. Anchor every architectural claim to evidence in the repo and keep assumptions explicit. Prioritizing realistic attacker goals and concrete impacts over generic checklists.

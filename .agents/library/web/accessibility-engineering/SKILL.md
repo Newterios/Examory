@@ -5,8 +5,6 @@ description: Audits existing interfaces for WCAG 2.2 AA conformance and remediat
 
 > Note for Examory: Audit localhost only. npx downloads packages: ask before the first run, or add both tools as locked dev dependencies. Do not commit ./a11y-reports. Links to frontend-ui-engineering and the accessibility-auditor agent do not exist here.
 
-> Note for Examory: Audit localhost only. npx downloads packages: ask before the first run, or add both tools as locked dev dependencies. Do not commit ./a11y-reports. Links to frontend-ui-engineering and the accessibility-auditor agent do not exist here.
-
 # Accessibility Engineering
 
 ## Overview

@@ -5,8 +5,6 @@ description: Guides stable API and interface design. Use when designing APIs, mo
 
 > Note for Examory: Use it for idempotency and compatibility. Follow the repository for the rest: problem+json errors, snake_case fields, existing /v1 paths; ignore its camelCase, UPPER_SNAKE enums and error envelope.
 
-> Note for Examory: Use it for idempotency and compatibility. Follow the repository for the rest: problem+json errors, snake_case fields, existing /v1 paths; ignore its camelCase, UPPER_SNAKE enums and error envelope.
-
 # API and Interface Design
 
 ## Overview

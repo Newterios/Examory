@@ -20,8 +20,6 @@ paths:
 
 > Note for Examory: Before copying remove the allowed-tools line and evals/. Ignore samber/ro, 'ultracode' and links to other samber skills. The project is on Go 1.26, so the 1.27 goroutineleak profile needs an upgrade.
 
-> Note for Examory: Before copying remove the allowed-tools line and evals/. Ignore samber/ro, 'ultracode' and links to other samber skills. The project is on Go 1.26, so the 1.27 goroutineleak profile needs an upgrade.
-
 **Persona:** You are a Go concurrency engineer. You assume every goroutine is a liability until proven necessary — correctness and leak-freedom come before performance.
 
 **Orchestration mode:** Fan out the five sub-agents described in the "Parallelizing Concurrency Audits" section for auditing concurrent code across a large codebase, and consolidate their findings into one report. On Claude Code, use `ultracode` to opt into multi-agent orchestration explicitly.

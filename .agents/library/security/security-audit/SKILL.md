@@ -3,9 +3,7 @@ name: security-audit
 description: Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons. Use for security questions, focused reviews, vulnerability research, security audits, pen tests, or the security review of one change (a diff, branch, merge request, or pull request, in a session or in CI). Run a full audit only for explicit codebase audit or pen-test requests, full/comprehensive/end-to-end reviews, or requested report artifacts.
 ---
 
-> Note for Examory: Use guidance or diff review by default. A full audit starts 50-150 agents and costs real money: only after the user's yes. Keep reports, baseline.json and findings out of this public repo. Set the six-phase output directory yourself.
-
-> Note for Examory: Use guidance or diff review by default. A full audit starts 50-150 agents and costs real money: only after the user's yes. Keep reports, baseline.json and findings out of this public repo. Set the six-phase output directory yourself.
+> Note for Examory: Use guidance or diff review by default. A full audit starts 50-150 agents and costs real money: only after the user's yes. Keep reports, baseline.json and findings out of this public repo. Set the six-phase output directory yourself. Never use it as a merge gate or in CI: it skips files that git treats as binary and files with a "generated" marker near the top, and the author of a change controls both. Before a review list such files and read them yourself, also a change of `.gitattributes`. The CI examples that DIFF-REVIEW.md and UNIT-REVIEW.md mention are removed here, because they trust artifacts of foreign runs.
 
 # Security Audit
 

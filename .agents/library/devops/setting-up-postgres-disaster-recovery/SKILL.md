@@ -5,8 +5,6 @@ description: Use when a self-hosted PostgreSQL server has no backups, only disk 
 
 > Note for Examory: Use the checklist and traps; the GCP/Debian/systemd commands do not fit Postgres in Docker Compose. Every production step, restart or paid resource needs the user's yes.
 
-> Note for Examory: Use the checklist and traps; the GCP/Debian/systemd commands do not fit Postgres in Docker Compose. Every production step, restart or paid resource needs the user's yes.
-
 # Setting up Postgres disaster recovery
 
 ## Overview

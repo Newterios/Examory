@@ -7,8 +7,6 @@ compatibility: Applies to any Docker CLI version. This is a behavioral guardrail
 
 > Note for Examory: Compose volumes are covered by docker-compose-patterns; ignore the sandbox (sbx) and Docker Desktop rows, those skills are not installed.
 
-> Note for Examory: Compose volumes are covered by docker-compose-patterns; ignore the sandbox (sbx) and Docker Desktop rows, those skills are not installed.
-
 # Docker Destructive Command Guardrails
 
 ## Overview

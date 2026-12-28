@@ -14,7 +14,7 @@ The repository has one source of instructions for every AI tool, a living docume
 - `tasks/`: board, cards, merge order
 - `.github/workflows/agent-workspace.yml`: the same checks in CI
 - `README.md`: the new folders and the way tasks are tracked
-- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now
+- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files
 
 ## Decisions
 

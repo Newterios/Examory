@@ -5,8 +5,6 @@ description: "Writes, reviews, and debugs property-based tests — Hypothesis, f
 
 > Note for Examory: Licence is CC BY-SA 4.0, not MIT: keep its LICENSE and attribution. Before copying remove 'effort: low' and leave out README.md; ignore the Solidity/Echidna parts.
 
-> Note for Examory: Licence is CC BY-SA 4.0, not MIT: keep its LICENSE and attribution. Before copying remove 'effort: low' and leave out README.md; ignore the Solidity/Echidna parts.
-
 # Property-Based Testing
 
 An example test asserts one point. A property asserts a rule over the whole input

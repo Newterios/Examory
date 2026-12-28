@@ -5,8 +5,6 @@ description: "Audits a project's dependencies for supply-chain risk: version-mat
 
 > Note for Examory: Ask before running: it uses your gh token and the network. Run it once per folder with go.mod, package.json or pyproject.toml, and write output outside the repo. Use govulncheck as well for Go.
 
-> Note for Examory: Ask before running: it uses your gh token and the network. Run it once per folder with go.mod, package.json or pyproject.toml, and write output outside the repo. Use govulncheck as well for Go.
-
 # Supply Chain Risk Auditor
 
 Generates a supply-chain risk report for a project's direct dependencies (npm, PyPI,

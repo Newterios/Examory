@@ -5,8 +5,6 @@ description: OpenTelemetry in Python — SDK setup, declarative config, zero-cod
 
 > Note for Examory: Use only when an ML service needs tracing; pin packages in ml/requirements.txt instead of bootstrap -a install; short Modal jobs must call force_flush or shutdown.
 
-> Note for Examory: Use only when an ML service needs tracing; pin packages in ml/requirements.txt instead of bootstrap -a install; short Modal jobs must call force_flush or shutdown.
-
 # OpenTelemetry in Python
 
 Entry point for OpenTelemetry mechanics in Python services. Load a reference below based on

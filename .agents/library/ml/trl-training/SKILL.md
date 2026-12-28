@@ -9,8 +9,6 @@ metadata:
 
 > Note for Examory: AsyncGRPOTrainer is stable since TRL 1.20. Keep push_to_hub=False. Pin model and dataset revisions. Train on public or synthetic data only.
 
-> Note for Examory: AsyncGRPOTrainer is stable since TRL 1.20. Keep push_to_hub=False. Pin model and dataset revisions. Train on public or synthetic data only.
-
 # TRL
 
 Each method pairs a `*Trainer` class with a `*Config` dataclass. Configs extend `transformers.TrainingArguments`, so all of its arguments work in any trainer config.

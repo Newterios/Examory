@@ -9,8 +9,6 @@ metadata:
 
 > Note for Examory: Do not copy these examples: after() logging the session cookie, ssr:false in a layout, module-level cache of users or login state. No direct DB access from Next.js; call the Go API. Add no SWR or better-all without agreement. Skip README.md and REFERENCE.md (duplicate of rules/).
 
-> Note for Examory: Do not copy these examples: after() logging the session cookie, ssr:false in a layout, module-level cache of users or login state. No direct DB access from Next.js; call the Go API. Add no SWR or better-all without agreement. Skip README.md and REFERENCE.md (duplicate of rules/).
-
 # Vercel React Best Practices
 
 Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.

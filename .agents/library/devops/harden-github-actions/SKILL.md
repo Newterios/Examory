@@ -10,8 +10,6 @@ description: >
 
 > Note for Examory: Written for Basecamp: ignore bin/setup, worktree, its app names and its default suppressions; no commit, install or PR without the user's yes; never auto-suppress cache-poisoning.
 
-> Note for Examory: Written for Basecamp: ignore bin/setup, worktree, its app names and its default suppressions; no commit, install or PR without the user's yes; never auto-suppress cache-poisoning.
-
 # Resolving Zizmor Warnings in GitHub Actions
 
 ## Overview

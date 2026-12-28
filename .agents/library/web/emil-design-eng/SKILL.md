@@ -5,8 +5,6 @@ description: Build and polish UI motion and the invisible details that make an i
 
 > Note for Examory: Optional, motion only. Existing tokens win; add no animation library without agreement. Ignore the greeting, the site link and the sibling skills it names (choreograph, gestures, pick-ui-library, improve-animations).
 
-> Note for Examory: Optional, motion only. Existing tokens win; add no animation library without agreement. Ignore the greeting, the site link and the sibling skills it names (choreograph, gestures, pick-ui-library, improve-animations).
-
 # Design Engineering
 
 ## Initial Response
