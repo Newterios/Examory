@@ -1,6 +1,6 @@
 # 2026-12-28 T-001 Agent workspace
 
-Branch: `T-001-agent-workspace`. Pull request: [#72](https://github.com/Newterios/Examory/pull/72). Author: Aitbek.
+Branch: `T-001-agent-workspace`. Pull request: [#72](https://github.com/Newterios/Examory/pull/72), merged as c5d02ff. Author: Aitbek.
 
 ## Result
 
@@ -14,7 +14,7 @@ The repository has one source of instructions for every AI tool, a living docume
 - `tasks/`: board, cards, merge order
 - `.github/workflows/agent-workspace.yml`: the same checks in CI
 - `README.md`: the new folders and the way tasks are tracked
-- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files. Its gate lost critical findings in files with invisible characters or double spaces in the name; fixed with a test
+- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files. Its gate lost critical findings when a file name held invisible characters or double spaces, had a similar decoy file, or was longer than 400 characters; fixed with three tests. The first of these fixes had two holes of its own, found by the next automated review. The other scripts of this skill were not checked as a whole
 
 ## Decisions
 
@@ -34,7 +34,10 @@ The repository has one source of instructions for every AI tool, a living docume
 | `node scripts/ai/skills.mjs verify` | passed |
 | `node scripts/ai/check.mjs` | passed |
 | Codex reads the instructions, the 11 skills and picks the right library file | passed |
-| A full Claude Code session with these files | not run: the command line was not signed in |
+| The gate script of `security-audit`, 70 tests | passed |
+| CI of pull request #72, 6 checks on the merged commit | passed |
+| Claude Code in the desktop app loads the instructions, skills and agents; the start and stop hooks ran | passed |
+| Claude Code in the terminal with these files | not run: the command line was not signed in |
 | Fresh clone, and a clone with Windows line endings and without symlinks (simulated on macOS) | both checks passed |
 | A real Windows computer | not run |
 | Four fresh agents used the finished files and reported 60 problems | corrected; the notes with security details moved to `documentation/security/private/` |
