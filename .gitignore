@@ -52,3 +52,22 @@ ml/datasets/raw/
 ml/**/*.csv
 ml/**/*.parquet
 quiz_behavior.csv
+
+# Agent workspace
+.claude/settings.local.json
+.claude/state/
+.claude/worktrees/
+.claude/agent-memory-local/
+CLAUDE.local.md
+AGENTS.override.md
+.codegraph/
+.cache/
+documentation/security/private/
+session-report-*.html
+a11y-reports/
+# files of reviewed skills must reach every clone, also when their name looks like build output
+!.agents/library/**
+!.agents/skills/**
+!.claude/skills/**
+.agents/**/.DS_Store
+.claude/**/.DS_Store
