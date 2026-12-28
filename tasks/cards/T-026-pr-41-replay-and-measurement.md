@@ -1,6 +1,6 @@
 # T-026 #41: replay is merged and the whole stack is measured on staging
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-017. Size: L. YouTrack: LMS-55, LMS-34, LMS-44.
+Owner: Yerdaulet. Phase: 0. Depends on: T-017. Size: L. YouTrack: LMS-75 (related: LMS-55, LMS-34, LMS-44).
 
 ## Goal
 

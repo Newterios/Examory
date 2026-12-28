@@ -1,6 +1,6 @@
 # T-055 Every configuration edit is a change set with diff, approval and undo
 
-Owner: Aitbek. Phase: 2. Depends on: T-040, T-043, T-054. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-040, T-043, T-054. Size: L. YouTrack: LMS-105.
 
 ## Goal
 

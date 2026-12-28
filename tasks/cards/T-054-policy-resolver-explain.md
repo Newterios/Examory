@@ -1,6 +1,6 @@
 # T-054 One resolver computes each date and rule for a student and explains why
 
-Owner: Aitbek. Phase: 2. Depends on: T-052, T-053. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-052, T-053. Size: L. YouTrack: LMS-104.
 
 ## Goal
 

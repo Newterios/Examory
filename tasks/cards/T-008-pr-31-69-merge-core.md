@@ -1,6 +1,6 @@
 # T-008 #31 and #69: the platform core with campus login limits is merged
 
-Owner: Aitbek. Phase: 0. Depends on: T-002, T-006, T-007. Size: M. YouTrack: LMS-38.
+Owner: Aitbek. Phase: 0. Depends on: T-002, T-006, T-007. Size: M. YouTrack: LMS-62 (related: LMS-38).
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-024 #67 and #68: analytics consumer and metric engine are merged without the live endpoints
 
-Owner: Syrym. Phase: 0. Depends on: T-008. Size: L. YouTrack: LMS-15, LMS-16.
+Owner: Syrym. Phase: 0. Depends on: T-008. Size: L. YouTrack: LMS-73 (related: LMS-15, LMS-16).
 
 ## Goal
 

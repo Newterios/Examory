@@ -1,6 +1,6 @@
 # T-110 Analytics runs on ClickHouse behind an API with course scope
 
-Owner: Syrym. Phase: 5. Depends on: T-024, T-031, T-040. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 5. Depends on: T-024, T-031, T-040. Size: L. YouTrack: LMS-159.
 
 ## Goal
 

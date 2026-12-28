@@ -1,6 +1,6 @@
 # T-144 Backups survive an attacker and a restore is proven every week
 
-Owner: Aitbek. Phase: 6. Depends on: T-131. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-131. Size: L. YouTrack: LMS-188.
 
 ## Goal
 

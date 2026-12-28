@@ -1,6 +1,6 @@
 # T-060 Core module defence creates places from lessons with the tested draw rules
 
-Owner: Aitbek. Phase: 2. Depends on: T-052, T-053, T-054. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-052, T-053, T-054. Size: L. YouTrack: LMS-110.
 
 ## Goal
 

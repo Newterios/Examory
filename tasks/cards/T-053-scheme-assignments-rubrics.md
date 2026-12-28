@@ -1,6 +1,6 @@
 # T-053 Every assignment shows its criteria, points and defence part before work starts
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-034, T-051. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-034, T-051. Size: L. YouTrack: LMS-103.
 
 ## Goal
 

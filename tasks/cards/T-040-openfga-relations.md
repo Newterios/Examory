@@ -1,6 +1,6 @@
 # T-040 Access follows course, group, office and delegation relations
 
-Owner: Aitbek. Phase: 1. Depends on: T-035, T-037. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-035, T-037. Size: L. YouTrack: LMS-89.
 
 ## Goal
 

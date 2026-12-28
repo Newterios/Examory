@@ -1,6 +1,6 @@
 # T-076 A teacher fills the syllabus once, the PDF is printed from the same data
 
-Owner: Syrym. Phase: 3. Depends on: T-055, T-072. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-055, T-072. Size: L. YouTrack: LMS-126.
 
 ## Goal
 

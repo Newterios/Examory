@@ -1,6 +1,6 @@
 # T-015 #40 and #42: scorer metrics, processing status and per-question evidence are merged
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-008. Size: M. YouTrack: LMS-54, LMS-53.
+Owner: Yerdaulet. Phase: 0. Depends on: T-008. Size: M. YouTrack: LMS-65 (related: LMS-54, LMS-53).
 
 ## Goal
 

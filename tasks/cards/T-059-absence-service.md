@@ -1,6 +1,6 @@
 # T-059 The dean's office decides an excuse and issues an order, certificates stay locked away
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-041, T-047, T-051, T-058. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-041, T-047, T-051, T-058. Size: L. YouTrack: LMS-109.
 
 ## Goal
 

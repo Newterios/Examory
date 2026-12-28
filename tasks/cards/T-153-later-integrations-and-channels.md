@@ -1,6 +1,6 @@
 # T-153 Later: LTI, exports, Git submissions, more task types and more channels
 
-Owner: Syrym. Phase: 7. Depends on: T-099, T-103, T-141. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 7. Depends on: T-099, T-103, T-141. Size: L. YouTrack: LMS-200.
 
 ## Goal
 

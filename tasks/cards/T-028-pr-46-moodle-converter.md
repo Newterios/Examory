@@ -1,6 +1,6 @@
 # T-028 #46: Moodle exports convert into files that the frozen pipeline accepts
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: M. YouTrack: LMS-41, LMS-36.
+Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: M. YouTrack: LMS-77 (related: LMS-41, LMS-36).
 
 ## Goal
 

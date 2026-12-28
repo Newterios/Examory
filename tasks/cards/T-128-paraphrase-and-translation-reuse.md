@@ -1,6 +1,6 @@
 # T-128 Paraphrased and translated reuse is compared across encoders and verified in shadow mode
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-114, T-118. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-114, T-118. Size: L. YouTrack: LMS-177.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-057 Large files upload in parts and resume after a lost connection
 
-Owner: Aitbek. Phase: 2. Depends on: T-021, T-031. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-021, T-031. Size: L. YouTrack: LMS-107.
 
 ## Goal
 

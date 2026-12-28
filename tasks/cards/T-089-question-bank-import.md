@@ -1,6 +1,6 @@
 # T-089 A teacher keeps a question bank, draws equal variants and imports old questions
 
-Owner: Yerdaulet. Phase: 3. Depends on: T-058, T-087. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 3. Depends on: T-058, T-087. Size: L. YouTrack: LMS-139.
 
 ## Goal
 

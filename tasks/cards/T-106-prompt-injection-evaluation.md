@@ -1,6 +1,6 @@
 # T-106 Prompt attacks through course text are measured on several AI models
 
-Owner: Yerdaulet. Phase: 4. Depends on: T-097, T-098. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 4. Depends on: T-097, T-098. Size: M. YouTrack: LMS-158.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-050 A registrar builds a trimester calendar with weeks, holidays and moved days
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-033. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-033. Size: M. YouTrack: LMS-100.
 
 ## Goal
 

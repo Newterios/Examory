@@ -1,6 +1,6 @@
 # T-051 Approved course versions, runs, groups and enrolments have one structured model
 
-Owner: Aitbek. Phase: 2. Depends on: T-037, T-050. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-037, T-050. Size: L. YouTrack: LMS-101.
 
 ## Goal
 

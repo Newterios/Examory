@@ -1,6 +1,6 @@
 # T-074 A student sees today, what is due and why, also in a calendar app
 
-Owner: Syrym. Phase: 3. Depends on: T-072, T-073. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-072, T-073. Size: L. YouTrack: LMS-124.
 
 ## Goal
 

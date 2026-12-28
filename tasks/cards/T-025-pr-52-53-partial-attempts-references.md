@@ -1,6 +1,6 @@
 # T-025 #52 and #53: partial attempts and per-quiz references are merged with an honest state
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-015. Size: L. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-015. Size: L. YouTrack: LMS-74 (related: LMS-41).
 
 ## Goal
 

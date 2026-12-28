@@ -1,6 +1,6 @@
 # T-097 A student asks an assistant for dates, news and own results and books a defence
 
-Owner: Yerdaulet. Phase: 4. Depends on: T-057, T-063, T-073, T-075, T-080, T-095, T-096. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 4. Depends on: T-057, T-063, T-073, T-075, T-080, T-095, T-096. Size: L. YouTrack: LMS-149.
 
 ## Goal
 

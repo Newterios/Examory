@@ -1,6 +1,6 @@
 # T-136 A forged or removed grade is found outside the gradebook database
 
-Owner: Aitbek. Phase: 6. Depends on: T-043. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-043. Size: L. YouTrack: LMS-184.
 
 ## Goal
 

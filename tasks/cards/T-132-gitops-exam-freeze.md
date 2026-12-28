@@ -1,6 +1,6 @@
 # T-132 Git describes the cluster, and exams get capacity early and no changes
 
-Owner: Aitbek. Phase: 6. Depends on: T-045, T-049, T-131. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-045, T-049, T-131. Size: L. YouTrack: LMS-180.
 
 ## Goal
 

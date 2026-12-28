@@ -1,6 +1,6 @@
 # T-038 The browser holds one HttpOnly cookie and no token
 
-Owner: Syrym. Phase: 1. Depends on: T-011, T-036. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 1. Depends on: T-011, T-036. Size: L. YouTrack: LMS-86.
 
 ## Goal
 

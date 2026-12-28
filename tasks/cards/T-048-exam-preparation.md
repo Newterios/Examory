@@ -1,6 +1,6 @@
 # T-048 Service exam prepares attempts and encrypted papers before the start
 
-Owner: Aitbek. Phase: 1. Depends on: T-031, T-039. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-031, T-039. Size: L. YouTrack: LMS-97.
 
 ## Goal
 

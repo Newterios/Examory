@@ -1,6 +1,6 @@
 # T-102 Users choose channels and control connected apps on one page
 
-Owner: Syrym. Phase: 4. Depends on: T-074, T-095, T-101, T-105. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 4. Depends on: T-074, T-095, T-101, T-105. Size: L. YouTrack: LMS-157.
 
 ## Goal
 

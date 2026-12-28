@@ -1,6 +1,6 @@
 # T-068 A code or SQL task is a folder that a teacher tests locally
 
-Owner: Aitbek. Phase: 2. Depends on: T-031, T-053. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-031, T-053. Size: L. YouTrack: LMS-118.
 
 ## Goal
 

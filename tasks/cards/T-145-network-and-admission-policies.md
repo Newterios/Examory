@@ -1,6 +1,6 @@
 # T-145 The cluster allows only listed calls and signed images
 
-Owner: Aitbek. Phase: 6. Depends on: T-041, T-132. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-041, T-132. Size: L. YouTrack: LMS-190.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-073 Screens get names and live updates from one place
 
-Owner: Syrym. Phase: 3. Depends on: T-040, T-054, T-069, T-070. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-040, T-054, T-069, T-070. Size: L. YouTrack: LMS-123.
 
 ## Goal
 
