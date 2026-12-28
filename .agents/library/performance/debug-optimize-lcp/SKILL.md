@@ -5,8 +5,6 @@ description: Guides debugging and optimizing Largest Contentful Paint (LCP) usin
 
 > Note for Examory: Needs Chrome DevTools MCP or the chrome-devtools CLI, with the same privacy settings as in chrome-devtools-cli. Measure a production build, not next dev. Give fetchpriority=high only to the real LCP image.
 
-> Note for Examory: Needs Chrome DevTools MCP or the chrome-devtools CLI, with the same privacy settings as in chrome-devtools-cli. Measure a production build, not next dev. Give fetchpriority=high only to the real LCP image.
-
 ## What is LCP and why it matters
 
 Largest Contentful Paint (LCP) measures how quickly a page's main content becomes visible. It's the time from navigation start until the largest image or text block renders in the viewport.

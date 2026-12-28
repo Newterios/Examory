@@ -5,8 +5,6 @@ description: Hunts for the other instances of a bug already found — the varian
 
 > Note for Examory: Use the method, not the ready queries. The command /variant-analysis:variants and the skills issue-writer and audit-context-building are not installed. Do not publish unfixed findings.
 
-> Note for Examory: Use the method, not the ready queries. The command /variant-analysis:variants and the skills issue-writer and audit-context-building are not installed. Do not publish unfixed findings.
-
 # Variant Analysis
 
 Find the other instances of a bug you have already found. One root cause usually has several

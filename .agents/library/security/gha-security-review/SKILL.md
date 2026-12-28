@@ -5,8 +5,6 @@ description: 'GitHub Actions security review for workflow exploitation vulnerabi
 
 > Note for Examory: Check actions/github-script inputs too; a head_branch == 'main' check alone is not safe; never run the payload examples. It ignores risks from people with write access.
 
-> Note for Examory: Check actions/github-script inputs too; a head_branch == 'main' check alone is not safe; never run the payload examples. It ignores risks from people with write access.
-
 <!--
 Attack patterns and real-world examples sourced from the HackerBot Claw campaign analysis
 by StepSecurity (2025): https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation

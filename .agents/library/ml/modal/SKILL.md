@@ -14,8 +14,6 @@ description: >
 
 > Note for Examory: Never run `modal skills update/install`; references/ is not included. Ask before `modal run` or `modal deploy` (they cost money). No real student data on Modal. The user logs in, not the agent.
 
-> Note for Examory: Never run `modal skills update/install`; references/ is not included. Ask before `modal run` or `modal deploy` (they cost money). No real student data on Modal. The user logs in, not the agent.
-
 # Overview
 
 This is a foundational skill for working with the Modal cloud platform.

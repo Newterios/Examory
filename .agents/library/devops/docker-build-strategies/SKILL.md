@@ -7,8 +7,6 @@ compatibility: Requires Docker 23.0+ (BuildKit default). On Docker 20.10–22.x,
 
 > Note for Examory: Take Go, Node and distroless versions from the project, not the templates; in .dockerignore write **/ patterns, because the template only matches the context root.
 
-> Note for Examory: Take Go, Node and distroless versions from the project, not the templates; in .dockerignore write **/ patterns, because the template only matches the context root.
-
 # Docker Build Strategies
 
 ## Overview

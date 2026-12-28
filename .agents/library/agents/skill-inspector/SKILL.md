@@ -5,8 +5,6 @@ description: Review AI agent skills before installation using NVIDIA SkillSpecto
 
 > Note for Examory: The skillspector CLI is not installed: use the manual fallback, install only after a yes. Even with --no-llm it can send dependency names to OSV.dev. Reports without emoji.
 
-> Note for Examory: The skillspector CLI is not installed: use the manual fallback, install only after a yes. Even with --no-llm it can send dependency names to OSV.dev. Reports without emoji.
-
 # Skill Inspector
 
 ## Goal

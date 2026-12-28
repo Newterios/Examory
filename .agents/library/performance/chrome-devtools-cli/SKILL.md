@@ -5,8 +5,6 @@ description: Use this skill to write shell scripts or run shell commands to auto
 
 > Note for Examory: A person installs it once, pinned (1.17.0, not @latest). Set CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1 and CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1, start with --no-performance-crux. Localhost and test accounts only; no extension or PWA commands. Save traces and heap snapshots outside git.
 
-> Note for Examory: A person installs it once, pinned (1.17.0, not @latest). Set CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1 and CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1, start with --no-performance-crux. Localhost and test accounts only; no extension or PWA commands. Save traces and heap snapshots outside git.
-
 Automate Chrome via `chrome-devtools <tool> [args] [flags]`. First-time setup: [references/installation.md](references/installation.md).
 
 ## Workflow

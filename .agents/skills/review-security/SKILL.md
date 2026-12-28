@@ -12,7 +12,7 @@ Read `documentation/security/invariants.md` first. The target is always this rep
 | Job | How |
 |---|---|
 | design a risky feature | list actors, assets and trust borders from `documentation/security/threat-model.md`, add the new threats with a control and a test each |
-| review a change | the `attacker` agent, or `.agents/library/security/security-audit/SKILL.md` in its diff mode |
+| review a change | the `attacker` agent, or `.agents/library/security/security-audit/SKILL.md` in its diff mode, by hand and never as a gate in CI |
 | write safe code | `.agents/library/security/codeguard/SKILL.md` |
 | one bug found, are there more like it? | `.agents/library/security/variant-analysis/SKILL.md` |
 | dependencies | `govulncheck`, `npm audit`, `pip-audit`, then `.agents/library/security/supply-chain-risk-auditor/SKILL.md` |

@@ -9,8 +9,6 @@ metadata:
 
 > Note for Examory: Skip the 'Updating the Guidelines' section. Use sentence case, not Title Case; quote marks follow the page language. Native <button> needs no onKeyDown. Credit both Vercel repositories in third-party notices.
 
-> Note for Examory: Skip the 'Updating the Guidelines' section. Use sentence case, not Title Case; quote marks follow the page language. Native <button> needs no onKeyDown. Credit both Vercel repositories in third-party notices.
-
 # Web Interface Guidelines
 
 Review files for compliance with Web Interface Guidelines.

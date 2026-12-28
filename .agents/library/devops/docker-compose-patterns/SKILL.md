@@ -7,8 +7,6 @@ compatibility: Requires Docker Compose v2 (compose.yaml format).
 
 > Note for Examory: Keep the name docker-compose.yml: Examory CI checks for that exact file; ignore the skill's rename rule. No Kafka healthcheck recipe here.
 
-> Note for Examory: Keep the name docker-compose.yml: Examory CI checks for that exact file; ignore the skill's rename rule. No Kafka healthcheck recipe here.
-
 # Docker Compose Patterns
 
 ## Overview

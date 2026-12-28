@@ -7,7 +7,7 @@
       "path": "skills/skill-inspector",
       "commit": "c41a67a6e4a1832d0af964e4880f3f930863f602",
       "license": "Apache-2.0",
-      "sha256": "257ca67bf815fcb8827e53213db49a3a3f4c86c8df324722cd000274c947a424",
+      "sha256": "7d175ff8e22a90a6a825c7c8b51cf57f0f0da28081e553b4cfccd50dfd325a5f",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -18,7 +18,7 @@
       "path": "skills/productivity/writing-for-agents",
       "commit": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
       "license": "MIT",
-      "sha256": "0de750cb1d6c8c111a37072b5de6315a1366223835a69690e6ed4fb9e047ab0b",
+      "sha256": "3b0c56c78b1c763d19df6e6a8f543a49f309a9b14549aaf18ddf0ceb784448bd",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -29,7 +29,7 @@
       "path": "skills/api-and-interface-design",
       "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
       "license": "MIT",
-      "sha256": "4328f0811e1dd39b93312fad2023b6dacac82f941d1f661fb94b1b07f5990b94",
+      "sha256": "c1852dc8c2cc03ddbc02e11376d140e045bca31b5aa6cad6901810d15fb25c18",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -40,7 +40,7 @@
       "path": "skills/golang-concurrency",
       "commit": "545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf",
       "license": "MIT",
-      "sha256": "be726422b7aea214106d99c5d6f5ec5e86c8e0bba406ef3406ce4dbf92320a79",
+      "sha256": "0244318bc1b73e0b53475897e94313ada41a3bba0ef6758b484346cddbae830c",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -51,7 +51,7 @@
       "path": "skills/golang-testing",
       "commit": "545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf",
       "license": "MIT",
-      "sha256": "a80e23c5a1bad2e22069013de897aa0f0286b5bf93c15df8dedc8d4007780803",
+      "sha256": "d347aded20423afc49da0a0c04be9b97a3f10a0c0e0f55f29ac819c02c8d152d",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -62,7 +62,7 @@
       "path": "skills/postgres-best-practices",
       "commit": "63c9c429b5363ab9328bf881b37012fa6ca833b1",
       "license": "Apache-2.0",
-      "sha256": "4f846d381f1a4bbab828d0d6fd0c9a504451f9b01e9939c2eb0d9736ecb35071",
+      "sha256": "cfb797578f9908aca40544fcf0ff288a591d5227b00848e7b58b6018a9b3cf43",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -73,7 +73,7 @@
       "path": "skills/docker-build-strategies",
       "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
       "license": "Apache-2.0",
-      "sha256": "911bbe1acc8fa3f2854896412984e6b0c43758e07a010c36fe3bb112e3a36e5c",
+      "sha256": "5c70f2984ae197dbb891fe9c43bcb7decc8a2b94d11a357aa5575d5002fa24b7",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -84,7 +84,7 @@
       "path": "skills/docker-compose-patterns",
       "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
       "license": "Apache-2.0",
-      "sha256": "a2748a22409b1b77a1943a69303dffa1090575a096c8f663ac28ffb7df0fb2ff",
+      "sha256": "08a37997bbb3e74e3fbff7beaa05ec3762a669d2f898e7b0f449fd8bfc9289a8",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -95,7 +95,7 @@
       "path": "skills/docker-destructive-guardrails",
       "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
       "license": "Apache-2.0",
-      "sha256": "8453a59bf93a61be21b9fd431645de16d4fb715efebff416db6788a604d4c5ac",
+      "sha256": "60b58b96a64b640e2af451b17759b01e3d51cc35a6584c35b34d557a4acd0e61",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -106,7 +106,7 @@
       "path": "plugins/security/skills/harden-github-actions",
       "commit": "90a6e658ab005f3d3a4c16e28f75ca5be9f1c9b2",
       "license": "MIT",
-      "sha256": "27dc3ed2d27aa65e289543b6ee00fe9d94311884162224becf28f38a40c71193",
+      "sha256": "7d3b880d4011c0bdee53741d2136f90336a7f12f102196d34542414cf55c212d",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -117,7 +117,7 @@
       "path": "skills/otel-go",
       "commit": "2651922d906d2ae43f86d4e44efb4d5574c417b3",
       "license": "Apache-2.0",
-      "sha256": "706a54908e652ff080c7dc5b5345a8cb49ff85bc83f28bad0aafb482432249b5",
+      "sha256": "3ef8a9e9d7adb18f210bdc0a48a84e29fea91352d98afbb3645917df3547af83",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -128,7 +128,7 @@
       "path": "skills/otel-python",
       "commit": "2651922d906d2ae43f86d4e44efb4d5574c417b3",
       "license": "Apache-2.0",
-      "sha256": "c5d80b01eff49d8d3341b535034aa4fde5036336aef78e3078b75070ec847827",
+      "sha256": "896821c68b6554fc9dc5bad2a1ae3e11b78345e5bbacba38832940ee641c9233",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -139,7 +139,7 @@
       "path": "skills/setting-up-postgres-disaster-recovery",
       "commit": "dd8463aff5ec02604f3440221bf3421219c811d6",
       "license": "MIT",
-      "sha256": "b1f978eed97e41abd9f0731a2fdcb41321bcf70c51bf0b8eb0c0698835a994a5",
+      "sha256": "5ee2b72dbe98df3cb6aa59f725085c20b11d1f2d0f921003b8b131593bd7a50c",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -150,7 +150,7 @@
       "path": "py/modal/skills/modal",
       "commit": "4c24174c79417942c2fa77e32c585c1a8111e4b8",
       "license": "Apache-2.0",
-      "sha256": "b30d36fbe7db423bc56bb1b17bc468ff5a06d4a8ca491f2408d946a32fe89a1c",
+      "sha256": "93d1484c79e3edd275b2ae63b92dc15c754fad03781536980c0b1e9851706d90",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -161,7 +161,7 @@
       "path": "skills/pgvector-semantic-search",
       "commit": "973ba41773a676669857252c3d84e650e66fcf4b",
       "license": "Apache-2.0",
-      "sha256": "a5eeaf292c25fb2b1e6b8fc15c225328b0fa3e57c6ab24ce291cdb8a7841e193",
+      "sha256": "94f3677751c3af06ed11fcddeaa6b181b3ff8958a5998849acf0386eaa36a3f5",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -172,7 +172,7 @@
       "path": "skills/trl-training",
       "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
       "license": "Apache-2.0",
-      "sha256": "39d7b1b61e352acb5500b374e073919264cce2eff082b2c456015c3338d6d3dd",
+      "sha256": "892120b60f9a700315352b604b474658b5743efd01328ad3398c0c2a5494a33a",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -183,7 +183,7 @@
       "path": "skills/chrome-devtools-cli",
       "commit": "7d222da663ed652844e1911c3491710b220e8576",
       "license": "BSD-3-Clause",
-      "sha256": "28b6a02e57845e363998239d96117122433ff52177a19d8c9aca36c84a790d1e",
+      "sha256": "3b73f3d9e59fb938c91c6b38808d992ad2853796c6a0752b42694ea0d99589e4",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -194,7 +194,7 @@
       "path": "skills/debug-optimize-lcp",
       "commit": "7d222da663ed652844e1911c3491710b220e8576",
       "license": "BSD-3-Clause",
-      "sha256": "2457da9addd6e61af7c469b7663f91ba764632d5ea4c204a7da1b536902f30f1",
+      "sha256": "b38def942020da80b4eae669ef69bccc9a92544a5d7ceb2ca71e324429814ce7",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -205,7 +205,7 @@
       "path": "skills/codeguard",
       "commit": "219ab59b2eccf99f2763780dbbef90dceab097c6",
       "license": "CC-BY-4.0",
-      "sha256": "62f7092d2a1783bc1a338c1bc8f6135dbfeeb59a9ab8608222682e3603757f43",
+      "sha256": "cd255fd4fe63e7298b0ca1e584f157d52ee2cea862a37716ab286fdb8d3d56a3",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -216,7 +216,7 @@
       "path": "skills/gha-security-review",
       "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
       "license": "Apache-2.0",
-      "sha256": "58827ae23e8269aafb7fc14800f01ea8452b7eba9867932e081a498a58dc15c5",
+      "sha256": "6455596f33a54a51ce81b4230f7886370cf2fba24dddb9597d845b4abe56bbf8",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": [
@@ -241,7 +241,7 @@
       "path": "plugins/openai-security-threat-model/skills/openai-security-threat-model",
       "commit": "001c9433f91b507694e3c89c538c76204b7a47d4",
       "license": "Apache-2.0",
-      "sha256": "6c0eb6c901141680ece6b3186d7b9779e45f5b8b4e11f6db01926ebe45d8bf8d",
+      "sha256": "aa3cc4e74db22b5b78a3dedd18691e77b93fc409aba7b1fa5355a8b5d9993ce1",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -252,9 +252,9 @@
       "path": "skills/security-audit",
       "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
       "license": "MIT",
-      "sha256": "4955d8e8f79587af7e3cb49ac9980e9ea1d27d35300b4311565415b594413010",
+      "sha256": "27e0ff5574e15784f5b976df92e5039538d4a0b725131536637957dd02017e40",
       "reviewed": "2026-12-28",
-      "changes": "added the project note; diff-review/build-packet.cjs: file paths chosen by the author of a change can no longer carry text into the review prompt",
+      "changes": "added the project note; diff-review/build-packet.cjs: file paths chosen by the author of a change can no longer carry text into the review prompt; removed the four CI examples; the note forbids use as a merge gate",
       "accepted_findings": []
     },
     {
@@ -263,7 +263,7 @@
       "path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor",
       "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
       "license": "CC-BY-SA-4.0",
-      "sha256": "66be59353912f86c3e8291436d2edee6ade1bc0d78eb5561e44e6bd07e4b4c30",
+      "sha256": "60abcdb05cb0790d13149754444311f86bd14fd46b00a18ef7e564d3ddeb88c2",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -274,7 +274,7 @@
       "path": "plugins/variant-analysis/skills/variant-analysis",
       "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
       "license": "CC-BY-SA-4.0",
-      "sha256": "ddd46e7fa78b1041a720b58162739a5a4d66f1f9bec302ad58b4e7bdd56f8980",
+      "sha256": "50cb889a41e9310dd31d9083c4d3d65ccb8e648a55937d7f39a1ea782cf72a08",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -285,7 +285,7 @@
       "path": "skills/engineering/diagnosing-bugs",
       "commit": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
       "license": "MIT",
-      "sha256": "1f2717ff0904cead6bb25e39a9e951d02788ecb6fb45e2eaad26687d00294b14",
+      "sha256": "0958301dfc9c85195f6dd5fd03e2460a86f07e20ce72d6f6065e0812167c2cf5",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -296,7 +296,7 @@
       "path": "skills/grafana-k6/k6",
       "commit": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8",
       "license": "Apache-2.0",
-      "sha256": "837735fa7bac2e95e6904c4db7a5328b5d13552fff263c61cee2b6c13eebd733",
+      "sha256": "a8eefe09e83282aa2340b4615b01f647269dc59802a4a7092d13a8bae0a30b72",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -318,7 +318,7 @@
       "path": "plugins/property-based-testing/skills/property-based-testing",
       "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
       "license": "CC-BY-SA-4.0",
-      "sha256": "0ce21bb55e6dab537fbfcaf5929b11cc8b015786b3a306c58604765cf5885299",
+      "sha256": "574c7fb7250af6957509c0973d09d2d81695f504b1c885fbb8581233949bd9f0",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -329,7 +329,7 @@
       "path": "skills/accessibility-engineering",
       "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
       "license": "MIT",
-      "sha256": "5ff5f563807e037909e97a732d127da1382e6ebb667a5f9ae65df0bf7f854c0a",
+      "sha256": "4056994088d5445b55e55c914d4b17ff1077b80f81eaf06d2973ee12fcb3d089",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -340,7 +340,7 @@
       "path": "skills/break-ui",
       "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
       "license": "MIT",
-      "sha256": "833d8553845d0c843cd4d82b3d1cbbadff8336d29ee41a87a924cceed43cba7c",
+      "sha256": "80eba3084de4d0eab78d5f52b92324cbe66040aba0be2cdab23b01de31cf556d",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": [
@@ -353,7 +353,7 @@
       "path": "skills/emil-design-eng",
       "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
       "license": "MIT",
-      "sha256": "4f21c62c1a7ad682fde965f0da4f103c8b66737c174ac842fbab63b94c0ed9a2",
+      "sha256": "50eab4cd98d8fc5883bda9c0f358a072874894e56192fe371954fe5467d181c0",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -364,7 +364,7 @@
       "path": "skills/frontend-design",
       "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "license": "Apache-2.0",
-      "sha256": "8fc819c2f1a6bd08595a3e9dba3fe6f6d3c3be4e630585d0571b06dd9b5269da",
+      "sha256": "84c598aeb14721d2312f3b9abb84b302b454d57ec4af128d8484142ee0d8a7eb",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -375,7 +375,7 @@
       "path": "skills/react-best-practices",
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "license": "MIT",
-      "sha256": "42937256a32302ed716f595396914b457b8fc205e0fad414908d2d5ec6605a68",
+      "sha256": "12c69e970f0a61b48ab011abf09b401c3a71d58d0c3b1e0753462dc1ef226d87",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []
@@ -386,7 +386,7 @@
       "path": "skills/web-design-guidelines",
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "license": "MIT",
-      "sha256": "777d12b36817b17297d2a77ac202ffb1795fdea8b178d02f9fc81b123f8176b9",
+      "sha256": "b8784ac9719431426765b2800f08e1ecd8e4126a9c46afacd0fb4026abb944fc",
       "reviewed": "2026-12-28",
       "changes": "added the project note",
       "accepted_findings": []

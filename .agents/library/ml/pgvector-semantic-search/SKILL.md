@@ -22,8 +22,6 @@ metadata:
 
 > Note for Examory: docker-compose uses postgres:16-alpine without pgvector. Lower maintenance_work_mem from 4GB and set shm_size for parallel builds. Ignore pgvectorscale and hypertables. Schema changes go through migrations.
 
-> Note for Examory: docker-compose uses postgres:16-alpine without pgvector. Lower maintenance_work_mem from 4GB and set shm_size for parallel builds. Ignore pgvectorscale and hypertables. Schema changes go through migrations.
-
 # pgvector for Semantic Search
 
 Semantic search finds content by meaning rather than exact keywords. An embedding model converts text into high-dimensional vectors, where similar meanings map to nearby points. pgvector stores these vectors in PostgreSQL and uses approximate nearest neighbor (ANN) indexes to find the closest matches quickly—scaling to millions of rows without leaving the database. Store your text alongside its embedding, then query by converting your search text to a vector and returning the rows with the smallest distance.

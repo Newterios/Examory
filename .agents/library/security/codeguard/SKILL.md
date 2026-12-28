@@ -5,8 +5,6 @@ description: "Guides secure implementation, vulnerability remediation, and secur
 
 > Note for Examory: Add the Security Report only when a real issue was found or the user asks. Ignore firmware, mobile, memory-safe C and Salesforce parts. It has no Go, Next.js, FastAPI or Kafka guidance.
 
-> Note for Examory: Add the Security Report only when a real issue was found or the user asks. Ignore firmware, mobile, memory-safe C and Salesforce parts. It has no Go, Next.js, FastAPI or Kafka guidance.
-
 # CodeGuard
 
 Prioritize security and avoid introducing vulnerabilities while preserving the task's required behavior, scope, output format, and authorization.

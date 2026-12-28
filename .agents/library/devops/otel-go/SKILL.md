@@ -5,8 +5,6 @@ description: OpenTelemetry in Go — SDK setup, API surface, breaking changes, c
 
 > Note for Examory: Needs Go 1.26+ (CI is on 1.23). Keep SDK setup in main/adapters, not the domain layer. Do not use otelc without a team decision. Do not copy evals/.
 
-> Note for Examory: Needs Go 1.26+ (CI is on 1.23). Keep SDK setup in main/adapters, not the domain layer. Do not use otelc without a team decision. Do not copy evals/.
-
 # OpenTelemetry in Go
 
 Entry point for OpenTelemetry mechanics in Go services. Load a reference below based on the

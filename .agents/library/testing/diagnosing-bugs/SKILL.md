@@ -5,8 +5,6 @@ description: Diagnosis loop for hard bugs and performance regressions. Use when 
 
 > Note for Examory: The project glossary is docs/02_requirements/glossary.md, not a root GLOSSARY.md; use the full loop for hard bugs, not obvious one-line fixes.
 
-> Note for Examory: The project glossary is docs/02_requirements/glossary.md, not a root GLOSSARY.md; use the full loop for hard bugs, not obvious one-line fixes.
-
 # Diagnosing Bugs
 
 A discipline for hard bugs. Skip phases only when explicitly justified.

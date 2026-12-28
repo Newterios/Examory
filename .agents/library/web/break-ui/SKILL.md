@@ -5,8 +5,6 @@ description: Try to break a piece of UI by feeding it worst-case data — long n
 
 > Note for Examory: Add Cyrillic and Kazakh names and long Russian/Kazakh labels; the catalog has none. The data toggle must stay dev-only. Ignore the greeting text, the site link and the sibling skills it names (prototype, improve-animations).
 
-> Note for Examory: Add Cyrillic and Kazakh names and long Russian/Kazakh labels; the catalog has none. The data toggle must stay dev-only. Ignore the greeting text, the site link and the sibling skills it names (prototype, improve-animations).
-
 # Breaking UI
 
 ## Initial Response
