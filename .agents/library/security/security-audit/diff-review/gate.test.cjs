@@ -1275,3 +1275,22 @@ test("Copilot only takes the reply and completion of the last root turn", () => 
   assert.throws(() => read(start, delta, { ...result, agentId: "child" }), /did not finish/);
   assert.equal(read(start, delta, { ...result, agentId: "child", exitCode: 1 }, { type: "assistant.idle", data: {} }).notes, "final");
 });
+
+test("Examory patch: a finding in a file with an unusual name keeps its block", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gate-names-"));
+  try {
+    fs.mkdirSync(path.join(directory, "src"));
+    const text = "1\n2\n3\n4\n";
+    const shown = (name) => name.replace(/[\u0000-\u001f\u200b]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    const run = (file, files, line = 2) => evaluateFindings([finding({ file, line, severity: "critical", confidence: "high" })],
+      { repo: directory }, { files: files.map((name) => ({ path: name, ranges: [[1, 4]] })) }).findings[0];
+    for (const name of ["src/a  b.js", "src/a\u200bb.js", "src/c.js ", "src/d\ne.js"]) {
+      fs.writeFileSync(path.join(directory, name), text);
+      assert.equal(run(shown(name), [name]).blocking, true, JSON.stringify(name));
+    }
+    // A short file with a similar name in the same change must not take the finding.
+    fs.writeFileSync(path.join(directory, "src/a b.js"), "1\n");
+    assert.equal(run("src/a  b.js", ["src/a b.js", "src/a  b.js"], 4).blocking, true);
+    assert.equal(run("src/nosuch.js", ["src/a b.js"]).blocking, false);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});

@@ -252,9 +252,9 @@
       "path": "skills/security-audit",
       "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
       "license": "MIT",
-      "sha256": "27e0ff5574e15784f5b976df92e5039538d4a0b725131536637957dd02017e40",
+      "sha256": "b8ad7a13b1daf007460a4b7900dfa42b6820849192646b1295d18fe59e319e94",
       "reviewed": "2026-12-28",
-      "changes": "added the project note; diff-review/build-packet.cjs: file paths chosen by the author of a change can no longer carry text into the review prompt; removed the four CI examples; the note forbids use as a merge gate",
+      "changes": "added the project note; diff-review/build-packet.cjs: file paths chosen by the author of a change can no longer carry text into the review prompt; removed the four CI examples; the note forbids use as a merge gate; diff-review/gate.cjs: a finding in a file with invisible characters or repeated spaces in its name keeps its block, with a test",
       "accepted_findings": []
     },
     {
