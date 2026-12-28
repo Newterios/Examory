@@ -1,0 +1,28 @@
+#!/bin/sh
+# Removes AI attribution from every commit message, whatever tool wrote it.
+# Human co-authors stay. Enabled by: node scripts/ai/setup.mjs (core.hooksPath=.githooks)
+set -eu
+msg="$1"
+tmp="$msg.examory.$$"
+trap 'rm -f "$tmp"' EXIT
+
+# whole names, so that a human called Claude Monet or Devin Smith stays
+names='claude|claude[ -](code|opus|sonnet|haiku|fable)[^<]*|codex|openai codex|chatgpt|gpt-[0-9.]+[^<]*|copilot|github copilot|cursor|cursor agent|cursoragent|gemini|gemini[ -][0-9a-z. -]*|antigravity|google-labs-jules(\[bot\])?|devin|devin ai|devin-ai-integration(\[bot\])?|aider( \([^)]*\))?|opencode|windsurf|codeium|kiro|qwen|qwen[ -]code[^<]*|kimi|kimi code|deepseek|grok|grok build|junie|augment|augment code|cline|roo code|amp|ampcode|amazon q[^<]*'
+mail='@(anthropic|openai|cursor|ampcode|sourcegraph|devin|cognition|codeium|windsurf)\.(com|ai|sh)|copilot@users\.noreply\.github\.com|copilot@github\.com|-agent@cursor|jules\[bot\]|devin-ai-integration|qwen-coder@'
+trailer='^[[:space:]]*(co-?authored-?by|assisted-?by|generated-?by|made-?with|ai-?assisted-?by|signed-off-by):[[:space:]]*'
+tools='(^|[^[:alpha:]])(claude|anthropic|codex|openai|chatgpt|copilot|cursor|gemini|antigravity|jules|devin|aider|opencode|windsurf|kiro|qwen|kimi|junie|cline|ampcode)([^[:alpha:]]|$)'
+
+grep -viE "$trailer($names)[[:space:]]*(<[^>]*>)?[[:space:]]*\$" "$msg" \
+  | grep -viE "$trailer.*($mail)" \
+  | grep -viE "^[[:space:]]*(🤖[[:space:]]*)?(generated|created|made|written)[[:space:]]+(with|by|using)[[:space:]].*$tools" \
+  | grep -viE "^[[:space:]]*(claude|codex|cursor|copilot|gemini|jules|amp)-(session|thread|agent|run|task)[a-z-]*:" \
+  | grep -viE "^[[:space:]]*https://(claude\.ai/code|claude\.com/claude-code|chatgpt\.com/codex|cursor\.com/agents|jules\.google\.com|ampcode\.com/threads)[^[:space:]]*[[:space:]]*\$" \
+  > "$tmp" || true
+
+# drop blank lines left at the end
+awk '{ l[NR]=$0 } END { n=NR; while (n>0 && l[n] ~ /^[[:space:]]*$/) n--; for (i=1;i<=n;i++) print l[i] }' "$tmp" > "$msg"
+
+if ! grep -qvE '^[[:space:]]*(#.*)?$' "$msg"; then
+  echo "commit-msg: nothing is left after removing AI attribution. Write what changed and why." >&2
+  exit 1
+fi

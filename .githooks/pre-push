@@ -1,0 +1,20 @@
+#!/bin/sh
+# Second line of defence: no direct push to main, no AI attribution in outgoing commits.
+# The rules live in commit-msg only: a message that this hook would change is refused.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "${EXAMORY_ALLOW_MAIN_PUSH:-0}" != "1" ]; then
+    echo "pre-push: main changes only through a pull request." >&2
+    exit 1
+  fi
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    set -- "$local_sha" --not --remotes=origin
+  else
+    set -- "$remote_sha..$local_sha"
+  fi
+  "$here/check-messages" "$@" || exit 1
+done
+exit 0
