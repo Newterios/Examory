@@ -334,6 +334,8 @@ function opencodeReply(events, who, { exitCode } = {}) {
 // bidirectional controls, and the Unicode tag block (text that a person does not see).
 const INVISIBLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
 
+const PATH_CHARS = 400;
+
 function cleanText(value, max) {
   return String(value).replace(INVISIBLE, "").replace(/\s+/g, " ").trim().slice(0, max);
 }
@@ -358,7 +360,7 @@ function normaliseFinding(input, index, errors) {
   const change = typeof input.change === "string" ? input.change.trim().toLowerCase() : "";
   finding.change = CHANGES.includes(change) ? change : "introduced";
   if (typeof input.file !== "string" || !input.file.trim()) errors.push(`${where}.file: required path`);
-  finding.file = typeof input.file === "string" ? cleanText(input.file, 400).replace(/^\.\//, "") : "";
+  finding.file = typeof input.file === "string" ? cleanText(input.file, PATH_CHARS).replace(/^\.\//, "") : "";
   const line = typeof input.line === "string" && /^\d+$/.test(input.line.trim()) ? Number(input.line) : input.line;
   if (!Number.isInteger(line) || line < 1) errors.push(`${where}.line: positive integer`);
   finding.line = line;
@@ -575,12 +577,15 @@ function changedFiles(file, meta) {
     .replace(INVISIBLE, "").replace(/\s/g, "").replace(/^\.\//, "");
   const wanted = key(file);
   return (meta && Array.isArray(meta.files) ? meta.files : [])
-    .filter((f) => f && typeof f.path === "string" && (key(f.path) === wanted || (file.length >= 399 && key(f.path).startsWith(wanted))));
+    .filter((f) => f && typeof f.path === "string" && key(f.path) === wanted);
 }
 
 function locate(finding, opts, meta) {
   finding.location = "unchecked";
   finding.in_diff = "unknown";
+  // Examory patch: a path at the limit was probably cut (a leading ./ is removed after the cut), so nothing can be
+  // said about its place and the finding keeps its block.
+  if (finding.file.length >= PATH_CHARS - 2) return;
   // Examory patch: every file that the reported path can mean, an exact file of the checkout included.
   const meant = (file) => new Set([...changedFiles(file, meta).map((f) => f.path), ...(opts.repo && resolveInRepo(opts.repo, file) ? [file] : [])]);
   // The diff shows paths as a/<path> and b/<path>; accept a path that kept the prefix.

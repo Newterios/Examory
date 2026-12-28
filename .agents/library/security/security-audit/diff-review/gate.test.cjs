@@ -1325,3 +1325,18 @@ test("Examory patch: a decoy file cannot take a finding from the file it names",
     assert.equal(run("src/nosuch.js", ["src/auth.js"], 1).blocking, false);
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });
+
+test("Examory patch: a path that was cut to the limit never clears a block", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gate-long-"));
+  try {
+    for (const tail of ["x", "\u200b"]) {
+      const name = `${"d".repeat(195)}/${"e".repeat(195)}/${tail.repeat(20)}auth.js`;
+      const shown = name.replace(/\u200b/g, "\\u200b");
+      for (const prefix of ["", "a/", "b/", "./", "./a/"]) {
+        const [result] = evaluateFindings([finding({ file: prefix + shown, line: 2, severity: "critical", confidence: "high" })],
+          { repo: directory }, { files: [{ path: name, ranges: [[1, 4]] }] }).findings;
+        assert.equal(result.blocking, true, `${prefix} ${JSON.stringify(tail)}`);
+      }
+    }
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
