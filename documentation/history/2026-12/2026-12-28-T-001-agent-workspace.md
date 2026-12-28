@@ -19,6 +19,7 @@ The repository has one source of instructions for every AI tool, a living docume
 ## Decisions
 
 - The design has no limit of one or two servers. Owner decision, [ADR-001](../../architecture/decisions/ADR-001-no-server-limit.md), the supervisor agrees, as the owner reported on the same day.
+- YouTrack mirrors the task board on the owner's request. An agent changes it only when the user asks and never deletes an issue. Branches keep the T number.
 - `docs/` stays the formal, approved set. `documentation/` is the living one.
 - SpannerCG was not installed: it is derived from CodeGraph, which is already used, and needs a Spanner database. Reasons in [ai-tools.md](../../engineering/ai-tools.md).
 - Popular catalogues are not trusted for skills after the malicious campaign of December 2026. Skills are copied at a fixed commit after a full read. 55 were read, 21 rejected.
@@ -44,5 +45,7 @@ The repository has one source of instructions for every AI tool, a living docume
 
 ## Left open
 
+- The cards are not in YouTrack yet: no access from the session on 28 December 2026. The import list is a local file of the owner.
+- The closing commits are on the branch `T-001-close` and reach main with T-003.
 - The supervisor's agreement needs a dated row in `docs/10_supervisor_feedback.md`, and `docs/` has to follow the wider scope (T-003).
 - Findings about the open pull requests were confirmed by reading code and by unit tests. The complete chain through Kafka and object storage was not run.
