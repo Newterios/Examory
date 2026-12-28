@@ -579,19 +579,18 @@ function changedFiles(file, meta) {
 }
 
 function locate(finding, opts, meta) {
-  // The diff shows paths as a/<path> and b/<path>; accept a path that kept the prefix.
-  const stripped = finding.file.replace(/^[ab]\//, "");
-  if (stripped !== finding.file) {
-    const known = (file) => Boolean((meta && Array.isArray(meta.files) && meta.files.some((f) => f.path === file))
-      || (opts.repo && resolveInRepo(opts.repo, file)));
-    if (!known(finding.file) && known(stripped)) finding.file = stripped;
-  }
   finding.location = "unchecked";
   finding.in_diff = "unknown";
-  const same = changedFiles(finding.file, meta);
-  // Two changed files with names that look the same: a person has to look, so the finding keeps its block.
-  if (same.length > 1) return;
-  const target = same.length === 1 ? same[0].path : finding.file;
+  // Examory patch: every file that the reported path can mean, an exact file of the checkout included.
+  const meant = (file) => new Set([...changedFiles(file, meta).map((f) => f.path), ...(opts.repo && resolveInRepo(opts.repo, file) ? [file] : [])]);
+  // The diff shows paths as a/<path> and b/<path>; accept a path that kept the prefix.
+  const stripped = finding.file.replace(/^[ab]\//, "");
+  const asGiven = meant(finding.file);
+  const all = new Set([...asGiven, ...(stripped === finding.file ? [] : meant(stripped))]);
+  if (asGiven.size === 0 && all.size > 0) finding.file = stripped;
+  // More than one file: a person has to look, so the location cannot clear the block.
+  if (all.size > 1) return;
+  const target = all.size === 1 ? [...all][0] : finding.file;
   if (opts.repo) {
     const real = resolveInRepo(opts.repo, target);
     if (!real) finding.location = "no-such-file";

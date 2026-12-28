@@ -1294,3 +1294,34 @@ test("Examory patch: a finding in a file with an unusual name keeps its block", 
     assert.equal(run("src/nosuch.js", ["src/a b.js"]).blocking, false);
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });
+
+test("Examory patch: a decoy file cannot take a finding from the file it names", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gate-decoy-"));
+  try {
+    const write = (name, lines) => {
+      fs.mkdirSync(path.dirname(path.join(directory, name)), { recursive: true });
+      fs.writeFileSync(path.join(directory, name), "x\n".repeat(lines));
+    };
+    const run = (file, files, line) => evaluateFindings([finding({ file, line, severity: "critical", confidence: "high" })],
+      { repo: directory }, { files: files.map((name) => ({ path: name, ranges: [[1, 60]] })) }).findings[0];
+    write("src/auth.js", 60);
+    write("src/a uth.js", 1);
+    // The named file is not in the change; the change holds a short or a deleted file with a similar name.
+    assert.equal(run("src/auth.js", ["src/a uth.js"], 50).blocking, true);
+    assert.equal(run("src/auth.js", ["src/au th.js"], 50).blocking, true);
+    // The diff prefix together with an unusual name.
+    write("src/b  c.js", 60);
+    write("src/d\u200be.js", 60);
+    for (const prefix of ["a/", "b/"]) {
+      assert.equal(run(`${prefix}src/b  c.js`, ["src/b  c.js"], 50).blocking, true);
+      assert.equal(run(`${prefix}src/d\\u200be.js`, ["src/d\u200be.js"], 50).blocking, true);
+    }
+    // A short file at the path with the prefix.
+    write("b/src/auth.js", 1);
+    assert.equal(run("b/src/auth.js", ["src/auth.js", "b/src/auth.js"], 50).blocking, true);
+    // The usual cases stay as they were.
+    assert.equal(run("src/auth.js", ["src/auth.js"], 50).location, "ok");
+    assert.equal(run("src/auth.js", ["src/auth.js"], 99).blocking, false);
+    assert.equal(run("src/nosuch.js", ["src/auth.js"], 1).blocking, false);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
