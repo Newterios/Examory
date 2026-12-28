@@ -565,6 +565,19 @@ function checkLocation(repo, finding, sources = []) {
   return { status: bad ? "bad" : problems.length ? "soft" : "ok", problems };
 }
 
+/**
+ * Examory patch: the changed files that a reported path can mean. cleanText() removes invisible characters and joins
+ * spaces, and the packet shows a control character as \uXXXX, so an exact comparison did not find a file with such a
+ * name, and a critical finding in it did not block. The author of a change chooses the name.
+ */
+function changedFiles(file, meta) {
+  const key = (p) => p.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(INVISIBLE, "").replace(/\s/g, "").replace(/^\.\//, "");
+  const wanted = key(file);
+  return (meta && Array.isArray(meta.files) ? meta.files : [])
+    .filter((f) => f && typeof f.path === "string" && (key(f.path) === wanted || (file.length >= 399 && key(f.path).startsWith(wanted))));
+}
+
 function locate(finding, opts, meta) {
   // The diff shows paths as a/<path> and b/<path>; accept a path that kept the prefix.
   const stripped = finding.file.replace(/^[ab]\//, "");
@@ -574,14 +587,18 @@ function locate(finding, opts, meta) {
     if (!known(finding.file) && known(stripped)) finding.file = stripped;
   }
   finding.location = "unchecked";
+  finding.in_diff = "unknown";
+  const same = changedFiles(finding.file, meta);
+  // Two changed files with names that look the same: a person has to look, so the finding keeps its block.
+  if (same.length > 1) return;
+  const target = same.length === 1 ? same[0].path : finding.file;
   if (opts.repo) {
-    const real = resolveInRepo(opts.repo, finding.file);
+    const real = resolveInRepo(opts.repo, target);
     if (!real) finding.location = "no-such-file";
     else finding.location = finding.line <= countLines(real) ? "ok" : "line-out-of-range";
   }
-  finding.in_diff = "unknown";
   if (meta && Array.isArray(meta.files)) {
-    const entry = meta.files.find((f) => f.path === finding.file);
+    const entry = meta.files.find((f) => f.path === target);
     if (!entry) finding.in_diff = "outside";
     else {
       const near = (entry.ranges || []).some(([s, e]) => finding.line >= s - LIMITS.hunkSlack && finding.line <= e + LIMITS.hunkSlack);
