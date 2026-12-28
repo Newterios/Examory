@@ -1,6 +1,6 @@
 # 2026-12-28 T-001 Agent workspace
 
-Branch: `T-001-agent-workspace`. Pull request: none yet. Author: Aitbek.
+Branch: `T-001-agent-workspace`. Pull request: [#72](https://github.com/Newterios/Examory/pull/72). Author: Aitbek.
 
 ## Result
 
