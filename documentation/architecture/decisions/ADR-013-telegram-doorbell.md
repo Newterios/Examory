@@ -2,7 +2,7 @@
 
 Read this when you write a notification, a bot command or anything that uses the bot token.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. Open pull request #54 has an in-app inbox for students and no other channel.
 
 ## Context

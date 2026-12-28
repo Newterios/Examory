@@ -9,11 +9,11 @@ This page and the pages in `requirements/` say what Examory must do beyond the f
 | Document | Holds | Status |
 |---|---|---|
 | `docs/02_requirements/technical_specification.md`, version 1.1 of 23 October 2026 | FR-1 to FR-58, NFR-1 to NFR-16, AC-1 to AC-12, events, retention | formal document of the diploma, on main |
-| this page and `requirements/` | FR-59 to FR-419, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026, planned; the supervisor has not confirmed it |
+| this page and `requirements/` | FR-59 to FR-419, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026, planned; the supervisor agrees with the wider scope, the formal text follows in T-003 |
 
 - Version 1.1 decides the acceptance of the diploma. No requirement here becomes a condition for it or for milestone M4 of 31 January 2027.
 - The requirements of version 1.1 are not repeated here. Each module page ends with a list of those it extends or changes.
-- Where the two differ, new work follows the extended part, and `docs/` changes only after the answer of the supervisor and a review by all three members.
+- Where the two differ, new work follows the extended part, and `docs/` changes in T-003 after a review by all three members.
 - The extended part has 361 functional requirements: 266 must, 75 should, 20 could.
 
 ## Form and numbers
@@ -114,7 +114,7 @@ Until an answer exists, the third column holds.
 
 | Question | Who answers | Used until then |
 |---|---|---|
-| Does the extended scope (dean's office, timetable, queue, several servers) stand? | supervisor | version 1.1 decides the acceptance |
+| Which FR-59 to FR-419 count for the acceptance of the diploma? The supervisor agrees with the wider scope | the team with the supervisor | version 1.1 decides the acceptance |
 | Where is the approval of version 1.1 recorded? Closed pull request #60 names it, main shows milestone M3 as planned | supervisor | the text calls it the formal document |
 | Threshold, value of a late and of an excused lesson, period for a request, period for an appeal | university | settings without an official default |
 | Who signs an order, and do deadlines move at once or as a proposal to the teacher? | university | an officer of the dean's office signs; deadlines move at once |

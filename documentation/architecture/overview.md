@@ -4,7 +4,7 @@ Read this when you need the whole system on one page: the parts, why they are se
 
 ## State on 28 December 2026
 
-Main holds documents, the behaviour simulator, ML studies and a Compose file with databases and Kafka. It has no platform service and no web client. The present services are in open pull requests, one page each: [services](services/README.md). Everything below is planned unless a line names a pull request. The formal `docs/03_architecture/architecture.md` still describes one server with Docker Compose and excludes Kubernetes. The owner dropped that limit on 28 December 2026 ([ADR-001](decisions/ADR-001-no-server-limit.md)). The supervisor gets a note before `docs/` changes.
+Main holds documents, the behaviour simulator, ML studies and a Compose file with databases and Kafka. It has no platform service and no web client. The present services are in open pull requests, one page each: [services](services/README.md). Everything below is planned unless a line names a pull request. The formal `docs/03_architecture/architecture.md` still describes one server with Docker Compose and excludes Kubernetes. The owner dropped that limit on 28 December 2026 ([ADR-001](decisions/ADR-001-no-server-limit.md)). The supervisor agrees; T-003 changes `docs/`.
 
 ## Who and what is around the system
 

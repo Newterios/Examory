@@ -14,11 +14,11 @@ The repository has one source of instructions for every AI tool, a living docume
 - `tasks/`: board, cards, merge order
 - `.github/workflows/agent-workspace.yml`: the same checks in CI
 - `README.md`: the new folders and the way tasks are tracked
-- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files
+- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files. Its gate lost critical findings in files with invisible characters or double spaces in the name; fixed with a test
 
 ## Decisions
 
-- The design has no limit of one or two servers. Owner decision, [ADR-001](../../architecture/decisions/ADR-001-no-server-limit.md), not confirmed by the supervisor.
+- The design has no limit of one or two servers. Owner decision, [ADR-001](../../architecture/decisions/ADR-001-no-server-limit.md), the supervisor agrees, as the owner reported on the same day.
 - `docs/` stays the formal, approved set. `documentation/` is the living one.
 - SpannerCG was not installed: it is derived from CodeGraph, which is already used, and needs a Spanner database. Reasons in [ai-tools.md](../../engineering/ai-tools.md).
 - Popular catalogues are not trusted for skills after the malicious campaign of December 2026. Skills are copied at a fixed commit after a full read. 55 were read, 21 rejected.
@@ -41,5 +41,5 @@ The repository has one source of instructions for every AI tool, a living docume
 
 ## Left open
 
-- The supervisor has to confirm the target architecture and the wider scope (T-003).
+- The supervisor's agreement needs a dated row in `docs/10_supervisor_feedback.md`, and `docs/` has to follow the wider scope (T-003).
 - Findings about the open pull requests were confirmed by reading code and by unit tests. The complete chain through Kafka and object storage was not run.

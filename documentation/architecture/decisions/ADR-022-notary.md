@@ -2,7 +2,7 @@
 
 Read this when you change the grade ledger, its checks, or what is published outside.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. No branch has a hash chain or a checkpoint.
 
 ## Context

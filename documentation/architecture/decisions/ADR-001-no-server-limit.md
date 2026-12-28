@@ -2,7 +2,7 @@
 
 Read this when you plan capacity, choose an infrastructure component, or need to explain why the target design differs from the approved documents.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: accepted. The owner proposed it on 28 December 2026 and reported on the same day that the supervisor agrees. The row in `docs/10_supervisor_feedback.md` is still to be written (T-003).
 Implementation: planned. Main holds no service and no deployment files; open pull request #31 starts everything with Docker Compose.
 
 ## Context
@@ -26,7 +26,7 @@ On 28 December 2026 the owner removed the limit of one server.
 - Design for the best result in correctness, speed, security and clarity. The size of a server or a monthly price does not decide.
 - Every component still needs a reason and an owner. "We have the resources" is no reason.
 - A laptop runs the same images with Docker Compose. Kubernetes adds replicas, operators and policy; it adds no different code.
-- `docs/` stays as approved until the supervisor has answered. The first task of the lead is a note to him with this record. `project_management.md`, section 6, also asks for a YouTrack task approved in the weekly meeting; the lead creates it.
+- The supervisor agrees with the wider scope, Kubernetes and the defence queue included. `docs/` still has the earlier text and changes in task T-003. `project_management.md`, section 6, also asks for a YouTrack task approved in the weekly meeting; the lead creates it.
 - Milestone M4 (31 January 2027) keeps its scope: one scenario on one staging server with Compose.
 
 ## Alternatives and why not
@@ -34,18 +34,18 @@ On 28 December 2026 the owner removed the limit of one server.
 | Alternative | Why not |
 |---|---|
 | Keep one server and its fallbacks (MongoDB into PostgreSQL, Kafka to NATS) | One failure stops an exam, and untrusted code would run beside grades |
-| Change `docs/` now | The supervisor approved the present text; he must see the change first |
+| Change `docs/` without a record | The supervisor approved the present text; the feedback log has to show his answer |
 | Hide the target design until the defence | The supervisor would meet a different system from the one he approved |
 
 ## Consequences
 
 - Three people operate more products. Load alone does not justify Kafka, ClickHouse or Kubernetes at about 10,000 students (estimate). Replay, isolation and safe failover do.
-- The supervisor may refuse. Then the Compose setup, the module borders and the grade rules remain valid, and only ADR-017 loses its reason.
-- The defence queue (ADR-016) was named as scope creep and needs the same confirmation.
+- If Kubernetes has to go later, the Compose setup, the module borders and the grade rules remain valid, and only ADR-017 loses its reason.
+- The defence queue (ADR-016) was named as scope creep. It is now part of the agreed scope.
 - The performance targets of the specification (100 users, 20 events per second) need new values, reviewed by all three members.
 
 ## When to revisit
 
-After the answer of the supervisor, or when no hosting place in Kazakhstan can give what ADR-017 needs.
+When no hosting place in Kazakhstan can give what ADR-017 needs.
 
 Related: [migration.md](../migration.md), [overview.md](../overview.md), [platform.md](../../operations/platform.md).

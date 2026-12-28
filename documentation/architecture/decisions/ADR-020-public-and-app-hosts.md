@@ -2,7 +2,7 @@
 
 Read this when you add a host name, a public page, a cache rule or an edge setting.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. Open pull requests #63 to #66 contain one web application and no public site.
 
 ## Context

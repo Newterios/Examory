@@ -71,7 +71,7 @@ flowchart LR
 
 ## Scope
 
-The formal scope is `docs/01_proposal/proposal.md`, section 6, and the technical specification 1.1. On 28 December 2026 the owner extended the target and dropped the limit of one server ([ADR-001](../architecture/decisions/ADR-001-no-server-limit.md)). The supervisor has not confirmed the extension. Until he does, the formal scope decides the acceptance of the diploma.
+The formal scope is `docs/01_proposal/proposal.md`, section 6, and the technical specification 1.1. On 28 December 2026 the owner extended the target and dropped the limit of one server ([ADR-001](../architecture/decisions/ADR-001-no-server-limit.md)). The supervisor agrees with the extension, as the owner reported on that day. The formal documents follow in T-003; until then version 1.1 decides the acceptance of the diploma.
 
 | Area | Formal scope, FR-1 to FR-58 | Extended scope, from FR-59 |
 |---|---|---|

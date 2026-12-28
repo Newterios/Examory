@@ -2,7 +2,7 @@
 
 Read this when you add a route, a role, a relation between people and courses, or a rule about who may do what.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. In open pull request #31 a user has one role and a student at most one group. Open pull requests #50 and #70 ask the service `courses` for course access.
 
 ## Context

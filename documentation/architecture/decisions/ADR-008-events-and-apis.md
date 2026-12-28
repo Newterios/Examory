@@ -2,7 +2,7 @@
 
 Read this when you add an event, a topic, a public route or a call between services.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: envelope and outbox are in open pull request #31, with JSON Schemas there and in later pull requests. OpenAPI files, Connect and a schema registry are planned.
 
 ## Context

@@ -2,7 +2,7 @@
 
 Read this when you change the production platform, a release step or a cluster component.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: accepted. The owner proposed it on 28 December 2026 and reported on the same day that the supervisor agrees. The row in `docs/10_supervisor_feedback.md` is still to be written (T-003).
 Implementation: planned. The approved proposal and architecture exclude Kubernetes (ADR-001). Open pull request #31 has a Compose file with one broker and one PostgreSQL server.
 
 ## Context
@@ -46,6 +46,6 @@ During an exam freeze no release reaches the cluster. The laptop uses the same i
 
 ## When to revisit
 
-If the supervisor refuses, if no hosting with at least three nodes is found, or if a load test shows that a smaller setup carries the exam with a tested failover.
+If no hosting with at least three nodes is found, or if a load test shows that a smaller setup carries the exam with a tested failover.
 
 Related: [platform.md](../../operations/platform.md), [runbooks.md](../../operations/runbooks.md), [performance.md](../../engineering/performance.md).

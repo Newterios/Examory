@@ -25,7 +25,7 @@ The acceptance criteria AC-1 to AC-12 are run on one tagged version, and the com
 7. AC-10 and AC-11 need consent, session, agent signals, withdrawal and the other path. If video capture is not approved, use the fixture for `risk.proctoring`, as the verification plan allows, and call it a fixture.
 8. AC-12 takes numbers from the reports of T-137, T-138, T-139, T-140, T-144 and T-148. Do not copy a number without its commit, date and hardware. If the tag differs from the measured commit, run the check again or write the difference.
 9. NFR values: use the approved ones as the pass mark, for example p95 500 ms at 100 users, RPO 24 h and RTO 4 h. Put the stricter design targets into a second column.
-10. Run AC-13 to AC-26 where the feature exists and report them in a separate table as an extended proposal that the supervisor may not have confirmed.
+10. Run AC-13 to AC-26 where the feature exists and report them in a separate table as the extended scope, apart from the approved version 1.1.
 11. Write the result to `docs/06_reports/acceptance-2027.md`: passed, failed, not run, passed with a fixture. Each failure has a cause, an owner and a card. A failed must requirement means that the MVP is not accepted; say so.
 12. After a fix repeat the whole criterion on a new tag, not only the failed step, and keep the first result in the report.
 13. Read the hypotheses again: H1 is not supported and the rules were adopted, H3 is taken from its latest report, H2 from T-148. State them with intervals, without a new interpretation.

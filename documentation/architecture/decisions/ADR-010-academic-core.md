@@ -2,7 +2,7 @@
 
 Read this when you work on courses, groups, the calendar, deadlines, attendance or excuses, and need to know which part owns a fact.
 
-Status: proposed by the owner on 28 December 2026. Confirmed by the supervisor: no.
+Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
 Implementation: planned. Open pull request #43 has the service `courses`; #59 has `assignments` with one group and one deadline per row.
 
 ## Context
