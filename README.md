@@ -111,14 +111,14 @@ Detailed stage reports: [docs/06_reports](docs/06_reports).
 
 ## Task tracking
 
-New tasks are cards on [tasks/BOARD.md](tasks/BOARD.md); the team lead copies them to YouTrack, project key `LMS`. Stage-1 tasks are listed in `scripts/youtrack_seed.py` and in [docs/06_reports/pre-defense-1.md](docs/06_reports/pre-defense-1.md). Every branch and commit references a task ID, e.g. `LMS-6: add use case diagram`.
+New tasks are cards on [tasks/BOARD.md](tasks/BOARD.md); YouTrack, project key `LMS`, mirrors the board. Stage-1 tasks are listed in `scripts/youtrack_seed.py` and in [docs/06_reports/pre-defense-1.md](docs/06_reports/pre-defense-1.md). Every branch and commit references a task ID, e.g. `LMS-6: add use case diagram`.
 
 
 YouTrack: project [LMS](https://examory.youtrack.cloud/projects/LMS) · [Kanban board](https://examory.youtrack.cloud/agiles/204-1/current) · [issues](https://examory.youtrack.cloud/issues?q=project:%20LMS)
 
 ## Workflow
 
-- One task = one card in `tasks/` = one branch (`T-012-pr-43-courses`, or `LMS-NN-slug` when the task has a YouTrack number) = one pull request into `main`.
+- One task = one card in `tasks/` = one branch (`T-012-pr-43-courses`) = one pull request into `main`.
 - Commit messages start with the task ID.
 - Every pull request is reviewed by another team member before merging.
 - Diagrams are stored as PlantUML source plus exported PNG; documents are written in Markdown, DOCX/PDF are exported only for submission.

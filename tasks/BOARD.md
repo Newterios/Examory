@@ -2,7 +2,7 @@
 
 One session does one task. Statuses: todo, doing, review, blocked, done, later. Change the status in the same commit as the work. Order inside a phase is the suggested order; a task can start when its dependencies are done. Exception in phase 0: the fix of an open pull request can be prepared on its own branch at once, only the merge waits for the dependency. Ids stay forever.
 
-The team lead copies tasks to YouTrack; an existing YouTrack number is named in the card.
+YouTrack (project `LMS`) mirrors this board. The number is named in the card. When the two differ, this board is right.
 
 ## Phase 0. Land what exists and show the M4 scenario
 

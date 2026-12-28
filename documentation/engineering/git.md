@@ -4,7 +4,7 @@ Read this when you create a branch, write a commit, open or merge a pull request
 
 ## Branch
 
-- One task, one branch, one pull request into `main`: `T-NNN-short-slug`. When the team lead gives the task a YouTrack number, use `LMS-NN-short-slug`.
+- One task, one branch, one pull request into `main`: `T-NNN-short-slug`. A YouTrack number does not change the branch name; it goes into the pull request text.
 - Start from fresh `origin/main`. Work that needs an unmerged pull request starts from that branch and names it in the pull request text.
 - Parallel work uses worktrees: `git worktree add ../examory-T-NNN -b T-NNN-slug origin/main`, or `claude --worktree T-NNN-slug`, which names the branch `worktree-T-NNN-slug`: rename it at once with `git branch -m T-NNN-slug`.
 - A card that repairs an open pull request names its branch. Work on that branch, do not create a new one: `git switch <branch>`, then `git merge origin/main`, because the instructions, the board and the git hooks come from main.
