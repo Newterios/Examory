@@ -1,6 +1,6 @@
 # T-043 A grade is published only with a teacher passkey over the exact command
 
-Owner: Aitbek. Phase: 1. Depends on: T-038, T-041, T-042. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-038, T-041, T-042. Size: L. YouTrack: LMS-92.
 
 ## Goal
 

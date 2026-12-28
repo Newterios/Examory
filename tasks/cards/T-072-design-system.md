@@ -1,6 +1,6 @@
 # T-072 The chosen direction is a tested set of tokens and components
 
-Owner: Syrym. Phase: 3. Depends on: T-071. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-071. Size: L. YouTrack: LMS-122.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-113 ML questions, metrics and data licences are fixed before the first new run
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-029. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-029. Size: M. YouTrack: LMS-162.
 
 ## Goal
 

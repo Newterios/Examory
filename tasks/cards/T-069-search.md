@@ -1,6 +1,6 @@
 # T-069 Search finds courses, people and rooms in three languages
 
-Owner: Aitbek. Phase: 2. Depends on: T-040, T-052. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-040, T-052. Size: M. YouTrack: LMS-119.
 
 ## Goal
 

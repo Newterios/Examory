@@ -1,6 +1,6 @@
 # T-070 Web workspace with three apps, a generated API client and three languages
 
-Owner: Syrym. Phase: 3. Depends on: T-031, T-038. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-031, T-038. Size: L. YouTrack: LMS-120.
 
 ## Goal
 

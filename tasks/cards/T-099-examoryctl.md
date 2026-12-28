@@ -1,6 +1,6 @@
 # T-099 A teacher or registrar manages a course as files with examoryctl
 
-Owner: Aitbek. Phase: 4. Depends on: T-055, T-066, T-068, T-077. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 4. Depends on: T-055, T-066, T-068, T-077. Size: L. YouTrack: LMS-151.
 
 ## Goal
 

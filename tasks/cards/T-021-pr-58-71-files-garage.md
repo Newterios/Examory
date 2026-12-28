@@ -1,6 +1,6 @@
 # T-021 #58 and #71: file uploads run on Garage, MinIO is gone
 
-Owner: Aitbek. Phase: 0. Depends on: T-014. Size: L. YouTrack: LMS-41.
+Owner: Aitbek. Phase: 0. Depends on: T-014. Size: L. YouTrack: LMS-70 (related: LMS-41).
 
 ## Goal
 

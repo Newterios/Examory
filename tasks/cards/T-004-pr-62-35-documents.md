@@ -1,6 +1,6 @@
 # T-004 #62 and #35: AI log wording and stage-2 backlog are merged
 
-Owner: Aitbek. Phase: 0. Depends on: T-002. Size: S. YouTrack: LMS-40, LMS-38.
+Owner: Aitbek. Phase: 0. Depends on: T-002. Size: S. YouTrack: LMS-58 (related: LMS-40, LMS-38).
 
 ## Goal
 

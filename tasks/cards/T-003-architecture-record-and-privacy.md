@@ -1,6 +1,6 @@
 # T-003 Target architecture and wider scope are recorded, personal data is out of the repository
 
-Owner: Aitbek. Phase: 0. Depends on: T-001. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 0. Depends on: T-001. Size: M. YouTrack: LMS-57.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-101 The Telegram bot is linked safely and only rings the doorbell
 
-Owner: Aitbek. Phase: 4. Depends on: T-036, T-039, T-045, T-047, T-100. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 4. Depends on: T-036, T-039, T-045, T-047, T-100. Size: L. YouTrack: LMS-153.
 
 ## Goal
 

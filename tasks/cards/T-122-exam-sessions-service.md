@@ -1,6 +1,6 @@
 # T-122 A monitored exam starts only after recorded consent and ends cleanly
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-041, T-047, T-049. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-041, T-047, T-049. Size: L. YouTrack: LMS-171.
 
 ## Goal
 

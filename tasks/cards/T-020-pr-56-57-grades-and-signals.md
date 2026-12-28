@@ -1,6 +1,6 @@
 # T-020 #56 and #57: teacher grades and plagiarism signals are merged
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-014. Size: M. YouTrack: LMS-51, LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-014. Size: M. YouTrack: LMS-69 (related: LMS-51, LMS-41).
 
 ## Goal
 

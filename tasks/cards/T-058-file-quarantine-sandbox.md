@@ -1,6 +1,6 @@
 # T-058 No uploaded file can be opened before a sandboxed check says it is safe
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-057. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-057. Size: L. YouTrack: LMS-108.
 
 ## Goal
 

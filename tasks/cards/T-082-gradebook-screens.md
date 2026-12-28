@@ -1,6 +1,6 @@
 # T-082 A teacher enters, checks, signs and exports grades at spreadsheet speed
 
-Owner: Syrym. Phase: 3. Depends on: T-044, T-064, T-072, T-073. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-044, T-064, T-072, T-073. Size: L. YouTrack: LMS-132.
 
 ## Goal
 

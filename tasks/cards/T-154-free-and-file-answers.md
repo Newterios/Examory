@@ -1,6 +1,6 @@
 # T-154 Free and file answers in a quiz are scored by the teacher by criteria
 
-Owner: Aitbek. Phase: 3. Depends on: T-064, T-067, T-087, T-088. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 3. Depends on: T-064, T-067, T-087, T-088. Size: L. YouTrack: LMS-145.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-155 Skills for the remaining tools are found, read and pinned, or the reason for none is written
 
-Owner: Aitbek. Phase: 1. Depends on: T-001. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-001. Size: M. YouTrack: LMS-99.
 
 ## Goal
 

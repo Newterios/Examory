@@ -1,6 +1,6 @@
 # T-104 Tests prove that no client except the web can touch grades or integrity data
 
-Owner: Yerdaulet. Phase: 4. Depends on: T-097, T-098, T-099, T-103. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 4. Depends on: T-097, T-098, T-099, T-103. Size: L. YouTrack: LMS-155.
 
 ## Goal
 

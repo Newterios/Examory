@@ -1,6 +1,6 @@
 # T-129 Safe Exam Browser can be required for one exam
 
-Owner: Aitbek. Phase: 5. Depends on: T-122. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 5. Depends on: T-122. Size: M. YouTrack: LMS-178.
 
 ## Goal
 

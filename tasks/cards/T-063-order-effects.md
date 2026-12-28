@@ -1,6 +1,6 @@
 # T-063 One accepted order corrects attendance, deadlines and the defence place
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-055, T-056, T-059, T-062. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-055, T-056, T-059, T-062. Size: M. YouTrack: LMS-113.
 
 ## Goal
 

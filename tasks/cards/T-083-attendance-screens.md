@@ -1,6 +1,6 @@
 # T-083 A teacher marks attendance in the lesson, a student sees how the percentage is made
 
-Owner: Syrym. Phase: 3. Depends on: T-056, T-072, T-073. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-056, T-072, T-073. Size: L. YouTrack: LMS-133.
 
 ## Goal
 

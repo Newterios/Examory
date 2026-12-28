@@ -1,6 +1,6 @@
 # T-084 A teacher comments on the exact place of a PDF and ties it to a criterion
 
-Owner: Syrym. Phase: 3. Depends on: T-064, T-072, T-067. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-064, T-072, T-067. Size: L. YouTrack: LMS-134.
 
 ## Goal
 

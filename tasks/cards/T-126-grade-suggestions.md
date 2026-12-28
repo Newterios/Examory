@@ -1,6 +1,6 @@
 # T-126 A teacher can ask for rubric suggestions with quotes and decides alone
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-081, T-127. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-081, T-127. Size: L. YouTrack: LMS-176.
 
 ## Goal
 

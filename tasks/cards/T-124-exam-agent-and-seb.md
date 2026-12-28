@@ -1,6 +1,6 @@
 # T-124 A small Windows agent does five announced checks
 
-Owner: Aitbek. Phase: 5. Depends on: T-122. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 5. Depends on: T-122. Size: L. YouTrack: LMS-173.
 
 ## Goal
 

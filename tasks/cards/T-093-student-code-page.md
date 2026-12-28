@@ -1,6 +1,6 @@
 # T-093 A student writes, runs and submits code on one page, also without a stable network
 
-Owner: Syrym. Phase: 3. Depends on: T-072, T-091. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-072, T-091. Size: L. YouTrack: LMS-143.
 
 ## Goal
 

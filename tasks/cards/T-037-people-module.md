@@ -1,6 +1,6 @@
 # T-037 Module people holds accounts, roles with scope and groups, the old auth is retired
 
-Owner: Aitbek. Phase: 1. Depends on: T-033, T-036, T-038, T-039. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-033, T-036, T-038, T-039. Size: L. YouTrack: LMS-88.
 
 ## Goal
 

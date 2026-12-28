@@ -1,6 +1,6 @@
 # T-079 Excuses, appeals and retakes are handled on one desk without paper
 
-Owner: Syrym. Phase: 3. Depends on: T-063, T-065, T-074. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-063, T-065, T-074. Size: L. YouTrack: LMS-129.
 
 ## Goal
 

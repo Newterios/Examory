@@ -1,6 +1,6 @@
 # T-134 Cloudflare protects public traffic, private files and grades keep a path in Kazakhstan
 
-Owner: Aitbek. Phase: 6. Depends on: T-045, T-047, T-132. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-045, T-047, T-132. Size: L. YouTrack: LMS-182.
 
 ## Goal
 

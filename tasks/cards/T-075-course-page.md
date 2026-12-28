@@ -1,6 +1,6 @@
 # T-075 One course page holds weeks, materials, lectures, quizzes and grades
 
-Owner: Syrym. Phase: 3. Depends on: T-053, T-056, T-074. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-053, T-056, T-074. Size: L. YouTrack: LMS-125.
 
 ## Goal
 

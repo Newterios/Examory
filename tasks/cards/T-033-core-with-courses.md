@@ -1,6 +1,6 @@
 # T-033 One Go service core with strict module walls runs courses
 
-Owner: Aitbek. Phase: 1. Depends on: T-012, T-014, T-030. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-012, T-014, T-030. Size: L. YouTrack: LMS-82.
 
 ## Goal
 

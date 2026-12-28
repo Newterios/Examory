@@ -1,6 +1,6 @@
 # T-103 A student signs up for a defence inside Telegram with the same rules as the web
 
-Owner: Syrym. Phase: 4. Depends on: T-080, T-101. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 4. Depends on: T-080, T-101. Size: L. YouTrack: LMS-154.
 
 ## Goal
 
