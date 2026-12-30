@@ -90,7 +90,7 @@ func (s *Service) EnsureBootstrapAdmin(ctx context.Context, email, password stri
 	}
 	now := s.Clock.Now()
 	err = s.Store.InTx(ctx, func(tx Tx) error {
-		if err := tx.LockBootstrap(ctx); err != nil {
+		if err := tx.LockAccounts(ctx); err != nil {
 			return err
 		}
 		n, err := tx.CountActiveAdmins(ctx)

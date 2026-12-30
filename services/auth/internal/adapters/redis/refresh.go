@@ -98,10 +98,31 @@ redis.call('PEXPIRE', KEYS[2], ARGV[4])
 return {'ok', uid, fam}
 `)
 
+// lookupScript is the read-only half of rotateScript.
+var lookupScript = redis.NewScript(`
+local v = redis.call('HMGET', KEYS[1], 'fam', 'uid', 'used')
+local fam, uid, used = v[1], v[2], v[3]
+if not fam then return {'invalid', '', ''} end
+local revoked = redis.call('HGET', ARGV[1] .. fam, 'revoked')
+if not revoked then return {'invalid', uid, fam} end
+if revoked == '1' then return {'revoked', uid, fam} end
+if used == '1' then return {'reused', uid, fam} end
+return {'ok', uid, fam}
+`)
+
+// Lookup implements app.RefreshStore.
+func (s *RefreshStore) Lookup(ctx context.Context, tokenHash string) (app.RefreshResult, error) {
+	return refreshResult(lookupScript.Run(ctx, s.c, []string{s.tk(tokenHash)}, s.prefix+"rf:").Result())
+}
+
 // Rotate implements app.RefreshStore.
 func (s *RefreshStore) Rotate(ctx context.Context, oldHash, newHash string, now time.Time) (app.RefreshResult, error) {
-	v, err := rotateScript.Run(ctx, s.c, []string{s.tk(oldHash), s.tk(newHash)},
-		s.prefix+"rf:", now.UnixMilli(), ms(s.maxAge), ms(s.tokenTTL)).Result()
+	return refreshResult(rotateScript.Run(ctx, s.c, []string{s.tk(oldHash), s.tk(newHash)},
+		s.prefix+"rf:", now.UnixMilli(), ms(s.maxAge), ms(s.tokenTTL)).Result())
+}
+
+// refreshResult decodes the {outcome, user, family} answer of a script.
+func refreshResult(v any, err error) (app.RefreshResult, error) {
 	if err != nil {
 		return app.RefreshResult{}, err
 	}

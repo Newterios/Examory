@@ -221,6 +221,24 @@ func TestRefreshRotationOverHTTP(t *testing.T) {
 	}
 }
 
+func TestRefreshDuringDatabaseFailure(t *testing.T) {
+	e := newEnv(t)
+	e.createUser(t, "s@x.kz", "student")
+	_, c := e.login(t, "s@x.kz")
+	h := map[string]string{"Cookie": c.Name + "=" + c.Value}
+	e.store.FailUserByID(1)
+	w := e.do("POST", "/v1/auth/refresh", "", "", h)
+	if w.Code != 503 || decode[httpx.Problem](t, w).Code != "unavailable" {
+		t.Fatalf("database failure: %d %s", w.Code, w.Body)
+	}
+	if got := w.Header().Get("Set-Cookie"); got != "" {
+		t.Fatalf("the cookie must stay as it is: %q", got)
+	}
+	if w := e.do("POST", "/v1/auth/refresh", "", "", h); w.Code != 200 {
+		t.Fatalf("the same cookie afterwards: %d %s", w.Code, w.Body)
+	}
+}
+
 func TestCSRFOriginCheck(t *testing.T) {
 	e := newEnv(t)
 	e.createUser(t, "s@x.kz", "student")

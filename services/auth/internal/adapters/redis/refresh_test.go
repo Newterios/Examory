@@ -130,3 +130,36 @@ func TestLockout(t *testing.T) {
 		t.Fatal("failure window did not expire")
 	}
 }
+
+func TestLookupReadsWithoutChangingTheFamily(t *testing.T) {
+	mr, s, _ := setup(t)
+	ctx, now := context.Background(), time.Now()
+	look := func(h string, want app.RefreshOutcome) {
+		t.Helper()
+		before := mr.Dump()
+		r, err := s.Lookup(ctx, h)
+		if err != nil || r.Outcome != want {
+			t.Fatalf("lookup %s: %+v %v, want outcome %d", h, r, err, want)
+		}
+		if want != app.RefreshInvalid && (r.UserID != "u1" || r.FamilyID != "f1") {
+			t.Fatalf("lookup %s: %+v", h, r)
+		}
+		if mr.Dump() != before {
+			t.Fatalf("lookup %s changed the store", h)
+		}
+	}
+	if err := s.Create(ctx, "u1", "f1", "h1", now); err != nil {
+		t.Fatal(err)
+	}
+	look("unknown", app.RefreshInvalid)
+	look("h1", app.RefreshOK)
+	if r, err := s.Rotate(ctx, "h1", "h2", now); err != nil || r.Outcome != app.RefreshOK {
+		t.Fatalf("rotate after lookup: %+v %v", r, err)
+	}
+	look("h1", app.RefreshReused)
+	look("h2", app.RefreshOK) // looking at a reused token revokes nothing
+	if r, _ := s.Rotate(ctx, "h1", "h3", now); r.Outcome != app.RefreshReused {
+		t.Fatalf("reuse not detected: %+v", r)
+	}
+	look("h2", app.RefreshRevoked)
+}

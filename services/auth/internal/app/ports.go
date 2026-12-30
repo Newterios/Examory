@@ -46,10 +46,18 @@ const (
 type Tx interface {
 	InsertUser(ctx context.Context, u domain.User) error
 	UserByIDForUpdate(ctx context.Context, id string) (*domain.User, error)
+	// UserByIDForShare keeps role and status of the account unchanged until
+	// the transaction ends, without blocking other readers of the lock.
+	UserByIDForShare(ctx context.Context, id string) (*domain.User, error)
+	UserByEmailForUpdate(ctx context.Context, email string) (*domain.User, error)
 	UpdateUser(ctx context.Context, id string, role domain.Role, status domain.Status, at time.Time) error
 	UpdatePasswordHash(ctx context.Context, id, hash string, at time.Time) error
 	CountActiveAdmins(ctx context.Context) (int, error)
-	LockBootstrap(ctx context.Context) error
+	// LockAccounts serialises the use cases that lock more than one account
+	// row or that decide by the number of active admins. It is taken before any
+	// row lock. Lock order: LockAccounts, acting account, target account,
+	// groups by id.
+	LockAccounts(ctx context.Context) error
 
 	InsertGroup(ctx context.Context, g domain.Group) error
 	GroupByIDForUpdate(ctx context.Context, id string) (*domain.Group, error)
@@ -85,6 +93,9 @@ type RefreshResult struct {
 type RefreshStore interface {
 	// Create starts a new family containing tokenHash.
 	Create(ctx context.Context, userID, familyID, tokenHash string, now time.Time) error
+	// Lookup reports, without changing anything, what Rotate would answer for
+	// tokenHash. It does not check the maximum age of the family; Rotate does.
+	Lookup(ctx context.Context, tokenHash string) (RefreshResult, error)
 	// Rotate atomically consumes oldHash and, on success, adds newHash to the
 	// same family. Replaying a consumed hash revokes the family.
 	Rotate(ctx context.Context, oldHash, newHash string, now time.Time) (RefreshResult, error)
