@@ -228,12 +228,15 @@ describe("LMS-48 accessibility & UI states", () => {
     signInMock.mockRejectedValueOnce(new AuthApiError("Rate limited", 429));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Rate limited");
+    expect(passwordInput).toHaveValue("");
     expect(emailInput).toHaveAttribute("aria-invalid", "false");
     expect(passwordInput).toHaveAttribute("aria-invalid", "false");
 
+    await user.type(passwordInput, "secret");
     signInMock.mockRejectedValueOnce(new AuthApiError("Incorrect credentials", 401, { code: "invalid_credentials" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect credentials");
+    expect(passwordInput).toHaveValue("");
     expect(emailInput).toHaveAttribute("aria-invalid", "true");
     expect(passwordInput).toHaveAttribute("aria-invalid", "true");
   });
