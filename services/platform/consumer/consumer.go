@@ -8,7 +8,7 @@
 // re-delivers (at-least-once) and the dedup row makes the effect exactly-once.
 //
 // An event is skipped only when the event itself is the reason: an invalid
-// envelope, ErrPermanent, or data that PostgreSQL refuses again and again.
+// envelope, ErrPermanent, a panic of the handler, or data that PostgreSQL refuses again and again.
 // Every other failure (lost connection, timeout, full pool) is retried until
 // it passes or the consumer stops, and the offset stays uncommitted.
 package consumer
@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"runtime/debug"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -91,7 +92,7 @@ type Config struct {
 	Group  string   // consumer group id, also the dedup namespace
 	Topics []string // topics to consume
 	// MaxAttempts is how often PostgreSQL may refuse the data of one event
-	// (SQLSTATE class 22, 23 or 54, or P0001 from a trigger) before the event is
+	// (SQLSTATE class 22, 23 or 54, P0001 from a trigger, or 25P03) before the event is
 	// rejected (default 10). Other errors do not count and have no limit.
 	MaxAttempts int
 	// Rejected, if set, is called for records that are skipped: envelopes that
@@ -205,11 +206,12 @@ func (c *Consumer) Run(ctx context.Context) error {
 	}
 }
 
-// causedByEvent reports whether PostgreSQL refused the data of the event:
+// causedByEvent reports whether the event itself made PostgreSQL refuse it:
 // data exception (class 22), integrity constraint violation (class 23), a limit
-// that the data exceeds, such as nesting depth (class 54), or an exception
-// raised by a trigger. Repeating may still help, for example when a
-// referenced row arrives with another event.
+// that the data exceeds, such as nesting depth (class 54), an exception raised
+// by a trigger, or a transaction that ended because the handler was busy for
+// too long (25P03). Repeating may still help, for example when a referenced row
+// arrives with another event.
 func causedByEvent(err error) bool {
 	code, _, ok := db.ErrorCode(err)
 	if !ok {
@@ -219,7 +221,22 @@ func causedByEvent(err error) bool {
 	case "22", "23", "54":
 		return true
 	}
-	return code == db.CodeRaiseException
+	return code == db.CodeRaiseException || code == codeIdleInTransaction
+}
+
+const codeIdleInTransaction = "25P03"
+
+// applySafely turns a panic of the handler into ErrPermanent. The transaction
+// is rolled back by then. Without this one record would stop the process again
+// after every restart.
+func (c *Consumer) applySafely(ctx context.Context, env events.Envelope) (ran bool, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			c.log.Error("event handler panicked", slog.String("event_id", env.EventID), slog.Any("panic", p), slog.String("stack", string(debug.Stack())))
+			ran, err = false, fmt.Errorf("handler panicked: %v: %w", p, ErrPermanent)
+		}
+	}()
+	return c.apply(ctx, env)
 }
 
 // process handles one record until it is applied or recorded as rejected. It
@@ -235,7 +252,7 @@ func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
 	refused := 0
 	var fatal error
 	err = c.retry(ctx, "event processing failed; retrying", env.EventID, func() error {
-		ran, err := c.apply(ctx, env)
+		ran, err := c.applySafely(ctx, env)
 		if causedByEvent(err) {
 			refused++
 		}

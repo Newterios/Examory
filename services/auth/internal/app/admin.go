@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -83,6 +84,8 @@ func (s *Service) change(ctx context.Context, a Actor, c adminChange, fn func(Tx
 }
 
 func (s *Service) auditDenied(ctx context.Context, a Actor, c adminChange) {
+	ctx, cancel := outliveRequest(ctx)
+	defer cancel()
 	err := s.Store.InTx(ctx, func(tx Tx) error {
 		return tx.Audit(ctx, AuditEntry{At: s.Clock.Now(), ActorID: a.UserID, Action: c.action, TargetType: c.targetType, TargetID: c.targetID,
 			Outcome: OutcomeDenied, IP: a.IP, Detail: map[string]string{"reason": "not_active_admin"}})
@@ -201,7 +204,9 @@ func (s *Service) EnsureBootstrapAdmin(ctx context.Context, email, password stri
 	return created, nil
 }
 
-// restoreAdmin turns a registered account into an active admin.
+// restoreAdmin turns a registered account into an active admin. Its earlier
+// sessions end, so none of them becomes an admin session. That happens before
+// the commit: if it fails, nothing is restored and the next start tries again.
 func (s *Service) restoreAdmin(ctx context.Context, tx Tx, u domain.User, now time.Time) error {
 	if u.GroupID != "" {
 		if err := s.leaveGroup(ctx, tx, events.Actor{UserID: u.ID, Role: string(domain.RoleAdmin)}, u, now); err != nil {
@@ -211,8 +216,14 @@ func (s *Service) restoreAdmin(ctx context.Context, tx Tx, u domain.User, now ti
 	if err := tx.UpdateUser(ctx, u.ID, domain.RoleAdmin, domain.StatusActive, now); err != nil {
 		return err
 	}
-	return tx.Audit(ctx, AuditEntry{At: now, ActorID: u.ID, Action: "admin.bootstrap_restored", TargetType: "user", TargetID: u.ID, Outcome: OutcomeSuccess,
-		Detail: map[string]string{"old_role": string(u.Role), "old_status": string(u.Status)}})
+	if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: u.ID, Action: "admin.bootstrap_restored", TargetType: "user", TargetID: u.ID, Outcome: OutcomeSuccess,
+		Detail: map[string]string{"old_role": string(u.Role), "old_status": string(u.Status)}}); err != nil {
+		return err
+	}
+	if err := s.Sessions.RevokeAllForUser(ctx, u.ID); err != nil {
+		return fmt.Errorf("end earlier sessions: %w", err)
+	}
+	return nil
 }
 
 // leaveGroup removes u from its group, which only students may be in, and

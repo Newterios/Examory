@@ -82,7 +82,7 @@ Payloads carry identifiers only — no e-mail or names (NFR-9). `context.group_i
 | `AUTH_JWT_KID` | RFC 7638 thumbprint | key id of the signing key |
 | `AUTH_JWT_EXTRA_PUBLIC_KEYS` | — | `kid=base64url(pub),…` served in the JWKS for rotation |
 | `AUTH_DEV_MODE` | `false` | allows an ephemeral signing key (logged as a loud warning), Kafka topic auto-creation, no HSTS |
-| `AUTH_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | — | creates the first admin if no active admin exists; remove the password afterwards. If the address is registered already, that account becomes an active admin again: it leaves its group, keeps its own password, and `admin.bootstrap_restored` is audited |
+| `AUTH_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | — | creates the first admin if no active admin exists; remove the password afterwards. If the address is registered already, that account becomes an active admin again: it leaves its group, its earlier sessions end, it keeps its own password (change it if it may be known to somebody else), and `admin.bootstrap_restored` is audited |
 | `AUTH_TRUSTED_PROXIES` | none | CIDRs whose `X-Forwarded-For` is trusted (the gateway) |
 | `AUTH_CORS_ORIGINS` | none | exact origins; also accepted by the CSRF Origin check |
 | `AUTH_COOKIE_SECURE` | `true` | set `false` only for plain-HTTP development on a non-localhost host |

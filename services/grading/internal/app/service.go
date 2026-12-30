@@ -1,11 +1,15 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -97,10 +101,43 @@ func (s *Service) ingestSubmitted(ctx context.Context, tx Tx, env events.Envelop
 	return err
 }
 
+// checkNumbers refuses JSON numbers that no float64 can hold. It runs before
+// the schema validation, which computes with exact numbers of any size.
+func checkNumbers(raw []byte) error {
+	const maxLen, maxExp = 64, 308
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	for {
+		tok, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("decode: %w", err)
+		}
+		n, ok := tok.(json.Number)
+		if !ok {
+			continue
+		}
+		exp := 0
+		if i := strings.IndexAny(n.String(), "eE"); i >= 0 {
+			if exp, err = strconv.Atoi(n.String()[i+1:]); err != nil {
+				return errors.New("number out of range")
+			}
+		}
+		if len(n) > maxLen || exp > maxExp || exp < -maxExp {
+			return errors.New("number out of range")
+		}
+	}
+}
+
 func (s *Service) ingestRisk(ctx context.Context, tx Tx, env events.Envelope, topic string) error {
 	raw, err := rawEnvelope(env)
 	if err != nil {
 		return err
+	}
+	if err := checkNumbers(raw); err != nil {
+		return s.reject(ctx, tx, env, topic, err)
 	}
 	if err := s.validator.Validate(raw); err != nil {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("schema: %w", err))

@@ -186,6 +186,21 @@ func TestSubmittedWithAnOutOfRangeNumberIsDeadLetteredNotFatal(t *testing.T) {
 	}
 }
 
+func TestRiskWithAnExtremeNumberIsDeadLetteredNotFatal(t *testing.T) {
+	f := newFx(t)
+	numbers := []string{"1e9999999", "1e-9999999", "1e999990", "1E+309", "1e-309", "1" + strings.Repeat("0", 400)}
+	for _, n := range numbers {
+		p := riskPayload(ids.NewV7())
+		p["evidence"] = map[string]any{"features": map[string]any{"mean_answer_time_ms": json.RawMessage(n), "z_score": nil, "synchronous_with": []string{}}}
+		if err := f.ingest(events.TopicRisk, f.risk(p)); err != nil {
+			t.Fatalf("%.20s: %v", n, err)
+		}
+	}
+	if s := f.store.Snapshot(); len(s.Risks) != 0 || len(s.Rejected) != len(numbers) {
+		t.Fatalf("risks=%d rejected=%d", len(s.Risks), len(s.Rejected))
+	}
+}
+
 // downStore is a store whose database does not answer.
 type downStore struct{ app.Store }
 

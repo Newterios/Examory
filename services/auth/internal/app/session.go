@@ -275,6 +275,12 @@ func (s *Service) Refresh(ctx context.Context, token, ip string) (*Session, erro
 	return &Session{AccessToken: tok, ExpiresAt: exp, RefreshToken: newTok, User: *u}, nil
 }
 
+// outliveRequest returns a context for a security record that must be written
+// also when the client has hung up.
+func outliveRequest(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+}
+
 func unavailable(what string, err error) error {
 	return fmt.Errorf("%s: %w: %w", what, domain.ErrUnavailable, err)
 }
@@ -286,6 +292,8 @@ func unavailable(what string, err error) error {
 func (s *Service) tokenReused(ctx context.Context, res RefreshResult, ip string, now time.Time) {
 	s.Logger.WarnContext(ctx, "refresh token reuse detected; session family revoked",
 		slog.String("user_id", res.UserID), slog.String("family_id", res.FamilyID))
+	ctx, cancel := outliveRequest(ctx)
+	defer cancel()
 	u, err := s.Store.UserByID(ctx, res.UserID)
 	if err != nil {
 		s.Logger.WarnContext(ctx, "token reuse event skipped: user not read",
