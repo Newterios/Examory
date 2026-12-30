@@ -1,6 +1,6 @@
 # 2026-12-30 T-003 Architecture record and privacy
 
-Branches: `T-003-architecture-record-and-privacy`, merged as [#73](https://github.com/Newterios/Examory/pull/73) in 1ad0f20, and `T-003-wider-scope`. Pull request of the second part: none yet. Author: Aitbek.
+Branches: `T-003-architecture-record-and-privacy`, merged as [#73](https://github.com/Newterios/Examory/pull/73) in 1ad0f20, and `T-003-wider-scope`. Pull request of the second part: [#74](https://github.com/Newterios/Examory/pull/74). Author: Aitbek.
 
 ## Result
 
