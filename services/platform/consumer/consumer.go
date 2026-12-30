@@ -6,6 +6,11 @@
 // hits the primary key, the handler is skipped and the offset is committed.
 // Offsets are committed only after the transaction committed, so a crash
 // re-delivers (at-least-once) and the dedup row makes the effect exactly-once.
+//
+// An event is skipped only when the event itself is the reason: an invalid
+// envelope, ErrPermanent, or data that PostgreSQL refuses again and again.
+// Every other failure (lost connection, timeout, full pool) is retried until
+// it passes or the consumer stops, and the offset stays uncommitted.
 package consumer
 
 import (
@@ -15,6 +20,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -43,8 +49,10 @@ func Migrations() migrate.Set {
 // transaction (including the dedup row) and the event is retried.
 type Handler func(ctx context.Context, tx pgx.Tx, env events.Envelope) error
 
-// ErrPermanent marks an error that retrying cannot fix; the event is skipped
-// (logged) instead of blocking the partition.
+// ErrPermanent marks an error that retrying cannot fix; the event is rejected
+// instead of blocking the partition. A handler must return it for everything
+// that only the event causes and PostgreSQL does not see, for example a value
+// out of range: any other error is retried without a limit.
 var ErrPermanent = errors.New("permanent processing error")
 
 type topicKey struct{}
@@ -83,15 +91,24 @@ type Config struct {
 	Kafka  kafkax.Config
 	Group  string   // consumer group id, also the dedup namespace
 	Topics []string // topics to consume
-	// MaxAttempts per event before a non-permanent error is treated as
-	// permanent and skipped (default 10). Retries back off exponentially.
+	// MaxAttempts is how often PostgreSQL may refuse the data of one event
+	// (SQLSTATE class 22 or 23, or P0001 from a trigger) before the event is
+	// rejected (default 10). Other errors do not count and have no limit.
 	MaxAttempts int
 	// Rejected, if set, is called for records that are skipped: envelopes that
 	// fail validation and events whose handler failed permanently. Use it to
-	// dead-letter-log them (it must not block for long). reason never
+	// dead-letter-log them (it must not block for long). When it returns an
+	// error it is called again with the same backoff, and the offset is not
+	// committed before it succeeds; so it must accept any record. Reason never
 	// contains secrets but may contain parts of the record.
-	Rejected func(ctx context.Context, r RejectedRecord)
+	Rejected func(ctx context.Context, r RejectedRecord) error
 }
+
+// Backoff between attempts: doubled from minBackoff up to maxBackoff.
+const (
+	minBackoff = 100 * time.Millisecond
+	maxBackoff = 30 * time.Second
+)
 
 // RejectedRecord describes a skipped Kafka record.
 type RejectedRecord struct {
@@ -104,13 +121,23 @@ type RejectedRecord struct {
 	Reason    string
 }
 
+// groupClient is the part of *kgo.Client that Consumer uses.
+type groupClient interface {
+	PollFetches(ctx context.Context) kgo.Fetches
+	CommitRecords(ctx context.Context, rs ...*kgo.Record) error
+	AllowRebalance()
+	Close()
+}
+
 // Consumer consumes topics and calls Handler once per event_id.
 type Consumer struct {
-	cfg     Config
-	pool    *pgxpool.Pool
-	handler Handler
-	log     *slog.Logger
-	client  *kgo.Client
+	cfg    Config
+	log    *slog.Logger
+	client groupClient
+	// apply runs the handler once for an event; wait pauses between attempts
+	// and returns an error when ctx ends. Tests replace both.
+	apply func(ctx context.Context, env events.Envelope) (ran bool, err error)
+	wait  func(ctx context.Context, d time.Duration) error
 }
 
 // New creates a consumer.
@@ -122,7 +149,21 @@ func New(cfg Config, pool *pgxpool.Pool, h Handler, logger *slog.Logger) (*Consu
 	if err != nil {
 		return nil, err
 	}
-	return &Consumer{cfg: cfg, pool: pool, handler: h, log: logger, client: cl}, nil
+	return &Consumer{cfg: cfg, log: logger, client: cl, wait: sleep,
+		apply: func(ctx context.Context, env events.Envelope) (bool, error) {
+			return HandleOnce(ctx, pool, cfg.Group, env, h)
+		}}, nil
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
 }
 
 // Run polls until ctx is cancelled, then closes the client (leaving the group).
@@ -164,47 +205,74 @@ func (c *Consumer) Run(ctx context.Context) error {
 	}
 }
 
-// process handles one record with retries. It returns an error only when
-// ctx is cancelled.
-func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
-	env, err := events.Parse(rec.Value)
-	if err != nil {
-		c.log.Error("skipping invalid event", slog.String("topic", rec.Topic), slog.Int64("offset", rec.Offset), slog.String("error", err.Error()))
-		c.reject(ctx, rec, env, err)
-		return nil
-	}
-	ctx = context.WithValue(ctx, topicKey{}, rec.Topic)
-	backoff := 100 * time.Millisecond
-	for attempt := 1; ; attempt++ {
-		ran, err := HandleOnce(ctx, c.pool, c.cfg.Group, env, c.handler)
-		if err == nil {
-			if !ran {
-				c.log.Debug("duplicate event skipped", slog.String("event_id", env.EventID))
-			}
-			return nil
-		}
-		if errors.Is(err, ErrPermanent) || attempt >= c.cfg.MaxAttempts {
-			c.log.Error("event processing failed permanently; skipped",
-				slog.String("event_id", env.EventID), slog.String("event_type", env.EventType), slog.String("error", err.Error()))
-			c.reject(ctx, rec, env, err)
-			return nil
-		}
-		c.log.Warn("event processing failed; retrying", slog.String("event_id", env.EventID), slog.Int("attempt", attempt), slog.String("error", err.Error()))
-		t := time.NewTimer(backoff)
-		select {
-		case <-ctx.Done():
-			t.Stop()
-			return fmt.Errorf("consumer stopping: %w", ctx.Err())
-		case <-t.C:
-		}
-		backoff = min(backoff*2, 30*time.Second)
-	}
+// causedByEvent reports whether PostgreSQL refused the data of the event:
+// data exception (class 22), integrity constraint violation (class 23) or an
+// exception raised by a trigger. Repeating may still help, for example when a
+// referenced row arrives with another event.
+func causedByEvent(err error) bool {
+	code, _, ok := db.ErrorCode(err)
+	return ok && (strings.HasPrefix(code, "22") || strings.HasPrefix(code, "23") || code == db.CodeRaiseException)
 }
 
-func (c *Consumer) reject(ctx context.Context, rec *kgo.Record, env events.Envelope, err error) {
-	if c.cfg.Rejected == nil {
-		return
+// process handles one record until it is applied or recorded as rejected. It
+// returns an error only when ctx is cancelled; the record must not be
+// committed then.
+func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
+	ctx = context.WithValue(ctx, topicKey{}, rec.Topic)
+	env, err := events.Parse(rec.Value)
+	if err != nil {
+		c.log.Error("rejecting invalid event", slog.String("topic", rec.Topic), slog.Int64("offset", rec.Offset), slog.String("error", err.Error()))
+		return c.reject(ctx, rec, env, err)
 	}
-	c.cfg.Rejected(ctx, RejectedRecord{Topic: rec.Topic, Partition: rec.Partition, Offset: rec.Offset,
-		Value: rec.Value, EventID: env.EventID, EventType: env.EventType, Reason: err.Error()})
+	refused := 0
+	var fatal error
+	err = c.retry(ctx, "event processing failed; retrying", env.EventID, func() error {
+		ran, err := c.apply(ctx, env)
+		if causedByEvent(err) {
+			refused++
+		}
+		if errors.Is(err, ErrPermanent) || refused >= c.cfg.MaxAttempts {
+			fatal = err
+			return nil
+		}
+		if err == nil && !ran {
+			c.log.Debug("duplicate event skipped", slog.String("event_id", env.EventID))
+		}
+		return err
+	})
+	if err != nil || fatal == nil {
+		return err
+	}
+	c.log.Error("event processing failed permanently; rejecting",
+		slog.String("event_id", env.EventID), slog.String("event_type", env.EventType), slog.String("error", fatal.Error()))
+	return c.reject(ctx, rec, env, fatal)
+}
+
+// reject hands a skipped record to cfg.Rejected and repeats that until it
+// succeeds, so no skipped record disappears without a trace.
+func (c *Consumer) reject(ctx context.Context, rec *kgo.Record, env events.Envelope, reason error) error {
+	if c.cfg.Rejected == nil {
+		return nil
+	}
+	r := RejectedRecord{Topic: rec.Topic, Partition: rec.Partition, Offset: rec.Offset,
+		Value: rec.Value, EventID: env.EventID, EventType: env.EventType, Reason: reason.Error()}
+	return c.retry(ctx, "recording a rejected event failed; retrying", env.EventID, func() error { return c.cfg.Rejected(ctx, r) })
+}
+
+// retry calls f until it succeeds, waiting longer after each failure. It
+// returns an error only when ctx ends.
+func (c *Consumer) retry(ctx context.Context, msg, eventID string, f func() error) error {
+	backoff := minBackoff
+	for attempt := 1; ; attempt++ {
+		err := f()
+		if err == nil {
+			return nil
+		}
+		c.log.Warn(msg, slog.String("event_id", eventID), slog.Int("attempt", attempt),
+			slog.Duration("wait", backoff), slog.String("error", err.Error()))
+		if err := c.wait(ctx, backoff); err != nil {
+			return fmt.Errorf("consumer stopping: %w", err)
+		}
+		backoff = min(backoff*2, maxBackoff)
+	}
 }
