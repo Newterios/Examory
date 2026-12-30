@@ -29,6 +29,14 @@ function RiskDetailContent() {
 
   const hasLoadedRef = useRef(false);
   const loadedKeyRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const handleReload = useCallback((notice?: string) => {
     setReloadNotice(notice ?? null);
@@ -65,17 +73,16 @@ function RiskDetailContent() {
     }
     loadedKeyRef.current = fetchKey;
 
-    let active = true;
     getRisk(fetchWithAuth, riskId)
       .then((result) => {
-        if (!active) return;
+        if (!mountedRef.current || loadedKeyRef.current !== fetchKey) return;
         hasLoadedRef.current = true;
         setRisk(result.risk);
         setEtag(result.etag);
         setError(null);
       })
       .catch((err) => {
-        if (!active) return;
+        if (!mountedRef.current || loadedKeyRef.current !== fetchKey) return;
         setError(
           err instanceof GradingApiError
             ? err.message
@@ -83,14 +90,10 @@ function RiskDetailContent() {
         );
       })
       .finally(() => {
-        if (!active) return;
+        if (!mountedRef.current || loadedKeyRef.current !== fetchKey) return;
         setIsLoading(false);
         setIsReloading(false);
       });
-
-    return () => {
-      active = false;
-    };
   }, [
     isInitializing,
     userId,
