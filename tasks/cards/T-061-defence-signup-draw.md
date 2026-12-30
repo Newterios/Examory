@@ -1,6 +1,6 @@
 # T-061 Students rank defence days and a verifiable draw gives the places
 
-Owner: Aitbek. Phase: 2. Depends on: T-060. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-060. Size: L. YouTrack: LMS-111.
 
 ## Goal
 

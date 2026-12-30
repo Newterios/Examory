@@ -16,7 +16,7 @@ Supervisor: Sakhipov A.A., PhD. Materials sent for review on 22 October 2026 (th
 
 | Date | Topic | Decision |
 |------|-------|----------|
-| 7–14 Oct 2026 | Topic, team roles, calendar plan | Fixed in the justification document (docs/01_justification) |
+| 7–14 Oct 2026 | Topic, team roles, calendar plan | Fixed in the justification document (kept by the team lead) |
 | 18 Oct 2026 | Repository hosting | Personal GitHub account acceptable; supervisor access granted to account `aitvr` on 23 Oct 2026; repository name "Examory" approved |
 | 23 Oct 2026 | Submission tag | `pre-defense-1` is the tag for the first submission (form text said `prob-period-1`); YouTrack access for the supervisor not required |
 | 23 Oct 2026 | Next weekly meeting agenda | Points 2 (workload and M4 scope) and 4 (research question, real data source) |

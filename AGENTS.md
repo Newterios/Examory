@@ -25,7 +25,7 @@ Answer the user in Russian, in plain words. Code, commits, pull requests and rep
 - A risk signal never changes a grade, attendance or access. Only a teacher's own action in the grading service does. No agent, bot, MCP tool, queue or import gets around this. Details: `documentation/security/invariants.md`.
 - Facts only. Numbers, dates, results and sources come from a file, from code, or from a command you ran. A target is called a target, synthetic data is called synthetic, a check that did not run is reported as not run.
 - Frozen: `docs/11_paper/`, `ml/anomaly/`, `ml/experiments/inflation/results/`. The article rests on them.
-- Do not create or change tasks in YouTrack. New work becomes a card in `tasks/`.
+- New work becomes a card in `tasks/` first. YouTrack (project `LMS`) mirrors the board: owner, status, link to the card. Change YouTrack only when the user asks for it in the chat, and never delete an issue there.
 
 ## How to work
 

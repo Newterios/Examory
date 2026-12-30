@@ -2,15 +2,15 @@
 
 One session does one task. Statuses: todo, doing, review, blocked, done, later. Change the status in the same commit as the work. Order inside a phase is the suggested order; a task can start when its dependencies are done. Exception in phase 0: the fix of an open pull request can be prepared on its own branch at once, only the merge waits for the dependency. Ids stay forever.
 
-The team lead copies tasks to YouTrack; an existing YouTrack number is named in the card.
+YouTrack (project `LMS`) mirrors this board. The number is named in the card. When the two differ, this board is right.
 
 ## Phase 0. Land what exists and show the M4 scenario
 
 | Task | Title | Owner | Status | Depends on | Size |
 |---|---|---|---|---|---|
-| [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | review | nothing | M |
+| [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | done | nothing | M |
 | [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | todo | T-001 | M |
-| [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | todo | T-001 | M |
+| [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | doing | T-001 | M |
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | todo | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
 | [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | todo | T-001 | L |

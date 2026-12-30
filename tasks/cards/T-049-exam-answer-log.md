@@ -1,6 +1,6 @@
 # T-049 The server accepts a repeatable log of answers from an unreliable client
 
-Owner: Aitbek. Phase: 1. Depends on: T-048. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-048. Size: L. YouTrack: LMS-98.
 
 ## Goal
 

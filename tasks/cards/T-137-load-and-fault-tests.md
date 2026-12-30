@@ -1,6 +1,6 @@
 # T-137 Three thousand students start one exam from one address while parts fail
 
-Owner: Yerdaulet. Phase: 6. Depends on: T-080, T-086, T-092, T-095, T-132, T-133, T-147. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 6. Depends on: T-080, T-086, T-092, T-095, T-132, T-133, T-147. Size: L. YouTrack: LMS-194.
 
 ## Goal
 

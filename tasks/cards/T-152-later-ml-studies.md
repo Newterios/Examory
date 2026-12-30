@@ -1,6 +1,6 @@
 # T-152 Later: tutor with sources, speech, OCR benchmark and further ML studies
 
-Owner: Yerdaulet. Phase: 7. Depends on: T-126, T-128. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 7. Depends on: T-126, T-128. Size: L. YouTrack: LMS-199.
 
 ## Goal
 

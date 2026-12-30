@@ -1,6 +1,6 @@
 # T-006 #31: session, admin and event-consumer defects of the Go core are fixed
 
-Owner: Aitbek. Phase: 0. Depends on: T-001. Size: L. YouTrack: LMS-38.
+Owner: Aitbek. Phase: 0. Depends on: T-001. Size: L. YouTrack: LMS-60 (related: LMS-38).
 
 ## Goal
 

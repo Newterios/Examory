@@ -1,6 +1,6 @@
 # T-077 A teacher changes differences between groups and single students in one table and sees the effect first
 
-Owner: Syrym. Phase: 3. Depends on: T-055, T-060, T-072. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-055, T-060, T-072. Size: L. YouTrack: LMS-127.
 
 ## Goal
 

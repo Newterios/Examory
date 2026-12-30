@@ -1,6 +1,6 @@
 # T-127 Language models run behind one internal gateway and have a marked test set
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-064, T-114, T-116. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-064, T-114, T-116. Size: L. YouTrack: LMS-175.
 
 ## Goal
 

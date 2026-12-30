@@ -1,6 +1,6 @@
 # T-141 A recorded acceptance run closes the diploma scope
 
-Owner: Syrym. Phase: 6. Depends on: T-019, T-112, T-117, T-124, T-125, T-126, T-128, T-129, T-137, T-138, T-140, T-143, T-146, T-148, T-154. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 6. Depends on: T-019, T-112, T-117, T-124, T-125, T-126, T-128, T-129, T-137, T-138, T-140, T-143, T-146, T-148, T-154. Size: L. YouTrack: LMS-196.
 
 ## Goal
 

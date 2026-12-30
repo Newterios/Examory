@@ -1,6 +1,6 @@
 # T-125 #45: face presence is measured on consented clips before any use
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-122. Size: M. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 5. Depends on: T-122. Size: M. YouTrack: LMS-174 (related: LMS-41).
 
 ## Goal
 

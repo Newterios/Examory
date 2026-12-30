@@ -1,6 +1,6 @@
 # T-002 Main is protected and CI also checks web, analytics and supply chain
 
-Owner: Aitbek. Phase: 0. Depends on: T-001. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 0. Depends on: T-001. Size: M. YouTrack: LMS-56.
 
 ## Goal
 

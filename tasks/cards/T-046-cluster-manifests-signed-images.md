@@ -1,6 +1,6 @@
 # T-046 The same signed images run in Compose and in a local Kubernetes cluster
 
-Owner: Aitbek. Phase: 1. Depends on: T-002, T-030. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-002, T-030. Size: L. YouTrack: LMS-95.
 
 ## Goal
 

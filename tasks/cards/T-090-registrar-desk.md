@@ -1,6 +1,6 @@
 # T-090 A registrar manages calendar, timetable, rooms, people and groups on one desk
 
-Owner: Syrym. Phase: 3. Depends on: T-066, T-072, T-073. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-066, T-072, T-073. Size: L. YouTrack: LMS-140.
 
 ## Goal
 

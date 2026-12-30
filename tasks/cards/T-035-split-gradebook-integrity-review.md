@@ -1,6 +1,6 @@
 # T-035 Grades and risk signals live in two services
 
-Owner: Yerdaulet. Phase: 1. Depends on: T-020, T-030, T-032. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 1. Depends on: T-020, T-030, T-032. Size: L. YouTrack: LMS-84.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-056 Attendance is append-only and its percentage explains itself
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-041, T-052. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-041, T-052. Size: L. YouTrack: LMS-106.
 
 ## Goal
 

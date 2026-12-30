@@ -1,6 +1,6 @@
 # T-094 A teacher builds a code task in a form and sees where a group is stuck
 
-Owner: Syrym. Phase: 3. Depends on: T-093. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-093. Size: L. YouTrack: LMS-144.
 
 ## Goal
 

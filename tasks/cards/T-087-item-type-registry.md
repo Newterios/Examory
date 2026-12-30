@@ -1,6 +1,6 @@
 # T-087 Seven question types share one server interface and a wrong question can be corrected
 
-Owner: Aitbek. Phase: 3. Depends on: T-043, T-049. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 3. Depends on: T-043, T-049. Size: L. YouTrack: LMS-136.
 
 ## Goal
 

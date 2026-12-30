@@ -1,6 +1,6 @@
 # T-045 One route file defines hosts, clients and limits of the gateway
 
-Owner: Aitbek. Phase: 1. Depends on: T-023, T-026. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-023, T-026. Size: L. YouTrack: LMS-94.
 
 ## Goal
 

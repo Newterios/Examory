@@ -1,6 +1,6 @@
 # T-027 #36 and #37: the text reuse study and the ML chapter tell the real reason for zero recall
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: M. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: M. YouTrack: LMS-76 (related: LMS-41).
 
 ## Goal
 

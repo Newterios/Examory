@@ -1,6 +1,6 @@
 # T-034 Assignments and notifications are modules of core
 
-Owner: Yerdaulet. Phase: 1. Depends on: T-022, T-023, T-033. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 1. Depends on: T-022, T-023, T-033. Size: M. YouTrack: LMS-83.
 
 ## Goal
 

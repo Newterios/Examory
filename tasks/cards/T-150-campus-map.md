@@ -1,6 +1,6 @@
 # T-150 A student finds a room from a lesson on the campus map
 
-Owner: Syrym. Phase: 7. Depends on: T-075, T-080, T-141. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 7. Depends on: T-075, T-080, T-141. Size: L. YouTrack: LMS-197.
 
 ## Goal
 

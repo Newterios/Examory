@@ -1,6 +1,6 @@
 # T-042 Published grades form an append-only hash-chained ledger
 
-Owner: Aitbek. Phase: 1. Depends on: T-035. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-035. Size: L. YouTrack: LMS-91.
 
 ## Goal
 

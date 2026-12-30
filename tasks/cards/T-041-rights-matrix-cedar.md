@@ -1,6 +1,6 @@
 # T-041 A rights matrix as data drives Cedar denials and refusal tests
 
-Owner: Aitbek. Phase: 1. Depends on: T-035, T-039. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-035, T-039. Size: L. YouTrack: LMS-90.
 
 ## Goal
 

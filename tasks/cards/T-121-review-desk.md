@@ -1,6 +1,6 @@
 # T-121 A teacher understands a signal and its limits in one view and decides with a reason
 
-Owner: Syrym. Phase: 5. Depends on: T-072, T-116, T-118, T-119, T-120. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 5. Depends on: T-072, T-116, T-118, T-119, T-120. Size: L. YouTrack: LMS-170.
 
 ## Goal
 

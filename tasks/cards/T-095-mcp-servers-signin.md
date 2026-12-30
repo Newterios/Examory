@@ -1,6 +1,6 @@
 # T-095 Two official MCP servers accept known AI clients through Keycloak
 
-Owner: Aitbek. Phase: 4. Depends on: T-036, T-039, T-045. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 4. Depends on: T-036, T-039, T-045. Size: L. YouTrack: LMS-147.
 
 ## Goal
 

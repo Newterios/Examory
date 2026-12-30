@@ -1,6 +1,6 @@
 # T-143 The campus can take an exam when Cloudflare is down
 
-Owner: Aitbek. Phase: 6. Depends on: T-086, T-134. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-086, T-134. Size: M. YouTrack: LMS-187.
 
 ## Goal
 

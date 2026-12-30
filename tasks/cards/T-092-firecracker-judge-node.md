@@ -1,6 +1,6 @@
 # T-092 Each program runs in its own microVM without a network card
 
-Owner: Aitbek. Phase: 3. Depends on: T-091. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 3. Depends on: T-091. Size: L. YouTrack: LMS-142.
 
 ## Goal
 

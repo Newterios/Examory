@@ -1,6 +1,6 @@
 # T-022 #59: assignments give a fair receipt and the teacher can open the work
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-011, T-020, T-021. Size: L. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-011, T-020, T-021. Size: L. YouTrack: LMS-71 (related: LMS-41).
 
 ## Goal
 

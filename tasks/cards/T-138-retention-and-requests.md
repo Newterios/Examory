@@ -1,6 +1,6 @@
 # T-138 Expired data disappears everywhere and a person can ask for the own data
 
-Owner: Yerdaulet. Phase: 6. Depends on: T-059, T-067, T-101, T-110, T-144. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 6. Depends on: T-059, T-067, T-101, T-110, T-144. Size: L. YouTrack: LMS-189.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-096 AI clients cannot read course content of a student during an open quiz
 
-Owner: Aitbek. Phase: 4. Depends on: T-039, T-049. Size: M. YouTrack: none.
+Owner: Aitbek. Phase: 4. Depends on: T-039, T-049. Size: M. YouTrack: LMS-148.
 
 ## Goal
 

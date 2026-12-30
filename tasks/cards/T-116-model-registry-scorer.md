@@ -1,6 +1,6 @@
 # T-116 The scorer runs in several copies and hides models that are not approved
 
-Owner: Aitbek. Phase: 5. Depends on: T-032, T-035, T-049, T-115. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 5. Depends on: T-032, T-035, T-049, T-115. Size: L. YouTrack: LMS-165.
 
 ## Goal
 

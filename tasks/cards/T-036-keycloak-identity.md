@@ -1,6 +1,6 @@
 # T-036 People sign in through Keycloak with passkeys and step-up
 
-Owner: Aitbek. Phase: 1. Depends on: T-030. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-030. Size: L. YouTrack: LMS-85.
 
 ## Goal
 

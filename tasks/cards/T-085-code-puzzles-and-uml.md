@@ -1,6 +1,6 @@
 # T-085 Code puzzles and UML diagrams work in the browser
 
-Owner: Syrym. Phase: 3. Depends on: T-053, T-088. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-053, T-088. Size: L. YouTrack: LMS-138.
 
 ## Goal
 

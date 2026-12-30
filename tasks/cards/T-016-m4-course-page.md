@@ -1,6 +1,6 @@
 # T-016 Student opens a course and starts its quiz in the web client
 
-Owner: Syrym. Phase: 0. Depends on: T-011, T-012. Size: M. YouTrack: LMS-38.
+Owner: Syrym. Phase: 0. Depends on: T-011, T-012. Size: M. YouTrack: LMS-66 (related: LMS-38).
 
 ## Goal
 

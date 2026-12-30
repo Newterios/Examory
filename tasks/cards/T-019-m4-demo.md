@@ -1,6 +1,6 @@
 # T-019 M4 demo works on staging and is recorded
 
-Owner: Aitbek. Phase: 0. Depends on: T-017, T-018. Size: M. YouTrack: LMS-38.
+Owner: Aitbek. Phase: 0. Depends on: T-017, T-018. Size: M. YouTrack: LMS-68 (related: LMS-38).
 
 ## Goal
 

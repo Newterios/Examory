@@ -1,6 +1,6 @@
 # T-115 #39: the rules detector keeps its false-positive rate on an unseen quiz or stays silent
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-025, T-113. Size: L. YouTrack: LMS-49.
+Owner: Yerdaulet. Phase: 5. Depends on: T-025, T-113. Size: L. YouTrack: LMS-164 (related: LMS-49).
 
 ## Goal
 

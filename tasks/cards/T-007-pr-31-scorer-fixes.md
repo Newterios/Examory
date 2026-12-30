@@ -1,6 +1,6 @@
 # T-007 #31: the scorer stops flagging classes that finish at a common deadline
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-001. Size: L. YouTrack: LMS-38.
+Owner: Yerdaulet. Phase: 0. Depends on: T-001. Size: L. YouTrack: LMS-61 (related: LMS-38).
 
 ## Goal
 
