@@ -4,6 +4,7 @@ package apptest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/Newterios/Examory/services/auth/internal/app"
 	"maps"
 	"sort"
@@ -22,19 +23,25 @@ type Published struct {
 	Env        events.Envelope
 }
 
-// Store implements Store and app.Tx in memory with rollback on error.
+// ErrDown is the error of an injected database failure.
+var ErrDown = errors.New("fake database: connection refused")
+
+// Store implements Store and app.Tx in memory with rollback on error. It
+// behaves like a pool with one connection: a transaction holds it until it
+// ends, so a pool read inside InTx fails here as it would block in production.
 type Store struct {
-	txMu   sync.Mutex
+	conn   chan struct{}
 	mu     sync.Mutex
 	users  map[string]domain.User
 	groups map[string]domain.Group
 	member map[string]string // user -> group
 	audit  []app.AuditEntry
 	Out    []Published
+	fail   int // pool reads of a user by id that still fail
 }
 
 func NewStore() *Store {
-	return &Store{users: map[string]domain.User{}, groups: map[string]domain.Group{}, member: map[string]string{}}
+	return &Store{conn: make(chan struct{}, 1), users: map[string]domain.User{}, groups: map[string]domain.Group{}, member: map[string]string{}}
 }
 
 type snapshot struct {
@@ -45,9 +52,33 @@ type snapshot struct {
 	Out    []Published
 }
 
+// FailUserByID makes the next n pool reads of a user by id fail with ErrDown.
+func (s *Store) FailUserByID(n int) {
+	s.mu.Lock()
+	s.fail = n
+	s.mu.Unlock()
+}
+
+// acquire takes the only connection of the fake pool.
+func (s *Store) acquire(ctx context.Context) (release func(), err error) {
+	t := time.NewTimer(2 * time.Second)
+	defer t.Stop()
+	select {
+	case s.conn <- struct{}{}:
+		return func() { <-s.conn }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-t.C:
+		return nil, errors.New("fake database: no free connection; is a pool read inside InTx?")
+	}
+}
+
 func (s *Store) InTx(ctx context.Context, fn func(app.Tx) error) error {
-	s.txMu.Lock()
-	defer s.txMu.Unlock()
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	s.mu.Lock()
 	snap := snapshot{maps.Clone(s.users), maps.Clone(s.groups), maps.Clone(s.member), append([]app.AuditEntry(nil), s.audit...), append([]Published(nil), s.Out...)}
 	s.mu.Unlock()
@@ -66,7 +97,21 @@ func (s *Store) withGroup(u domain.User) domain.User {
 	return u
 }
 
-func (s *Store) UserByEmail(_ context.Context, email string) (*domain.User, error) {
+func (s *Store) UserByEmail(ctx context.Context, email string) (*domain.User, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return s.userByEmail(email)
+}
+
+// UserByEmailForUpdate implements app.Tx.
+func (s *Store) UserByEmailForUpdate(_ context.Context, email string) (*domain.User, error) {
+	return s.userByEmail(email)
+}
+
+func (s *Store) userByEmail(email string) (*domain.User, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, u := range s.users {
@@ -78,7 +123,25 @@ func (s *Store) UserByEmail(_ context.Context, email string) (*domain.User, erro
 	return nil, domain.ErrNotFound
 }
 
-func (s *Store) UserByID(_ context.Context, id string) (*domain.User, error) {
+func (s *Store) UserByID(ctx context.Context, id string) (*domain.User, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	s.mu.Lock()
+	down := s.fail > 0
+	if down {
+		s.fail--
+	}
+	s.mu.Unlock()
+	if down {
+		return nil, ErrDown
+	}
+	return s.userByID(id)
+}
+
+func (s *Store) userByID(id string) (*domain.User, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	u, ok := s.users[id]
@@ -89,11 +152,21 @@ func (s *Store) UserByID(_ context.Context, id string) (*domain.User, error) {
 	return &x, nil
 }
 
-func (s *Store) UserByIDForUpdate(ctx context.Context, id string) (*domain.User, error) {
-	return s.UserByID(ctx, id)
+func (s *Store) UserByIDForUpdate(_ context.Context, id string) (*domain.User, error) {
+	return s.userByID(id)
 }
 
-func (s *Store) ListUsers(_ context.Context, limit int, after string) ([]domain.User, error) {
+// UserByIDForShare implements app.Tx.
+func (s *Store) UserByIDForShare(_ context.Context, id string) (*domain.User, error) {
+	return s.userByID(id)
+}
+
+func (s *Store) ListUsers(ctx context.Context, limit int, after string) ([]domain.User, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []domain.User
@@ -119,7 +192,16 @@ func (s *Store) countLocked(gid string) int {
 	return n
 }
 
-func (s *Store) GroupByID(_ context.Context, id string) (*domain.Group, error) {
+func (s *Store) GroupByID(ctx context.Context, id string) (*domain.Group, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return s.groupByID(id)
+}
+
+func (s *Store) groupByID(id string) (*domain.Group, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	g, ok := s.groups[id]
@@ -130,11 +212,16 @@ func (s *Store) GroupByID(_ context.Context, id string) (*domain.Group, error) {
 	return &g, nil
 }
 
-func (s *Store) GroupByIDForUpdate(ctx context.Context, id string) (*domain.Group, error) {
-	return s.GroupByID(ctx, id)
+func (s *Store) GroupByIDForUpdate(_ context.Context, id string) (*domain.Group, error) {
+	return s.groupByID(id)
 }
 
-func (s *Store) ListGroups(context.Context, int, string) ([]domain.Group, error) {
+func (s *Store) ListGroups(ctx context.Context, _ int, _ string) ([]domain.Group, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []domain.Group
@@ -144,7 +231,12 @@ func (s *Store) ListGroups(context.Context, int, string) ([]domain.Group, error)
 	return out, nil
 }
 
-func (s *Store) GroupMembers(_ context.Context, gid string) ([]domain.User, error) {
+func (s *Store) GroupMembers(ctx context.Context, gid string) ([]domain.User, error) {
+	release, err := s.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []domain.User
@@ -201,7 +293,7 @@ func (s *Store) CountActiveAdmins(context.Context) (int, error) {
 	return n, nil
 }
 
-func (s *Store) LockBootstrap(context.Context) error { return nil }
+func (s *Store) LockAccounts(context.Context) error { return nil }
 
 func (s *Store) InsertGroup(_ context.Context, g domain.Group) error {
 	s.mu.Lock()
@@ -300,6 +392,24 @@ func (f *Sessions) Create(_ context.Context, uid, fam, h string, _ time.Time) er
 	f.fams[fam] = &ffam{uid: uid}
 	f.tokens[h] = &ftok{fam: fam, uid: uid}
 	return nil
+}
+
+// Lookup implements app.RefreshStore.
+func (f *Sessions) Lookup(_ context.Context, h string) (app.RefreshResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	t, ok := f.tokens[h]
+	if !ok {
+		return app.RefreshResult{Outcome: app.RefreshInvalid}, nil
+	}
+	r := app.RefreshResult{Outcome: app.RefreshOK, UserID: t.uid, FamilyID: t.fam}
+	switch {
+	case f.fams[t.fam].revoked:
+		r.Outcome = app.RefreshRevoked
+	case t.used:
+		r.Outcome = app.RefreshReused
+	}
+	return r, nil
 }
 
 func (f *Sessions) Rotate(_ context.Context, old, nw string, _ time.Time) (app.RefreshResult, error) {
