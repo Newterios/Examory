@@ -175,7 +175,7 @@ jobs:
         id: detect
         run: |
           set -euo pipefail
-          if [ -d services ] && find services -path '*/migrations/*.sql' -type f | grep -q .; then
+          if [ -d services ] && [ -n "$(find services -path '*/migrations/*.sql' -type f -print -quit)" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"

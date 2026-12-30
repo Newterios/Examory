@@ -72,7 +72,7 @@ jobs:
           python-version: "3.12"
       - name: Ruff
         run: |
-          if ! find ml analytics scripts/ci -name '*.py' | grep -q .; then echo "No Python files yet, skipping"; exit 0; fi
+          if [ -z "$(find ml analytics scripts/ci -name '*.py' -print -quit)" ]; then echo "No Python files yet, skipping"; exit 0; fi
           python -m pip install "ruff==0.17.8"
           ruff check ml analytics scripts/ci
 
