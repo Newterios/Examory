@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EventProcessor } from "../consumer/processor.js";
+import { INBOUND_PAYLOAD_SCHEMAS } from "../contracts/events.js";
 import { MemoryAnalyticsStore } from "../store/memoryStore.js";
 import {
   StoreError,
@@ -596,5 +597,57 @@ describe("EventProcessor (T-024 Part 1)", () => {
       decision: "dismissed",
       reviewed_by: "u_7",
     });
+  });
+
+  it("uses a Map for payload schemas and rejects prototype-property event_types without stopping consumption", async () => {
+    expect(INBOUND_PAYLOAD_SCHEMAS).toBeInstanceOf(Map);
+    expect(INBOUND_PAYLOAD_SCHEMAS.get("constructor")).toBeUndefined();
+    expect(INBOUND_PAYLOAD_SCHEMAS.get("__proto__")).toBeUndefined();
+    expect(INBOUND_PAYLOAD_SCHEMAS.get("toString")).toBeUndefined();
+
+    const store = new MemoryAnalyticsStore();
+    const processor = new EventProcessor(store);
+    const badTypes = ["constructor", "__proto__", "toString"] as const;
+
+    for (let i = 0; i < badTypes.length; i += 1) {
+      const badType = badTypes[i]!;
+      const badEventId = `018f3a2e-7c1b-7d6e-9a3f-4d2c1b0a9f0${i + 1}`;
+      const okEventId = `018f3a2e-7c1b-7d6e-9a3f-4d2c1b0a9f1${i + 1}`;
+
+      const badOutcome = await processor.processRawMessage(
+        "lms.quizzes",
+        envelope({
+          event_id: badEventId,
+          event_type: badType,
+          payload: { attempt_id: `att-bad-${i}` },
+        }),
+        meta({ partition: 0, offset: String(100 + i * 2), key: badType }),
+      );
+      expect(badOutcome.status).toBe("rejected");
+
+      const okOutcome = await processor.processRawMessage(
+        "lms.quizzes",
+        envelope({
+          event_id: okEventId,
+          event_type: "quiz.submitted",
+          payload: {
+            attempt_id: `att-ok-after-${i}`,
+            quiz_id: "q_1",
+            variant_id: "v_1",
+            score: 8,
+            max_score: 10,
+            duration_ms: 5000,
+            answers_changed: 0,
+          },
+        }),
+        meta({ partition: 0, offset: String(101 + i * 2), key: `stu-ok-${i}` }),
+      );
+      expect(okOutcome.status).toBe("processed");
+    }
+
+    const rejected = await store.getRejectedEvents();
+    expect(rejected).toHaveLength(3);
+    expect(rejected.map((r) => r.key)).toEqual(["constructor", "__proto__", "toString"]);
+    expect(await store.getQuizAttempts({ student_id: "stu-1" })).toHaveLength(3);
   });
 });

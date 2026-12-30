@@ -103,7 +103,7 @@ export class EventProcessor {
       const envelope = envelopeResult.data;
       eventId = envelope.event_id;
 
-      const payloadSchema = INBOUND_PAYLOAD_SCHEMAS[envelope.event_type];
+      const payloadSchema = INBOUND_PAYLOAD_SCHEMAS.get(envelope.event_type);
       if (!payloadSchema) {
         // Unknown or uncontracted event types (including submission.updated)
         // are acknowledged without inventing defaults or blocking the partition.
