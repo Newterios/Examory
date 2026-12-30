@@ -74,7 +74,7 @@ Removed routes returning `404`:
 
 - MongoDB period filter (`buildDateFilter` in `src/store/mongoStore.ts`) compares timestamps as strings, not `Date` values. It is not repaired here because ClickHouse replaces MongoDB in `T-110` (`ADR-009`).
 - MongoDB revision checks (`upsertSubmission` and `upsertGrade` in `src/store/mongoStore.ts`) compare `Date.parse(...)` values in a non-atomic read-then-write. They are not repaired here because ClickHouse replaces MongoDB in `T-110` (`ADR-009`).
-- Tests run against `MemoryAnalyticsStore` only. Real MongoDB store tests and the 50-event Kafka container replay test were not run because the Docker daemon was unreachable.
+- Offline `npm test` uses `MemoryAnalyticsStore` and skips `src/__tests__/integration.test.ts`; live MongoDB 7 and Kafka 3.8.0 coverage runs via `ANALYTICS_INTEGRATION=1 npm run test:integration` (documented below).
 - `docs/03_architecture/schemas/` is not on `main` yet (it arrives with `T-008`, PR #31). Two schema alignment differences remain to check with `T-008`: `event_id` regex is case-insensitive while PR #31 `envelope.schema.json` requires lowercase, and `quiz.submitted` accepts optional `scoring_version` which is not yet in PR #31's `additionalProperties: false` schema.
 - `documentation/security/private/T-024.md` is missing locally, so Part B private event tests were not run.
 - This service has no Compose entry, no gateway route, and no Kafka producer.
