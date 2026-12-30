@@ -14,6 +14,14 @@
       .replaceAll("'", "&#39;");
   }
 
+  function formatPct(value, decimals) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+      return "—";
+    }
+    const num = Number(value);
+    return `${decimals === undefined ? escapeHtml(num) : num.toFixed(decimals)}%`;
+  }
+
   function destroyCharts() {
     charts.forEach((c) => c.destroy());
     charts = [];
@@ -64,14 +72,14 @@
 
     const latestScore =
       data.score_trend.length > 0
-        ? `${escapeHtml(data.score_trend[data.score_trend.length - 1].percentage)}%`
+        ? formatPct(data.score_trend[data.score_trend.length - 1].percentage)
         : "—";
 
     contentEl.innerHTML = `
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Material progress</div>
-          <div class="kpi-value">${escapeHtml(Number(data.progress.percentage).toFixed(1))}% (${escapeHtml(data.progress.completed_count)}/${escapeHtml(data.progress.eligible_count)})</div>
+          <div class="kpi-value">${formatPct(data.progress.percentage, 1)} (${escapeHtml(data.progress.completed_count)}/${escapeHtml(data.progress.eligible_count)})</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Latest quiz score</div>
@@ -97,7 +105,7 @@
                 ${data.progress.by_module
                   .map(
                     (m) =>
-                      `<tr><td>${escapeHtml(m.title)}</td><td>${escapeHtml(m.completed)}/${escapeHtml(m.eligible)}</td><td>${escapeHtml(m.percentage)}%</td></tr>`,
+                      `<tr><td>${escapeHtml(m.title)}</td><td>${escapeHtml(m.completed)}/${escapeHtml(m.eligible)}</td><td>${formatPct(m.percentage)}</td></tr>`,
                   )
                   .join("")}
               </tbody>
@@ -118,7 +126,7 @@
                 ${data.score_trend
                   .map(
                     (p) =>
-                      `<tr><td>${escapeHtml(p.label)}</td><td>${escapeHtml(formatAlmaty(p.occurred_at))}</td><td>${escapeHtml(p.percentage)}%</td></tr>`,
+                      `<tr><td>${escapeHtml(p.label)}</td><td>${escapeHtml(formatAlmaty(p.occurred_at))}</td><td>${formatPct(p.percentage)}</td></tr>`,
                   )
                   .join("")}
               </tbody>

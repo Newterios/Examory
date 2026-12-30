@@ -99,6 +99,44 @@ describe("T-024 Part 2 HTTP surface & gated Chart.js prototypes", () => {
       expect(fn(`<img src=x onerror="alert('1')">&`)).toBe(
         "&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;",
       );
+
+      // Missing values must render as "—" rather than zero or bare "%".
+      expect(src).not.toMatch(/pass_rate\s*\?\?\s*0/);
+      expect(src).not.toContain("Number(data.progress.percentage).toFixed");
+      const fmtMatch = src.match(/function formatPct\(value, decimals\)\s*\{[\s\S]*?\n {2}\}/);
+      expect(fmtMatch).not.toBeNull();
+      const formatPct = new Function(`${match![0]}; ${fmtMatch![0]}; return formatPct;`)() as (
+        v: unknown,
+        d?: number,
+      ) => string;
+      expect(formatPct(null, 1)).toBe("—");
+      expect(formatPct(undefined)).toBe("—");
+      expect(formatPct(64.29, 1)).toBe("64.3%");
+      expect(formatPct(48.5)).toBe("48.5%");
     }
+
+    const teacherSrc = readFileSync(path.join(prototypesDir, "teacher-dashboard.js"), "utf8");
+    const rateMatch = teacherSrc.match(/function toPassRatePct\(rate\)\s*\{[\s\S]*?\n {2}\}/);
+    const labelMatch = teacherSrc.match(/function variantStatusLabel\(vc\)\s*\{[\s\S]*?\n {2}\}/);
+    const escMatch = teacherSrc.match(/function escapeHtml\(value\)\s*\{[\s\S]*?\n {2}\}/);
+    expect(rateMatch).not.toBeNull();
+    expect(labelMatch).not.toBeNull();
+    const toPassRatePct = new Function(`${rateMatch![0]}; return toPassRatePct;`)() as (
+      v: unknown,
+    ) => number | null;
+    expect(toPassRatePct(null)).toBeNull();
+    expect(toPassRatePct(undefined)).toBeNull();
+    expect(toPassRatePct(0.55)).toBe(55);
+
+    const variantStatusLabel = new Function(
+      `${escMatch![0]}; ${labelMatch![0]}; return variantStatusLabel;`,
+    )() as (vc: { status: string; delta_pp?: number }) => string;
+    expect(variantStatusLabel({ status: "no_signal" })).toBe("No signal");
+    expect(variantStatusLabel({ status: "insufficient_comparable_evidence" })).toBe(
+      "Insufficient comparable evidence",
+    );
+    expect(variantStatusLabel({ status: "candidate", delta_pp: 20 })).toBe(
+      "Review candidate (+20 pp)",
+    );
   });
 });

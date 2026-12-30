@@ -14,6 +14,31 @@
       .replaceAll("'", "&#39;");
   }
 
+  function formatPct(value, decimals) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+      return "—";
+    }
+    const num = Number(value);
+    return `${decimals === undefined ? escapeHtml(num) : num.toFixed(decimals)}%`;
+  }
+
+  function toPassRatePct(rate) {
+    if (rate === null || rate === undefined || !Number.isFinite(Number(rate))) {
+      return null;
+    }
+    return Math.round(Number(rate) * 100);
+  }
+
+  function variantStatusLabel(vc) {
+    if (vc.status === "candidate") {
+      return `Review candidate (+${escapeHtml(vc.delta_pp)} pp)`;
+    }
+    if (vc.status === "no_signal") {
+      return "No signal";
+    }
+    return "Insufficient comparable evidence";
+  }
+
   function destroyCharts() {
     charts.forEach((c) => c.destroy());
     charts = [];
@@ -67,23 +92,23 @@
         ? data.insufficient_variant_example
         : data.variant_comparison;
 
-    const recentPct = Math.round((vc.recent_window.pass_rate ?? 0) * 100);
-    const baselinePct = Math.round((vc.baseline_window.pass_rate ?? 0) * 100);
+    const recentPct = toPassRatePct(vc.recent_window.pass_rate);
+    const baselinePct = toPassRatePct(vc.baseline_window.pass_rate);
 
     contentEl.innerHTML = `
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Group quiz average</div>
-          <div class="kpi-value">${escapeHtml(data.group_performance.average_pct)}%</div>
+          <div class="kpi-value">${formatPct(data.group_performance.average_pct)}</div>
           <div class="meta">${escapeHtml(data.group_performance.scored_students)}/${escapeHtml(data.group_performance.roster_size)} students scored</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Material completion</div>
-          <div class="kpi-value">${escapeHtml(data.group_performance.material_completion_pct)}%</div>
+          <div class="kpi-value">${formatPct(data.group_performance.material_completion_pct)}</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Late submissions</div>
-          <div class="kpi-value">${escapeHtml(data.group_performance.late_submissions)}</div>
+          <div class="kpi-value">${data.group_performance.late_submissions === null || data.group_performance.late_submissions === undefined ? "—" : escapeHtml(data.group_performance.late_submissions)}</div>
         </div>
       </div>
 
@@ -117,7 +142,7 @@
               <thead><tr><th>Period</th><th>Average %</th></tr></thead>
               <tbody>
                 ${data.group_performance.trend
-                  .map((t) => `<tr><td>${escapeHtml(t.label)}</td><td>${escapeHtml(t.average_pct)}%</td></tr>`)
+                  .map((t) => `<tr><td>${escapeHtml(t.label)}</td><td>${formatPct(t.average_pct)}</td></tr>`)
                   .join("")}
               </tbody>
             </table>
@@ -128,7 +153,7 @@
           <div class="row-between" style="margin-bottom:8px">
             <h2 style="margin:0">Variant comparison (${escapeHtml(vc.quiz_id)} · ${escapeHtml(vc.variant_id)})</h2>
             <span class="badge ${vc.status === "candidate" ? "badge-warn" : ""}">
-              ${vc.status === "candidate" ? `Review candidate (+${escapeHtml(vc.delta_pp)} pp)` : "Insufficient comparable evidence"}
+              ${variantStatusLabel(vc)}
             </span>
           </div>
           <p class="meta" style="margin:0 0 12px">${escapeHtml(vc.explanation)}</p>
@@ -140,8 +165,8 @@
               <caption>Accessible table alternative: variant pass-rate comparison</caption>
               <thead><tr><th>Window</th><th>Distinct students</th><th>Pass rate</th></tr></thead>
               <tbody>
-                <tr><td>Baseline (30 d)</td><td>${escapeHtml(vc.baseline_window.students)}</td><td>${escapeHtml(baselinePct)}%</td></tr>
-                <tr><td>Recent (7 d)</td><td>${escapeHtml(vc.recent_window.students)}</td><td>${escapeHtml(recentPct)}%</td></tr>
+                <tr><td>Baseline (30 d)</td><td>${escapeHtml(vc.baseline_window.students)}</td><td>${formatPct(baselinePct)}</td></tr>
+                <tr><td>Recent (7 d)</td><td>${escapeHtml(vc.recent_window.students)}</td><td>${formatPct(recentPct)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -162,7 +187,7 @@
                     <span class="badge badge-accent">Learning support</span>
                   </div>
                   <div class="meta" style="margin-top:4px">
-                    Reason: ${escapeHtml(item.reason)} · Quiz avg: ${escapeHtml(item.quiz_average)}% (${escapeHtml(item.scored_quizzes)} quizzes) · Overdue required: ${escapeHtml(item.overdue_required)}
+                    Reason: ${escapeHtml(item.reason)} · Quiz avg: ${formatPct(item.quiz_average)} (${escapeHtml(item.scored_quizzes)} quizzes) · Overdue required: ${escapeHtml(item.overdue_required)}
                   </div>
                 </li>`,
               )
