@@ -10,7 +10,7 @@ Removed all five live/synthetic summary, dashboard, and variant comparison HTTP 
 
 - `analytics/src/http/app.ts`, `analytics/src/config.ts`, `analytics/src/index.ts`, `analytics/.env.example`: removed 5 endpoints, bound HTTP to `ANALYTICS_HTTP_HOST || "127.0.0.1"`, started HTTP before connecting Kafka consumer, added RFC 9457 error middleware (`400`, `404`, `413`, `500`), gated `/prototypes` behind `ANALYTICS_PROTOTYPES=enabled`.
 - `analytics/src/consumer/kafkaConsumer.ts`, `analytics/src/consumer/processor.ts`, `analytics/src/store/{types,memoryStore,mongoStore}.ts`: set `fromBeginning: true`, tracked readiness on `GROUP_JOIN`/`CRASH`/`STOP`/`DISCONNECT` with fatal exit on `restart === false`, kept full `raw_value` and `(topic, partition, offset, key, event_id)` unique by `(topic, partition, offset)`, rethrew only `StoreError`, dropped `quiz.answered` row storage and `risk.reviewed.comment` storage, removed `submission.updated` handler, kept `grade.assigned.student_id` and missing `scoring_version` as `null`.
-- `analytics/src/contracts/events.ts`, `analytics/package.json`, `analytics/package-lock.json`: upgraded `zod` to `^4.6.7`, enforced `version: 1`, UUIDv7 `event_id`, strict RFC 3339 timestamps with offset, removed `student_id` from `grade.assigned`, aligned active quiz and risk schemas with PR #31, added `--env-file=.env` scripts and `engines.node >=22.24.0`.
+- `analytics/src/contracts/events.ts`, `analytics/package.json`, `analytics/package-lock.json`: upgraded `zod` to `^4.6.7`, switched `INBOUND_PAYLOAD_SCHEMAS` to a `ReadonlyMap`, enforced `version: 1`, `event_type` snake_case pattern (`maxLength: 64`), UUIDv7 `event_id`, strict RFC 3339 timestamps with offset, removed `student_id` from `grade.assigned`, aligned active quiz and risk schemas with PR #31, added `--env-file=.env` scripts and `engines.node >=22.24.0`.
 - `analytics/src/metrics/engine.ts`: removed `analytics/src/metrics/fixtures.ts`; implemented exact `BigInt` integer variant comparison and pass-mark checks (`pass_threshold_pct` integer 1..100), returned `insufficient_comparable_evidence` when `scoring_version` or `pass_threshold_pct` is missing, excluded `awarded_points > available_points` and non-finite values in `computeTopicMastery`, and generated deterministic UUIDv5 `risk_id` using `RISK_NAMESPACE` from `ml/service/scoring.py`.
 - `analytics/prototypes/`: added `fixtures/student.json` and `fixtures/teacher.json`, switched scripts to fetch static JSON fixtures with HTML escaping and synthetic data labels, hardened CSS for 360 px width, and added inline empty favicon (`data:,`) to prevent `/favicon.ico` 404 responses.
 - `analytics/src/store/mongoStore.ts`: fixed `recordTopicStat` / `getTopicStatuses` so newly inserted `topic_statuses` documents initialize missing counters to `0` and `last_processed_at` to `null` (discovered against real MongoDB 7).
@@ -32,13 +32,12 @@ Removed all five live/synthetic summary, dashboard, and variant comparison HTTP 
 | Headless `Chrome/159.0.8154.113` CDP prototype check (`index`, `student` 5 states, `teacher` 6 states at `360x800` and `1440x900`) | passed (exit 0; 24/24 checks, zero overflow, zero console/page/network errors, `Synthetic data` visible, Chart.js canvases rendered) |
 | `npm.cmd run typecheck` (Part 1 `6af975c`, `5895735`, Part 2 `LMS-16`) | passed (exit 0) |
 | `npm.cmd run lint` (Part 1 `6af975c`, `5895735`, Part 2 `LMS-16`) | passed (exit 0) |
-| `npm.cmd test` (Part 1 `5895735`) | passed (4 passed, 1 skipped; 21 passed, 1 skipped) |
-| `npm.cmd test` (Part 2 `LMS-16`) | passed (6 passed, 1 skipped; 34 passed, 1 skipped) |
+| `npm.cmd test` (Part 1 `a3fdd0e`) | passed (4 passed, 1 skipped; 22 passed, 1 skipped) |
+| `npm.cmd test` (Part 2 `LMS-16`) | passed (6 passed, 1 skipped; 35 passed, 1 skipped) |
 | `npm.cmd run build` (Part 1 `6af975c`, `5895735`, Part 2 `LMS-16`) | passed (exit 0) |
 | `node scripts/ai/check.mjs` (Part 1 `6af975c`, `5895735`, Part 2 `LMS-16`) | passed (`ok: 151 tasks; 11 visible skills, 3090 characters in every session`) |
 
 ## Left open
 
 - `T-008` (PR #31) JSON Schema cross-validation on `main` (`docs/03_architecture/schemas/`).
-- `documentation/security/private/T-024.md` Part B tests (file missing locally).
-- CI job for `analytics/` (`T-002`) and owner approval before push/merge of #67 and #68.
+- CI job for `analytics/` (`T-002`) and owner approval before merge of #67 and #68.
