@@ -140,6 +140,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           chmod +x "$RUNNER_TEMP/gitleaks"
 
+      # git log hides the changes of a merge commit by default. Without
+      # --diff-merges a secret added while solving a conflict is not seen.
       - name: Scan commit range for secrets
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -150,12 +152,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="${PR_BASE}..${PR_HEAD}" .
+            "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="--diff-merges=first-parent ${PR_BASE}..${PR_HEAD}" .
           elif [ "$EVENT_NAME" = "push" ]; then
             if [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
-              "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="${PUSH_BEFORE}..${PUSH_AFTER}" .
+              "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="--diff-merges=first-parent ${PUSH_BEFORE}..${PUSH_AFTER}" .
             else
-              "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="-n 1 ${PUSH_AFTER}" .
+              "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="--diff-merges=first-parent -n 1 ${PUSH_AFTER}" .
             fi
           else
             "$RUNNER_TEMP/gitleaks" dir --no-banner --redact .
