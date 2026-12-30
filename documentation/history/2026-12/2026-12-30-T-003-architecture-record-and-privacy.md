@@ -31,4 +31,4 @@ Steps 6 to 8 of the card are done on the branch. An outdated document is removed
 
 - The checks of the private note on `main` can pass only after the merge.
 - The owner answers the plan of step 8 with yes, no or later.
-- Steps 1 to 5 need the date of the conversation with the supervisor, what the supervisor asked to change, and which decision records the agreement covers.
+- Steps 1 to 5 are not started. The owner reported that the supervisor leaves the technical decisions to the team, so the team can accept the records itself. The date of the conversation is still missing.

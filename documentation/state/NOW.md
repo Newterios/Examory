@@ -24,7 +24,7 @@ Aitbek leads: architecture, Go core, infrastructure, security. Syrym: web client
 | What | Who |
 |---|---|
 | Date of the supervisor's agreement for the row in `docs/10_supervisor_feedback.md` | Aitbek |
-| Which of the proposed decision records the agreement covers; answer to the plan of step 8 in T-003 | Aitbek |
+| Answer to the plan of step 8 in T-003 | Aitbek |
 | Real anonymised quiz logs for evaluation | the School |
 | Decision on consent, retention and personal data | the university |
 | Number of students who start an exam at the same time | the university |
