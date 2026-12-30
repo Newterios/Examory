@@ -24,6 +24,7 @@ Aitbek leads: architecture, Go core, infrastructure, security. Syrym: web client
 | What | Who |
 |---|---|
 | Moment without pushes for T-157, then new clones | all three |
+| Yes or no to two skills, `openfga` and `clickhouse-best-practices` (T-155) | Aitbek |
 | Review of the changes of #74 after the merge | Syrym, Yerdaulet |
 | Real anonymised quiz logs for evaluation | the School |
 | Decision on consent, retention and personal data | the university |
