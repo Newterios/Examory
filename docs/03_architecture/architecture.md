@@ -1,6 +1,10 @@
 # Examory — System Architecture
 
-Status: draft v0.2 (23 October 2026, after supervisor review). Owner: Kaiyrbekuly Aitbek.
+Status: draft v0.3 (30 December 2026). Owner: Kaiyrbekuly Aitbek.
+
+Change log: v0.3, after the supervisor agreed with the wider scope: the limit of one server is gone, section 5 separates the first step from the target, section 7 describes the target, Rust and pandas are no longer shown as runtimes. v0.2, after the supervisor review of 23 October 2026.
+
+Sections 2 to 4 describe the first step, the services of the MVP. Section 7 describes the target that they grow into. On 30 December 2026 `main` holds no platform service; the services are in open pull requests.
 
 **Document precedence.** When documents disagree, the order of truth is: `events.md` (event contract) → `technical_specification.md` (requirements) → this document (architecture) → `proposal.md` (scope). A conflict is fixed by changing the lower-ranked document in the same pull request.
 
@@ -14,7 +18,7 @@ Status: draft v0.2 (23 October 2026, after supervisor review). Owner: Kaiyrbekul
 
 ## 2. Context
 
-Editable diagrams: [context.puml](../04_uml/context.puml) (system context, C4) and [component.puml](../04_uml/component.puml) (component diagram, draft); PNG exports next to them. Technology decisions D1–D6 are justified in [technology_comparison.md](../07_analysis/technology_comparison.md).
+Editable diagrams: [context.puml](../04_uml/context.puml) (system context, C4) and [component.puml](../04_uml/component.puml) (component diagram, draft); PNG exports next to them. Technology decisions D1–D6 are justified in [technology_comparison.md](../07_analysis/technology_comparison.md). The component picture is from stage 1 and still names Rust/ONNX and pandas; the text of this document is newer.
 
 ![System context](../04_uml/context.png)
 
@@ -39,7 +43,7 @@ Students, Teachers, Administrators
                  ┌─────────────┼───────────────┐
                  ▼             ▼               ▼
          ML integrity    ML anomaly      Analytics module
-         (Python)        (Python/Rust)   (Node.js + pandas)
+         (Python)        (Python)        (Node.js)
                  └─────────────┴───────────────┘
                                │ risk.* / analytics.* events
                                ▼
@@ -58,7 +62,7 @@ Students, Teachers, Administrators
 | `assignments` | Assignments, submissions (text, files, code), deadlines, versions | PostgreSQL + MinIO | `assignment.published`, `submission.created`, `submission.updated` |
 | `quizzes` | Question bank, test variants, attempts, per-question answers with timing | PostgreSQL | `quiz.started`, `quiz.answered`, `quiz.submitted` |
 | `grading` | Rubrics, grades, weighted grade engine, teacher decisions on risk signals | PostgreSQL | `grade.assigned`, `risk.reviewed` |
-| `notifications` | E-mail / in-app notifications, consumer of many topics | MongoDB | — |
+| `notifications` | E-mail / in-app notifications, consumer of many topics | PostgreSQL | — |
 | `files` | Upload/download through MinIO, presigned URLs, antivirus hook | MinIO | `file.uploaded` |
 | `exam-sessions` | Exam session lifecycle, student consent, link between quiz attempt, webcam stream and client agent telemetry | PostgreSQL + MinIO (video) | `exam.started`, `exam.ended`, `exam.agent_signal` |
 | `event-collector` | Thin HTTP/gRPC endpoint for the web client and the exam agent to push client-side events (focus lost, tab switched, paste) | — | `client.*` |
@@ -67,7 +71,7 @@ Students, Teachers, Administrators
 
 Runs only during an exam session after the student's consent. Checks running processes, virtual cameras, remote-access tools, virtual machines and screen recorders through WMI and sends `exam.agent_signal` events. It never blocks anything on the student's machine; it only reports.
 
-### 3.3 Personalized analytics module (Node.js / Express, Python) — Shadiyarbek S.
+### 3.3 Personalized analytics module (Node.js / Express) — Shadiyarbek S.
 
 Consumes `quiz.*`, `submission.*`, `grade.*`, `material.viewed`. Aggregates per student and per group in MongoDB/PostgreSQL. Produces:
 
@@ -76,7 +80,7 @@ Consumes `quiz.*`, `submission.*`, `grade.*`, `material.viewed`. Aggregates per 
 - recommended grade by rubric criteria with explanation and a summary of the student's previous work (`analytics.grade_suggestion`);
 - test-variant leak detection by abnormal growth of pass rate per variant (`risk.variant_leak`). The signal is a candidate for teacher review only (FR-43–FR-45). Replacing the variant from the question bank is an explicit teacher action in `quizzes` after the signal is confirmed; it will publish `quiz.variant_replaced` with the confirming `risk_id` (events.md v0.3, LMS-37) and is recorded in the audit log.
 
-### 3.4 ML modules (Python, Rust) — Akhanov Y.
+### 3.4 ML modules (Python) — Akhanov Y.
 
 | Module | Input events | Method | Output |
 |--------|--------------|--------|--------|
@@ -84,9 +88,10 @@ Consumes `quiz.*`, `submission.*`, `grade.*`, `material.viewed`. Aggregates per 
 | AI-generated text indicators | `submission.created` | perplexity / stylometric features, classifier | `risk.ai_generated` (signal only) |
 | Behavioral anomalies in quizzes | `quiz.answered`, `quiz.submitted`, `client.*` | Isolation Forest, autoencoders on answer timing, answer patterns, score jumps, synchronous submissions | `risk.behavior_anomaly` |
 | Proctoring (*should*, FR-52) | webcam frames from `exam-sessions`, `exam.agent_signal` | OpenCV, MediaPipe (face presence; gaze proxy exploratory). Deepfake detection is **out of scope** (proposal §6); only agent-reported virtual-camera signals are used | `risk.proctoring`; a fixture is used for acceptance while the model is not deployed |
-| Inference service | — | ONNX Runtime served by Rust (Axum) for low-latency scoring | HTTP API used by the modules above |
 
-Each module is evaluated on synthetic and open datasets with precision, recall and false-positive rate before integration.
+Each module scores in its own Python service. A separate Rust/ONNX inference service is a *could* option with fixed trigger figures (technology_comparison.md D5).
+
+Each module is evaluated on synthetic and open datasets with precision, recall and false-positive rate before integration. In the target a detector states its measured false-positive rate or answers "not enough data"; the scorer in open pull request #31 is not calibrated ([ADR-019](../../documentation/architecture/decisions/ADR-019-ml-calibrated.md)).
 
 ## 4. Data flow example: assignment submission
 
@@ -99,18 +104,45 @@ Each module is evaluated on synthetic and open datasets with precision, recall a
 ## 5. Infrastructure
 
 - Docker Compose for local development (`docker-compose.yml` in repository root), one container per service.
-- Nginx as API gateway and TLS termination.
+- Nginx as API gateway and TLS termination in the first step and on a laptop.
 - GitHub Actions: build and test on every pull request; image build on tags.
-- Production target: a single VPS (4 vCPU, 8 GB) with Docker Compose for the MVP; Kubernetes is out of scope. Memory and CPU of the full stack are measured before M4 (LMS-34); if it does not fit, MongoDB folds into PostgreSQL JSONB first, then Kafka is replaced by NATS JetStream (technology_comparison.md D2, D3).
+- First step (the MVP, shown first at milestone M4 on 31 January 2027): one staging server with Docker Compose. Memory and CPU of the full stack are measured there (LMS-34).
+- Target (planned): Kubernetes with three failure domains, delivered from Git with Argo CD ([ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md)). The former limit of one server is dropped ([ADR-001](../../documentation/architecture/decisions/ADR-001-no-server-limit.md)). Compose stays the setup of a laptop and runs the same images.
+- Personal data, its backups and personal files stay in Kazakhstan ([ADR-003](../../documentation/architecture/decisions/ADR-003-data-in-kazakhstan.md)). No hosting place with three failure domains is confirmed there. Until one is, the target is called "survives the loss of one node".
 
 ## 6. Decisions and open questions
 
 | Question | Status |
 |----------|--------|
-| gRPC vs REST between services | Decided: REST/JSON at the gateway, gRPC between core services (technology_comparison.md D4) |
-| Where extracted submission text is stored | Decided: MinIO, referenced by `text_ref` in `submission.created` (events.md §3) |
+| gRPC vs REST between services | Decided: REST/JSON at the gateway. Inside, Protobuf contracts served with Connect replace plain gRPC in the target (technology_comparison.md D4, [ADR-008](../../documentation/architecture/decisions/ADR-008-events-and-apis.md)). The services in open pull requests still use REST inside |
+| Where extracted submission text is stored | Decided: S3 object storage, referenced by `text_ref` in `submission.created` (events.md §3). The product is MinIO in the present Compose file, Garage in open pull request #71, managed storage in Kazakhstan in the target ([ADR-014](../../documentation/architecture/decisions/ADR-014-files.md)) |
 | Retention of exam recordings and agent telemetry | Decided as a proposal: 7 days after `exam.ended`, pending university approval (TS §6.2) |
 | Automatic variant replacement | Decided: never automatic; teacher action with `quiz.variant_replaced` (LMS-37) |
-| ML serving in Rust/ONNX | Deferred to *could*: Python serving for the MVP, Rust only if measurements require it (technology_comparison.md D5, LMS-34) |
-| Schema registry for Kafka events | Open: JSON Schema files in `docs/03_architecture/schemas/` first; registry revisited when a third producer appears |
-| Resource fit of the full stack on one VPS | Open until measured (LMS-34, before M4) |
+| ML serving in Rust/ONNX | Deferred to *could*: Python serving, Rust only if measurements require it (technology_comparison.md D5, LMS-34) |
+| Schema registry for Kafka events | Decided: JSON Schema files in `docs/03_architecture/schemas/`, CI refuses an incompatible change (planned). A registry server only when that check is not enough ([ADR-008](../../documentation/architecture/decisions/ADR-008-events-and-apis.md)) |
+| Resource fit of the full stack on the staging server | Open until measured (LMS-34). The result sizes the first step and no longer decides the choice of Kafka or of the stores |
+| Hosting in Kazakhstan with three failure domains | Open, no offer is confirmed ([ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md)) |
+
+## 7. Target architecture (planned)
+
+The target is the design for the wider scope of 28 December 2026. Nothing in this section is built. The full description is in [overview.md](../../documentation/architecture/overview.md), the order of the steps in [migration.md](../../documentation/architecture/migration.md).
+
+| First step | Target | Reason | Record |
+|---|---|---|---|
+| `users`, `courses`, `assignments`, `notifications` as services | modules of one Go service `core`, each with its own schema and database role | one change of a deadline touches all of them | [ADR-002](../../documentation/architecture/decisions/ADR-002-modular-core.md), [ADR-010](../../documentation/architecture/decisions/ADR-010-academic-core.md) |
+| `auth` with passwords | Keycloak as `identity`, with passkeys; roles and groups in `core` | several kinds of clients, fresh check before sensitive actions | [ADR-005](../../documentation/architecture/decisions/ADR-005-identity.md) |
+| `quizzes`, `exam-sessions` | `exam`; attempts are prepared before the start | peak at the start, must work while other parts are down | [ADR-021](../../documentation/architecture/decisions/ADR-021-exam-continuity.md) |
+| `grading` | `gradebook`, the only writer of grades, and `integrity-review` for signals | no path from a signal to a grade (FR-26) | [ADR-004](../../documentation/architecture/decisions/ADR-004-grade-ledger.md) |
+| MongoDB for analytics | ClickHouse behind `analytics-api` | aggregation over many events | [ADR-009](../../documentation/architecture/decisions/ADR-009-analytics-clickhouse.md) |
+| access token in the page | session cookie, tokens on the Next.js server | a script in the page cannot read a token | [ADR-006](../../documentation/architecture/decisions/ADR-006-web-bff.md) |
+| none | module `defence`, services `absence`, `coderun`, `notary`, two MCP servers, `telegram`, a public site | wider scope, FR-59 to FR-420 | [index](../../documentation/architecture/decisions/README.md) |
+
+Principles 1 to 5 of section 1 stay valid. Principle 4 also holds inside `core`: no query reads the schema of another module.
+
+| Value | First step, condition for acceptance | Target |
+|---|---|---|
+| Load | 100 users at the same time, 20 events/s | 3,000 students start one exam together; an assumption until the university gives the number |
+| Availability | 99 % per month (NFR-11) | 99.95 % in announced exam windows, 99.9 % per month for the rest (NFR-20) |
+| Recovery | RPO 24 h, RTO 4 h (NFR-13) | loss of a node: no confirmed write is lost, back in 60 s; loss of the site: at most 5 min of data, back in 60 min (NFR-21) |
+
+All values in both columns are targets. None has been measured on a running platform.

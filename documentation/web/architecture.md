@@ -98,7 +98,7 @@ flowchart LR
 
 The heartbeat is needed because [Cloudflare closes](https://developers.cloudflare.com/fundamentals/reference/connection-limits/) an origin response that is silent for 125 s.
 
-Libraries: React Aria Components (behaviour without a look), Tailwind reading only our tokens, TanStack Table and Virtual for the gradebook, CodeMirror 6 for code, pdf.js for documents, Observable Plot for charts. The analysis document on main names Chart.js; it changes together with the `docs/` task. Editor, viewer, charts and map load only on screens that use them.
+Libraries: React Aria Components (behaviour without a look), Tailwind reading only our tokens, TanStack Table and Virtual for the gradebook, CodeMirror 6 for code, pdf.js for documents, Observable Plot for charts. The formal comparison (D6) names Chart.js for the first step. Editor, viewer, charts and map load only on screens that use them.
 
 ## Languages
 

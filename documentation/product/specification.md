@@ -8,13 +8,14 @@ This page and the pages in `requirements/` say what Examory must do beyond the f
 
 | Document | Holds | Status |
 |---|---|---|
-| `docs/02_requirements/technical_specification.md`, version 1.1 of 23 October 2026 | FR-1 to FR-58, NFR-1 to NFR-16, AC-1 to AC-12, events, retention | formal document of the diploma, on main |
-| this page and `requirements/` | FR-59 to FR-419, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026, planned; the supervisor agrees with the wider scope, the formal text follows in T-003 |
+| `docs/02_requirements/technical_specification.md`, version 1.2 of 30 December 2026 | FR-1 to FR-58, NFR-1 to NFR-16, AC-1 to AC-12, events, retention | formal document of the diploma, on main |
+| this page and `requirements/` | FR-59 to FR-420, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026 (FR-420 added on 30 December), planned; the supervisor agrees with the wider scope ([feedback log](../../docs/10_supervisor_feedback.md), row 6) |
 
 - Version 1.1 decides the acceptance of the diploma. No requirement here becomes a condition for it or for milestone M4 of 31 January 2027.
+- Version 1.2 only adds targets in its section 5.1. The requirements and acceptance criteria are those of version 1.1, so "version 1.1" on this page and in the cards means both.
 - The requirements of version 1.1 are not repeated here. Each module page ends with a list of those it extends or changes.
-- Where the two differ, new work follows the extended part, and `docs/` changes in T-003 after a review by all three members.
-- The extended part has 361 functional requirements: 266 must, 75 should, 20 could.
+- Where the two differ, new work follows the extended part. The acceptance is checked against the formal document.
+- The extended part has 362 functional requirements: 266 must, 76 should, 20 could.
 
 ## Form and numbers
 
@@ -39,7 +40,7 @@ This page and the pages in `requirements/` say what Examory must do beyond the f
 
 ## Non-functional requirements
 
-All values are targets and none is measured yet. "At p95" means that 95 of 100 cases are at least this fast, "at p99" that 99 of 100 are. Load, budgets, the way to measure and the web terms LCP, INP and CLS are in [performance.md](../engineering/performance.md). The stricter values replace nothing in version 1.1 before `docs/` changes.
+All values are targets and none is measured yet. "At p95" means that 95 of 100 cases are at least this fast, "at p99" that 99 of 100 are. Load, budgets, the way to measure and the web terms LCP, INP and CLS are in [performance.md](../engineering/performance.md). The stricter values replace nothing in the formal document. Its section 5.1 lists NFR-17 to NFR-21 as targets.
 
 | ID | Category | Requirement | Verification |
 |---|---|---|---|
@@ -96,7 +97,7 @@ Acceptance uses invented data, at least two course runs, three groups and every 
 | Module | New | Extends | Design | Owner in the target system | Phase | Accepted by |
 |---|---|---|---|---|---|---|
 | [Academic model](requirements/academic.md) | FR-59 to FR-104 | FR-1 to FR-5, FR-7 | [academic-model.md](academic-model.md) | `core`, `identity` | 1, 2 | AC-13 |
-| [Assignments](requirements/assignments.md) | FR-105 to FR-126 | FR-7, FR-9, FR-10, FR-16 | [assignments.md](assignments.md) | `core` | 2, 3 | AC-14 |
+| [Assignments](requirements/assignments.md) | FR-105 to FR-126, FR-420 | FR-7, FR-9, FR-10, FR-16 | [assignments.md](assignments.md) | `core` | 2, 3 | AC-14 |
 | [Attendance and excuse](requirements/attendance.md) | FR-127 to FR-162 | FR-10, FR-18 | [excused-absence.md](excused-absence.md) | `core`, `absence` | 2, 3 | AC-15 |
 | [Defence and queue](requirements/defence.md) | FR-163 to FR-194 | FR-10 | [defence-queue.md](defence-queue.md) | `core` | 2, 3 | AC-16 |
 | [Code tasks](requirements/code-tasks.md) | FR-195 to FR-225 | FR-7, FR-9, FR-17, FR-21, FR-22 | [live-coding.md](live-coding.md) | `coderun`, `judge-node` | 3 | AC-17 |
@@ -114,7 +115,7 @@ Until an answer exists, the third column holds.
 
 | Question | Who answers | Used until then |
 |---|---|---|
-| Which FR-59 to FR-419 count for the acceptance of the diploma? The supervisor agrees with the wider scope | the team with the supervisor | version 1.1 decides the acceptance |
+| Which FR-59 to FR-420 count for the acceptance of the diploma? The supervisor agrees with the wider scope | the team with the supervisor | version 1.1 decides the acceptance |
 | Where is the approval of version 1.1 recorded? Closed pull request #60 names it, main shows milestone M3 as planned | supervisor | the text calls it the formal document |
 | Threshold, value of a late and of an excused lesson, period for a request, period for an appeal | university | settings without an official default |
 | Who signs an order, and do deadlines move at once or as a proposal to the teacher? | university | an officer of the dean's office signs; deadlines move at once |

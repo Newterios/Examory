@@ -1,34 +1,43 @@
 # 2026-12-30 T-003 Architecture record and privacy
 
-Branch: `T-003-architecture-record-and-privacy`, started from `T-001-close`. Pull request: [#73](https://github.com/Newterios/Examory/pull/73). Author: Aitbek.
+Branches: `T-003-architecture-record-and-privacy`, merged as [#73](https://github.com/Newterios/Examory/pull/73) in 1ad0f20, and `T-003-wider-scope`. Pull request of the second part: [#74](https://github.com/Newterios/Examory/pull/74). Author: Aitbek.
 
 ## Result
 
-Steps 6 to 8 of the card are done on the branch. An outdated document is removed and the interview table is shorter. The plan of step 8 is written and waits for the owner. Steps 1 to 5, the record of the wider scope, are not started.
+The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is ready on its branch: decision records ADR-001 to ADR-023 are accepted, and `docs/` separates the first step on one server from the planned target with Kubernetes. The conditions for the acceptance of the diploma did not change.
 
 ## Changes
 
-- `docs/`: one outdated document removed, the interview table of `07_analysis/user_research.md` shortened, one reference corrected
-- `README.md`: repository structure follows `docs/`
-- `tasks/BOARD.md`, `documentation/state/NOW.md`: T-003 is in progress
+- First part: one outdated document removed, the interview table of `07_analysis/user_research.md` shortened, references corrected
+- `docs/10_supervisor_feedback.md`: row 6 about the wider scope and the target architecture
+- `docs/03_architecture/architecture.md` v0.3, `docs/01_proposal/`, `docs/07_analysis/technology_comparison.md`, `docs/08_verification/`, `docs/09_project_management/`, `README.md`: first step and target, risks R7 and R10 to R12, areas of the three members
+- `docs/02_requirements/technical_specification.md` v1.2: section 5.1 with targets, no changed requirement
+- `documentation/architecture/decisions/`: status of the records, table of what each one waits for
+- `documentation/product/`: every assignment kind and question type names its requirement, phase and card; FR-420 for the parts of a project
+- Cards T-004, T-023, T-053 and T-078: steps that this change made old, check for FR-420
 
 ## Decisions
 
-- The branch starts from `T-001-close` on the owner's request, so its five commits reach main with T-003.
-- The privacy part goes first, on the owner's request. The history of git is not rewritten.
-- The findings of the search are only in the private note.
+- All 20 proposed records are accepted, because the supervisor leaves technical decisions to the team. Those that depend on the university, a lawyer or a provider name what holds until the answer. Rejected: leaving them proposed, because the cards already build on them.
+- The approved values (100 users, 20 events/s, RPO 24 h, RTO 4 h) stay the pass mark. The values for 3,000 students are targets in a second column.
+- M4 keeps one staging server with Compose.
+- The history of git is not rewritten.
+- The findings of the privacy search are only in the private note.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| The checks of the private note on the branch | passed |
-| Test merge with each open remote branch (`git merge-tree`), number of conflicts compared with `T-001-close` | no new conflicts |
-| Prototype images | looked at, sample people only |
 | `node scripts/ai/check.mjs` | passed |
+| `grep -rn "Kubernetes is out of scope" docs` | finds nothing |
+| CI of #73, 6 checks | passed |
+| The checks of the private note on `main` | passed |
+| Review of the second part by a fresh agent against the card | 12 findings, all corrected |
+| Review by Syrym and Yerdaulet | not done, asked for in the pull request |
 
 ## Left open
 
-- The checks of the private note on `main` can pass only after the merge.
+- The date of the conversation with the supervisor. Row 6 says that it is not recorded.
 - The owner answers the plan of step 8 with yes, no or later.
-- Steps 1 to 5 are not started. The owner reported that the supervisor leaves the technical decisions to the team, so the team can accept the records itself. The date of the conversation is still missing.
+- `docs/04_uml/component.puml` and its picture still show Rust/ONNX and pandas. PlantUML is not installed here; `architecture.md` says that the picture is older.
+- A code question inside a quiz (FR-253, must) has no card.

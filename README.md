@@ -38,19 +38,21 @@ All AI outputs are **risk signals, not verdicts**. The final decision on any vio
 
 ## Architecture overview
 
-Event-driven microservice architecture. See [docs/03_architecture/architecture.md](docs/03_architecture/architecture.md) and the event contract in [docs/03_architecture/events.md](docs/03_architecture/events.md).
+Event-driven architecture. See [docs/03_architecture/architecture.md](docs/03_architecture/architecture.md) and the event contract in [docs/03_architecture/events.md](docs/03_architecture/events.md).
 
-| Layer | Technology |
-|-------|------------|
-| Platform services | Go (Gin), REST + gRPC between services |
-| Web client | Next.js, TypeScript |
-| Analytics module | Node.js / Express, Chart.js / Recharts, Python (pandas) |
-| ML services | Python (scikit-learn, PyTorch, OpenCV, MediaPipe), ONNX Runtime, Rust (Axum) inference |
-| Exam session client agent | Go, Windows API (WMI) |
-| Data | PostgreSQL, MongoDB, Redis |
-| Event bus | Apache Kafka |
-| Object storage | MinIO (files, exam video recordings) |
-| Infrastructure | Docker, Nginx (API gateway), GitHub Actions |
+| Layer | First step (MVP) | Target (planned) |
+|-------|------------------|------------------|
+| Platform services | Go, one service per area, REST | Go, modular core plus separate services, REST outside, Connect inside |
+| Web client | Next.js, TypeScript | the same, with the session on its server |
+| Analytics module | Node.js / Express, MongoDB, Chart.js / Recharts | Node.js, ClickHouse |
+| ML services | Python (scikit-learn, PyTorch, OpenCV, MediaPipe) | the same |
+| Exam session client agent | Go, Windows API (WMI) | the same |
+| Data | PostgreSQL, MongoDB, Redis | PostgreSQL, ClickHouse, Valkey |
+| Event bus | Apache Kafka | the same, three brokers |
+| Object storage | MinIO, replaced by Garage in open pull request #71 | managed S3 storage in Kazakhstan |
+| Infrastructure | Docker Compose, Nginx (API gateway), GitHub Actions | Kubernetes, Envoy Gateway, Argo CD; Compose on a laptop |
+
+On 30 December 2026 `main` holds documents, the simulator and offline ML. The services are in open pull requests. Reasons for the target: [decision records](documentation/architecture/decisions/README.md).
 
 ## Documentation map
 
