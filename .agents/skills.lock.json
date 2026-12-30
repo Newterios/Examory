@@ -247,6 +247,17 @@
       "accepted_findings": []
     },
     {
+      "folder": ".agents/library/security/openfga",
+      "source": "https://github.com/openfga/agent-skills",
+      "path": "skills/openfga",
+      "commit": "e910d26ccb207ecc96748b9e6af0ab821e4b1c56",
+      "license": "Apache-2.0",
+      "sha256": "eb341e13fe05b9f21864077f64d24c51bbdfb8deaf109c507659bd8cfe1c91de",
+      "reviewed": "2026-12-30",
+      "changes": "removed AGENTS.md and the five references/sdk-*.md, removed the links to them in SKILL.md, shortened its description, added the project note",
+      "accepted_findings": []
+    },
+    {
       "folder": ".agents/library/security/security-audit",
       "source": "https://github.com/cloudflare/security-audit-skill",
       "path": "skills/security-audit",
