@@ -13,8 +13,8 @@ Read this when you want to know what the present web client can do and which ser
 
 | Route | For | Content | From |
 |---|---|---|---|
-| `/login` | everybody | sign-in form | #63 |
-| `/dashboard` | signed-in users | account; quizzes for students; link to the review for staff | #63 to #65 |
+| `/login` | everybody | sign-in form (or `"Cannot reach the server"` with Retry on bootstrap outage) | #63 |
+| `/dashboard` | signed-in users | account, connection/sign-out retry banners; quizzes for students; link to the review for staff | #63 to #65 |
 | `/quizzes/{quizId}` | student | window, start or resume | #64 |
 | `/attempts/{attemptId}` | student | questions, timer, saving, submit, result | #64 |
 | `/risks` | teacher | signals with filters | #65 |
@@ -24,11 +24,11 @@ There are no pages for courses, assignments, files, grades, notifications or adm
 
 ## Services it calls
 
-The Next.js server passes `/api/*` to the gateway.
+During local development, the Next.js server proxies `/api/*` to the gateway (`next.config.ts` rewrites). For shared environments, `web/Dockerfile` builds a standalone non-root container; routing `/api` straight to backend services and `/` to `web` in `gateway/nginx.conf` and `docker-compose.yml` waits on `T-008`.
 
 | Prefix | Service | Used for |
 |---|---|---|
-| `/api/auth` | [auth](auth.md) | sign-in, refresh, sign-out, own account |
+| `/api/auth` | [auth](auth.md) | sign-in, refresh, sign-out |
 | `/api/quizzes` | [quizzes](quizzes.md) | list, start, display time, answers, submit |
 | `/api/grading` | [grading](grading.md) | signals and review |
 
@@ -36,13 +36,19 @@ The client neither publishes nor consumes events, and it does not call the [even
 
 ## Session today
 
-The access token is kept in the memory of the page, never in browser storage. The refresh token is an `HttpOnly` cookie of `auth`. The client refreshes 60 s before the token ends and once after a 401.
+On branch `LMS-45-web-login` (#63):
+- The access token is kept strictly in React memory, never in browser storage or cross-tab messages. The refresh token is an `HttpOnly` cookie of `auth`.
+- Proactive refresh runs 60 s before `expires_in` elapses (minimum 10 s). Refresh calls are deduplicated in-tab and serialized across tabs with `navigator.locks.request("examory-refresh", ...)` (falling back to single-tab deduplication with a `console.warn` when Web Locks are unavailable).
+- Only a `401` from `/api/auth/v1/auth/refresh` ends a session. Network errors, `429` and `5xx` keep the signed-in user, retry with exponential backoff honouring `Retry-After`, and show a connection banner with Retry; initial bootstrap outages show `"Cannot reach the server"` with Retry instead of redirecting to `/login`.
+- `fetchWithAuth()` allows at most one refresh per request and records a 5 s cooldown when a retried request is still `401` or refresh fails, preventing refresh loops against always-401 services.
+- `applySession()` preserves the previous `user` object reference when `id`, `email`, `display_name`, `role`, `status` and `group_id` are unchanged.
+- Sign-out clears the session only after `/api/auth/v1/auth/logout` responds `204` (or `401`); on failure the user stays signed in with an error and Retry. Confirmed sign-out broadcasts `{ type: "signed_out" }` (no tokens) over `BroadcastChannel("examory-auth")` so other tabs clear their in-memory session and navigate to `/login`.
 
 ## Configuration that matters
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `EXAMORY_GATEWAY_URL` | `http://localhost:8080` | wrong default: 8080 is Kafka UI. Set `http://localhost:8000` |
+| `EXAMORY_GATEWAY_URL` | `http://localhost:8000` | gateway URL for `npm run dev` rewrites. Use `localhost` (not `127.0.0.1`): `auth` compares host names and answers `403 origin_forbidden` on mismatch |
 
 ## Known defects
 
@@ -51,16 +57,13 @@ The access token is kept in the memory of the page, never in browser storage. Th
 - Every click is saved at once and the server counts it as a change, which feeds the anomaly model.
 - A failed reload after a token refresh removes the running quiz from the screen.
 - Clearing the last checkbox gets an error, because the server needs at least one option.
-- A network error, a 429 or a 503 during refresh signs the student out. Two tabs that refresh together end the session.
-- When a service keeps answering 401, the page refreshes the token and loads its data in an endless loop.
-- All requests pass through the Next.js server, so the limits per address in the gateway count all users as one.
-- After sign-out the sign-in form stays blocked until the page is reloaded.
+- All requests still pass through the Next.js server in local dev; `gateway/nginx.conf` `location /` and the Compose `web` service wait on `T-008` so the gateway sees real client addresses in shared environments.
 - The quiz list shows the first 20 quizzes, oldest first, and ignores the rest.
 - Evidence from #42 and #48 is not shown correctly.
 - The review pages also have a part for administrators, which the specification does not plan. T-011 removes it.
 - Every page has the browser title of the sign-in page; some text and borders miss the contrast target.
 - No CI job installs, checks or builds `web`.
-- Security findings of the review are not listed here. They are in `documentation/security/private/` (local files, ask Aitbek).
+- Security findings of the review are not listed here. They are in `documentation/security/private/` (local files, ask Aitbek; `T-009.md` is not present locally).
 
 ## In the target (planned)
 
