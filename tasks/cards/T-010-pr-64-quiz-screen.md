@@ -68,4 +68,4 @@ Status: **blocked**. All client-side fixes, the `docs/03_architecture/events.md`
 Blocked on:
 - **T-009 / T-008** (`origin/LMS-38-m4-quiz-core`, PR #31) are not merged into `main`, so the live `make m4` student flow (start, leave, return, block network, reconnect, submit, second attempt) and server-sorted quiz list request remain open.
 - **Team contract review:** confirm whether the ~800 ms client debounce note in `docs/03_architecture/events.md` needs a schema version bump.
-- **Pull request / merge:** PR #64 description rewrite, review, and merge wait on T-009/T-008 and user approval (no push performed).
+- **Pull request / merge:** PR #64 description rewrite, review, and merge wait on T-009/T-008 and user approval.
