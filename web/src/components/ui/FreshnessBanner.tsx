@@ -84,14 +84,14 @@ export function FreshnessBanner({
   return (
     <div
       role="status"
-      className={`flex flex-wrap items-center gap-2 text-[13px] ${
+      className={`flex items-start gap-2 text-[13px] ${
         isAgedStale ? "text-warning" : "text-secondary"
       }`}
     >
       {isAgedStale ? (
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
       ) : (
-        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
       )}
       <span>
         {isAgedStale ? "Data may be stale · " : ""}

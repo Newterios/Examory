@@ -21,12 +21,14 @@ Each line below cites an automated check that passed on this branch or explicitl
 
 ## Manual browser & live checks
 
+Browser checks below were executed against the real Next.js `16.5.3` standalone production build served on `http://localhost:3011` backed by a temporary local synthetic mock gateway (`http://127.0.0.1:18000`) — not the live `make m4` stack.
+
 | Check | Date / Browser / Person | Result |
 |---|---|---|
-| 360 px mobile width (no horizontal overflow on all 6 routes) | — | not done |
-| 1440 px desktop width layout review | — | not done |
-| 200% browser zoom readability and non-overlap | — | not done |
-| Keyboard-only end-to-end walkthrough across live pages | — | not done |
+| 360 px mobile width (no horizontal overflow on all 6 routes) | 2026-12-30 / `Chrome/159.0.8154.113` (headless CDP) / Syrym | passed (`/login`, `/dashboard`, `/quizzes/quiz-1`, `/attempts/att-1`, `/risks`, `/risks/risk-1`: `scrollWidth === innerWidth === 360`, zero controls `< 44 px` after adding `min-h-[44px]` to header brand links; `per_question` table scrolls inside `.overflow-x-auto`) |
+| 1440 px desktop width layout review | 2026-12-30 / `Chrome/159.0.8154.113` (headless CDP) / Syrym | passed (all 6 routes, zero horizontal overflow, zero `[object Object]`, zero controls `< 44 px`, unique `<title>` per route, zero `console.error`/`pageerror`) |
+| 200% browser zoom readability and non-overlap | 2026-12-30 / `Chrome/159.0.8154.113` (`720x450`, `deviceScaleFactor: 2`) / Syrym | passed (all 6 routes reflowed with `scrollWidth <= 720`, zero horizontal overflow, zero clipping/overlap, zero controls `< 44 px`) |
+| Keyboard-only end-to-end walkthrough across live pages | 2026-12-30 / `Chrome/159.0.8154.113` (CDP `Input.dispatchKeyEvent`) / Syrym | passed (`SkipLink` targets and focuses `#main-content`, `/login` signs in via `Enter`, `QuizRunner` Next/Previous moves focus to question `<section tabindex="-1">`, `"Submit quiz"` dialog traps `Tab`/`Shift+Tab` and closes on `Escape` restoring focus, `/risks` filter buttons and `/risks/risk-1` reason textarea + confirm button operate via keyboard; run against local mock gateway) |
 | Screen reader smoke check (`aria-live` timer milestones, alerts) | — | not done |
-| Kazakh glyph visual check (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`) in Geist | — | not done (subsets verified in `next/font/google` metadata and build) |
-| Confirm and dismiss risk review against live `make m4` stack | — | not done (blocked on `T-010` / `T-008`) |
+| Kazakh glyph visual check (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`) in Geist | 2026-12-30 / `Chrome/159.0.8154.113` (`CSS.getPlatformFontsForNode` + visual inspection) / Syrym | passed (rendered directly in custom `Geist` / `Geist-SemiBold` with zero system fallback on `/dashboard`, `/attempts/att-1`, and `/risks/risk-1`) |
+| Confirm and dismiss risk review against live `make m4` stack | — | not done (blocked on `T-010` / `T-008`; keyboard confirm tested against local mock gateway only) |
