@@ -55,7 +55,8 @@ The service publishes nothing. Types for `analytics.*` and `risk.variant_leak` e
 
 - `grade.assigned` has no `student_id` in the event contract, so grades are stored with `student_id: null` until `T-031` or `T-110`.
 - MongoDB period filter (`buildDateFilter`) compares timestamps as strings, and `upsertSubmission` / `upsertGrade` revision checks are non-atomic. Neither is repaired here because ClickHouse replaces MongoDB in `T-110` (`ADR-009`).
-- Tests run against `MemoryAnalyticsStore` only. Real MongoDB tests and the 50-event Kafka container replay test wait on Docker.
+- Offline `npm test` runs against `MemoryAnalyticsStore` and skips `src/__tests__/integration.test.ts`. Live Docker verification (`ANALYTICS_INTEGRATION=1 npm run test:integration` against `mongo:7` and `apache/kafka:3.8.0`) passed on 2026-12-30 (50-event replay, uniqueness, `NFR-9`, `topic_statuses` defaults, `/readyz` `503 -> 200 -> 503`).
+- Prototype pages (`ANALYTICS_PROTOTYPES=enabled`) were verified in headless `Chrome/159.0.8154.113` at `360x800` and `1440x900` on 2026-12-30 across all state toggles with zero horizontal overflow and zero console/network errors.
 - `docs/03_architecture/schemas/` waits on `T-008` (PR #31). Two minor schema differences remain to confirm (`event_id` lowercase vs case-insensitive; optional `scoring_version` on `quiz.submitted`).
 - No CI job runs `analytics/` checks yet (tracked in `T-002`).
 - Private security review items in `documentation/security/private/T-024.md` are missing locally.
