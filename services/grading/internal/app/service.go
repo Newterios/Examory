@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"time"
 
@@ -78,6 +79,12 @@ func (s *Service) ingestSubmitted(ctx context.Context, tx Tx, env events.Envelop
 	if err := env.DecodePayload(&p, false); err != nil || p.AttemptID == "" || p.MaxScore <= 0 {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("invalid quiz.submitted payload"))
 	}
+	// The columns are 32-bit integers. The driver refuses a larger number before
+	// PostgreSQL sees it, and the consumer would repeat such an error for ever.
+	if p.Score > math.MaxInt32 || p.MaxScore > math.MaxInt32 || p.AnswersChanged > math.MaxInt32 ||
+		p.Score < 0 || p.AnswersChanged < 0 {
+		return s.reject(ctx, tx, env, topic, fmt.Errorf("quiz.submitted with a number out of range"))
+	}
 	if env.Context.CourseID == nil || env.Context.GroupID == nil {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("quiz.submitted without course_id/group_id"))
 	}
@@ -134,8 +141,9 @@ func (s *Service) ingestRisk(ctx context.Context, tx Tx, env events.Envelope, to
 }
 
 // RecordRejected dead-letter-logs a record the consumer skipped before the
-// handler ran (invalid envelope, permanent failure).
-func (s *Service) RecordRejected(ctx context.Context, r Rejected) {
+// handler ran (invalid envelope, permanent failure). An error means that the
+// record is not stored yet; the consumer calls again and does not commit.
+func (s *Service) RecordRejected(ctx context.Context, r Rejected) error {
 	r.At = s.clock.Now()
 	if len(r.Excerpt) > 4096 {
 		r.Excerpt = r.Excerpt[:4096]
@@ -144,8 +152,9 @@ func (s *Service) RecordRejected(ctx context.Context, r Rejected) {
 		r.Reason = r.Reason[:1000]
 	}
 	if err := s.store.InTx(ctx, func(tx Tx) error { return tx.Reject(ctx, r) }); err != nil {
-		s.log.ErrorContext(ctx, "could not record rejected event", slog.String("error", err.Error()))
+		return fmt.Errorf("record rejected event: %w", err)
 	}
+	return nil
 }
 
 // ---- teacher workflow ----
