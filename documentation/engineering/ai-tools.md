@@ -1,6 +1,6 @@
 # AI tools in this repository
 
-Read this when you set up a tool, add a skill, or want more out of a subscription. Checked on 28 December 2026.
+Read this when you set up a tool, add a skill, look for guidance on a planned technology, or want more out of a subscription. Checked on 28 December 2026, the table of planned technologies on 31 December 2026.
 
 ## One source for every tool
 
@@ -42,6 +42,24 @@ Rules for a part of the code live in `.claude/rules/`. They are plain Markdown; 
 [CodeGraph](https://github.com/colbymchenry/codegraph) keeps a local index: `codegraph init --yes --local-only`. It pays off from about 100 code files, which this repository reaches after pull request #31 is merged. It sends anonymous statistics unless you run `codegraph telemetry off`.
 
 SpannerCG, announced by Google Cloud on 19 December 2026, is derived from CodeGraph and stores the same kind of graph in Spanner for many repositories and large teams. It needs a paid Spanner instance or a local Spanner container. In an [independent test](https://max.nardit.com/articles/spannercg-code-graph-claude-code-token-test) with 72 runs it saved tokens on one task of six and used more on the other five. For one repository and three people CodeGraph gives the same query without the database.
+
+## Guidance for the planned technologies
+
+None of these is built yet. The versions come from the task cards and [platform.md](../operations/platform.md). Check them again on the day of the work. Skills outside the library stay out until the owner says yes ([find-skill](../../.agents/skills/find-skill/SKILL.md)). What was read and why it was refused: [T-155](../../tasks/cards/T-155-skills-for-remaining-tools.md).
+
+| Technology | Cards | Use | Version | Checked |
+|---|---|---|---|---|
+| Kubernetes, Helm | T-046, T-131, T-145 | documentation, because the vendor skills we found are written for one cloud: [Kubernetes 1.36](https://v1-36.docs.kubernetes.io/docs/home/), [Helm](https://helm.sh/docs/) | Kubernetes 1.36.8, Helm 4.3.3 | 31 Dec 2026 |
+| Argo CD, Argo Rollouts | T-132 | documentation, because the Red Hat skill is for the OpenShift operator and its advice is wrong for a plain installation: [Argo CD 3.6](https://argo-cd.readthedocs.io/en/release-3.6/), [Rollouts 1.11.0](https://github.com/argoproj/argo-rollouts/tree/v1.11.0/docs) | Argo CD 3.6.7, Rollouts 1.11.0 | 31 Dec 2026 |
+| Cloudflare | T-134, T-143, T-146 | documentation, because the vendor skills are about Workers and company networks, and we need the edge as OpenTofu code: [provider](https://github.com/cloudflare/terraform-provider-cloudflare/tree/v5.30.0/docs), [WAF](https://developers.cloudflare.com/waf/), [cache](https://developers.cloudflare.com/cache/), [Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/), [Access](https://developers.cloudflare.com/cloudflare-one/access-controls/). Our decisions: [edge.md](../operations/edge.md) | provider 5.30.0 | 31 Dec 2026 |
+| Kafka | T-032, T-131 | documentation, because the Confluent skills are for its own products and for Java and Python, and we run Strimzi with a Go client: [Kafka 4.3](https://kafka.apache.org/43/), Strimzi 1.4.0 [deploying](https://strimzi.io/docs/operators/1.4.0/deploying) and [configuring](https://strimzi.io/docs/operators/1.4.0/configuring) | Kafka 4.3.2, Strimzi 1.4.0 | 31 Dec 2026 |
+| ClickHouse | T-110 | candidate, waits for the owner: `clickhouse-best-practices` of ClickHouse. Until then [best practices](https://clickhouse.com/docs/best-practices). The [Kafka Connect sink](https://clickhouse.com/docs/integrations/kafka/clickhouse-kafka-connect-sink) is not in the skill | 26.8 LTS | 31 Dec 2026 |
+| Keycloak, OAuth 2, OpenID Connect | T-036, T-095 | documentation, because Keycloak publishes skills only for its own maintainers and the general ones are short checklists: [server administration](https://www.keycloak.org/docs/26.8.4/server_admin/), [token exchange](https://www.keycloak.org/securing-apps/token-exchange), [OAuth security, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) | Keycloak 26.8.4 | 31 Dec 2026 |
+| OpenFGA | T-040 | candidate, waits for the owner: `openfga` of the OpenFGA project. Until then [documentation](https://openfga.dev/docs), [consistency option](https://openfga.dev/docs/interacting/consistency), [Go SDK](https://pkg.go.dev/github.com/openfga/go-sdk@v0.8.4/client) | server 1.23.1 or newer | 31 Dec 2026 |
+| Cedar | T-041 | documentation, because the only vendor skill is for an AWS product: [Cedar](https://docs.cedarpolicy.com/), [cedar-go](https://pkg.go.dev/github.com/cedar-policy/cedar-go@v1.9.5), [symbolic checks](https://github.com/cedar-policy/cedar/tree/main/cedar-policy-symcc) | cedar-go 1.9.5 | 31 Dec 2026 |
+| MCP server | T-095, T-097, T-098 | documentation, because the Anthropic skills teach TypeScript and Python and load pages from the web as they run, and we build in Go: [specification](https://modelcontextprotocol.io/specification/2026-07-28), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [security](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices), [Go SDK](https://github.com/modelcontextprotocol/go-sdk/tree/v1.9.1/docs) | revision 2026-07-28, go-sdk 1.9.1 | 31 Dec 2026 |
+| Telegram bots and Mini Apps | T-101, T-103 | documentation, because we found no skill of Telegram or of the library, only copies of community texts: [Bot API](https://core.telegram.org/bots/api), [Mini Apps](https://core.telegram.org/bots/webapps), [Telegram Login](https://core.telegram.org/bots/telegram-login), [go-telegram/bot](https://pkg.go.dev/github.com/go-telegram/bot@v1.33.0) | go-telegram/bot 1.33.0 | 31 Dec 2026 |
+| Search engines and AI search | T-146 | skill: [improve-search-visibility](../../.agents/skills/improve-search-visibility/SKILL.md), always listed | none | 31 Dec 2026 |
 
 ## Penetration tests
 
