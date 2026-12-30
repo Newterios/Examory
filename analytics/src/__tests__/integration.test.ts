@@ -15,9 +15,6 @@ const KAFKA_BROKERS = (process.env.KAFKA_BROKERS ?? "127.0.0.1:19092")
   .map((s) => s.trim())
   .filter(Boolean);
 
-const QUIZZES_TOPIC = "lms.quizzes";
-const GRADES_TOPIC = "lms.grades";
-const COURSES_TOPIC = "lms.courses";
 const HISTORICAL_COUNT = 50;
 
 function makeUuidV7(index: number): string {
@@ -79,14 +76,19 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
   const runId = `${Date.now()}-${randomBytes(3).toString("hex")}`;
   const dbName = `examory_analytics_it_${runId.replace(/-/g, "_")}`;
   const groupId = `examory-analytics-it-${runId}`;
-  const topics = [QUIZZES_TOPIC, "lms.submissions", GRADES_TOPIC, "lms.courses"];
+  const quizzesTopic = `lms.quizzes.it.${runId}`;
+  const submissionsTopic = `lms.submissions.it.${runId}`;
+  const gradesTopic = `lms.grades.it.${runId}`;
+  const coursesTopic = `lms.courses.it.${runId}`;
+  const topics = [quizzesTopic, submissionsTopic, gradesTopic, coursesTopic];
 
   let kafka: Kafka;
   let admin: Admin;
   let producer: Producer;
   let mongoClient: MongoClient;
   let store: MongoAnalyticsStore;
-  let consumer: KafkaAnalyticsConsumer | null = null;
+  let activeConsumer: KafkaAnalyticsConsumer | null = null;
+  let consumerStopped = false;
 
   beforeAll(async () => {
     kafka = new Kafka({
@@ -110,11 +112,12 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
   }, 60_000);
 
   afterAll(async () => {
-    if (consumer) {
-      await consumer.stop().catch(() => undefined);
-      consumer = null;
+    if (activeConsumer && !consumerStopped) {
+      await activeConsumer.stop().catch(() => undefined);
+      consumerStopped = true;
     }
     await producer?.disconnect().catch(() => undefined);
+    await admin?.deleteTopics({ topics }).catch(() => undefined);
     await admin?.disconnect().catch(() => undefined);
     if (mongoClient) {
       await mongoClient.db(dbName).dropDatabase().catch(() => undefined);
@@ -154,19 +157,22 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       });
 
       await producer.send({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         messages: historicalEvents.map((ev) => ({ key: ev.key, value: ev.raw })),
       });
 
-      // Confirm Kafka holds all 50 messages before any consumer joins this group.
-      const offsetsBefore = await admin.fetchTopicOffsets(QUIZZES_TOPIC);
-      const totalAvailable = offsetsBefore.reduce((sum, p) => sum + Number(p.high) - Number(p.low), 0);
-      expect(totalAvailable).toBeGreaterThanOrEqual(HISTORICAL_COUNT);
+      // Confirm this fresh isolated topic holds exactly 50 messages before any consumer joins.
+      const offsetsBefore = await admin.fetchTopicOffsets(quizzesTopic);
+      const totalAvailable = offsetsBefore.reduce(
+        (sum, p) => sum + Number(p.high) - Number(p.low),
+        0,
+      );
+      expect(totalAvailable).toBe(HISTORICAL_COUNT);
 
       // 2. Construct consumer + Express app and verify /readyz is 503 BEFORE start / GROUP_JOIN.
       const processor = new EventProcessor(store);
       const fatalErrors: Error[] = [];
-      consumer = new KafkaAnalyticsConsumer({
+      const consumer = new KafkaAnalyticsConsumer({
         brokers: KAFKA_BROKERS,
         groupId,
         topics,
@@ -175,8 +181,10 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
           fatalErrors.push(err);
         },
       });
-      const app = createApp({ store, isConsumerReady: () => consumer?.isReady() ?? false });
+      activeConsumer = consumer;
+      const app = createApp({ store, isConsumerReady: () => consumer.isReady() });
 
+      expect(consumer.isReady()).toBe(false);
       const readyBefore = await request(app).get("/readyz");
       expect(readyBefore.status).toBe(503);
       expect(readyBefore.body).toEqual({
@@ -189,7 +197,7 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
 
       // Start consumer and verify /readyz transitions to 200 after GROUP_JOIN.
       await consumer.start();
-      await waitFor("Kafka GROUP_JOIN readiness", async () => consumer?.isReady() === true);
+      await waitFor("Kafka GROUP_JOIN readiness", async () => consumer.isReady());
 
       const readyJoined = await request(app).get("/readyz");
       expect(readyJoined.status).toBe(200);
@@ -210,41 +218,38 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
         return count === HISTORICAL_COUNT;
       });
 
-      await waitFor("topic_statuses.processed_count >= 50", async () => {
+      await waitFor("topic_statuses.processed_count === 50", async () => {
         const statusDoc = await db
           .collection("topic_statuses")
-          .findOne<{ processed_count?: number }>({ topic: QUIZZES_TOPIC });
-        return (statusDoc?.processed_count ?? 0) >= HISTORICAL_COUNT;
+          .findOne<{ processed_count?: number }>({ topic: quizzesTopic });
+        return statusDoc?.processed_count === HISTORICAL_COUNT;
       });
 
       const statusResBeforeDup = await request(app).get("/v1/analytics/status");
       expect(statusResBeforeDup.status).toBe(200);
       const quizTopicStatus = (
-        statusResBeforeDup.body.topics as Array<{
-          topic: string;
-          processed_count: number;
-          duplicate_count?: number;
-          rejected_count?: number;
-          last_processed_at: string | null;
-        }>
-      ).find((t) => t.topic === QUIZZES_TOPIC);
-      expect(quizTopicStatus).toBeDefined();
-      expect(quizTopicStatus!.processed_count).toBeGreaterThanOrEqual(HISTORICAL_COUNT);
-      expect(quizTopicStatus!.last_processed_at).not.toBeNull();
-      const processedBeforeDup = quizTopicStatus!.processed_count;
+        statusResBeforeDup.body.topics as Array<Record<string, unknown>>
+      ).find((t) => t.topic === quizzesTopic);
+      expect(quizTopicStatus).toEqual({
+        topic: quizzesTopic,
+        processed_count: HISTORICAL_COUNT,
+        duplicate_count: 0,
+        rejected_count: 0,
+        last_processed_at: new Date(baseTimeMs + (HISTORICAL_COUNT - 1) * 1000).toISOString(),
+      });
 
-      // 3. Redeliver a duplicate event_id and assert it does not double-count.
+      // 3. Redeliver a duplicate event_id and assert exact 0 -> 1 duplicate transition without double-counting.
       const duplicateSource = historicalEvents[0]!;
       await producer.send({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         messages: [{ key: duplicateSource.key, value: duplicateSource.raw }],
       });
 
-      await waitFor("duplicate_count >= 1 on lms.quizzes", async () => {
+      await waitFor("duplicate_count === 1 on quizzesTopic", async () => {
         const doc = await db
           .collection("topic_statuses")
-          .findOne<{ duplicate_count?: number }>({ topic: QUIZZES_TOPIC });
-        return (doc?.duplicate_count ?? 0) >= 1;
+          .findOne<{ duplicate_count?: number }>({ topic: quizzesTopic });
+        return doc?.duplicate_count === 1;
       });
 
       expect(
@@ -255,9 +260,14 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       ).toBe(1);
       const statusAfterDup = await db
         .collection("topic_statuses")
-        .findOne<{ processed_count: number; duplicate_count: number }>({ topic: QUIZZES_TOPIC });
-      expect(statusAfterDup?.processed_count).toBe(processedBeforeDup);
-      expect(statusAfterDup?.duplicate_count).toBeGreaterThanOrEqual(1);
+        .findOne<{ processed_count: number; duplicate_count: number; rejected_count: number }>({
+          topic: quizzesTopic,
+        });
+      expect(statusAfterDup).toMatchObject({
+        processed_count: HISTORICAL_COUNT,
+        duplicate_count: 1,
+        rejected_count: 0,
+      });
 
       // 4. Produce a malformed event (> 500 chars) and verify rejected_events + unique index.
       const malformedKey = `bad-key-${runId}`;
@@ -265,7 +275,7 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       expect(malformedRaw.length).toBeGreaterThan(500);
 
       const [badMeta] = await producer.send({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         messages: [{ key: malformedKey, value: malformedRaw }],
       });
       expect(badMeta).toBeDefined();
@@ -274,20 +284,27 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
 
       await waitFor("malformed event persisted in rejected_events", async () => {
         const doc = await db.collection("rejected_events").findOne({
-          topic: QUIZZES_TOPIC,
+          topic: quizzesTopic,
           partition: badPartition,
           offset: badOffset,
         });
         return doc !== null;
       });
 
+      await waitFor("topic_statuses.rejected_count === 1 on quizzesTopic", async () => {
+        const doc = await db
+          .collection("topic_statuses")
+          .findOne<{ rejected_count?: number }>({ topic: quizzesTopic });
+        return doc?.rejected_count === 1;
+      });
+
       const rejectedDoc = await db.collection("rejected_events").findOne({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         partition: badPartition,
         offset: badOffset,
       });
       expect(rejectedDoc).toMatchObject({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         partition: badPartition,
         offset: badOffset,
         key: malformedKey,
@@ -297,13 +314,9 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       });
       expect((rejectedDoc!.raw_value as string).length).toBeGreaterThan(500);
 
-      const rejectedCountBeforeRepeat = await db
-        .collection("topic_statuses")
-        .findOne<{ rejected_count?: number }>({ topic: QUIZZES_TOPIC });
-
-      // Store wrapper deduplicates repeats cleanly using the unique index (topic, partition, offset).
+      // (a) Store wrapper deduplicates repeats cleanly using the unique index (topic, partition, offset).
       const duplicateRejectedInserted = await store.recordRejectedEvent({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         partition: badPartition,
         offset: badOffset,
         key: malformedKey,
@@ -314,10 +327,18 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       });
       expect(duplicateRejectedInserted).toBe(false);
 
-      // Direct MongoDB insert proves the unique index (topic, partition, offset) is actually enforced.
+      // (b) Reprocessing the same (topic, partition, offset) through EventProcessor does not increment rejected_count.
+      const repeatOutcome = await processor.processRawMessage(quizzesTopic, malformedRaw, {
+        partition: badPartition,
+        offset: badOffset,
+        key: malformedKey,
+      });
+      expect(repeatOutcome).toEqual({ status: "rejected", reason: "invalid_json" });
+
+      // (c) Direct MongoDB insert proves the unique index (topic, partition, offset) is enforced.
       await expect(
         db.collection("rejected_events").insertOne({
-          topic: QUIZZES_TOPIC,
+          topic: quizzesTopic,
           partition: badPartition,
           offset: badOffset,
           key: malformedKey,
@@ -328,12 +349,16 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
         }),
       ).rejects.toMatchObject({ code: 11000 });
 
-      const rejectedCountAfterRepeat = await db
+      const statusAfterRepeatReject = await db
         .collection("topic_statuses")
-        .findOne<{ rejected_count?: number }>({ topic: QUIZZES_TOPIC });
-      expect(rejectedCountAfterRepeat?.rejected_count).toBe(
-        rejectedCountBeforeRepeat?.rejected_count,
-      );
+        .findOne<{ processed_count: number; duplicate_count: number; rejected_count: number }>({
+          topic: quizzesTopic,
+        });
+      expect(statusAfterRepeatReject).toMatchObject({
+        processed_count: HISTORICAL_COUNT,
+        duplicate_count: 1,
+        rejected_count: 1,
+      });
 
       // 5. Verify NFR-9: quiz.answered is NOT stored in quiz_answers; risk.reviewed omits comment.
       const answerEventId = makeUuidV7(1001);
@@ -342,7 +367,7 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       const secretComment = `confidential-note-${runId}`;
 
       await producer.send({
-        topic: QUIZZES_TOPIC,
+        topic: quizzesTopic,
         messages: [
           {
             key: "stu-it-nfr9",
@@ -367,7 +392,7 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       });
 
       await producer.send({
-        topic: GRADES_TOPIC,
+        topic: gradesTopic,
         messages: [
           {
             key: riskId,
@@ -415,59 +440,54 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
       expect(JSON.stringify(reviewDoc)).not.toContain(secretComment);
 
       // 5b. Verify topic_statuses initializes missing counters to 0 and last_processed_at to null.
-      await waitFor("topic_statuses updated for lms.grades", async () => {
+      await waitFor("topic_statuses updated for gradesTopic", async () => {
         const doc = await db
           .collection("topic_statuses")
-          .findOne<{ processed_count?: number }>({ topic: GRADES_TOPIC });
-        return (doc?.processed_count ?? 0) >= 1;
+          .findOne<{ processed_count?: number }>({ topic: gradesTopic });
+        return doc?.processed_count === 1;
       });
       const statusAfterNfr9 = await request(app).get("/v1/analytics/status");
       expect(statusAfterNfr9.status).toBe(200);
       const gradesStatus = (statusAfterNfr9.body.topics as Array<Record<string, unknown>>).find(
-        (t) => t.topic === GRADES_TOPIC,
+        (t) => t.topic === gradesTopic,
       );
-      expect(gradesStatus).toBeDefined();
-      expect(gradesStatus!.processed_count as number).toBeGreaterThanOrEqual(1);
-      expect(gradesStatus!.duplicate_count).toBe(0);
-      expect(gradesStatus!.rejected_count).toBe(0);
-      expect(typeof gradesStatus!.last_processed_at).toBe("string");
-
-      const coursesTopicBefore = await db
-        .collection("topic_statuses")
-        .findOne<{ processed_count?: number; rejected_count?: number }>({ topic: COURSES_TOPIC });
-      const hadCoursesProcessed = (coursesTopicBefore?.processed_count ?? 0) > 0;
-      const coursesRejBefore = coursesTopicBefore?.rejected_count ?? 0;
+      expect(gradesStatus).toEqual({
+        topic: gradesTopic,
+        processed_count: 1,
+        duplicate_count: 0,
+        rejected_count: 0,
+        last_processed_at: expect.any(String),
+      });
 
       const coursesMalformed = `{courses-bad ${"x".repeat(600)}`;
       const [coursesBadMeta] = await producer.send({
-        topic: COURSES_TOPIC,
+        topic: coursesTopic,
         messages: [{ key: `bad-course-${runId}`, value: coursesMalformed }],
       });
       expect(coursesBadMeta).toBeDefined();
 
-      await waitFor("rejected event recorded on lms.courses", async () => {
+      await waitFor("rejected event recorded on coursesTopic", async () => {
         const doc = await db
           .collection("topic_statuses")
-          .findOne<{ rejected_count?: number }>({ topic: COURSES_TOPIC });
-        return (doc?.rejected_count ?? 0) >= coursesRejBefore + 1;
+          .findOne<{ rejected_count?: number }>({ topic: coursesTopic });
+        return doc?.rejected_count === 1;
       });
 
       const statusCoursesRejectedOnly = await request(app).get("/v1/analytics/status");
       const coursesStatusRej = (
         statusCoursesRejectedOnly.body.topics as Array<Record<string, unknown>>
-      ).find((t) => t.topic === COURSES_TOPIC);
-      expect(coursesStatusRej).toBeDefined();
-      expect(coursesStatusRej!.rejected_count as number).toBeGreaterThanOrEqual(coursesRejBefore + 1);
-      expect(coursesStatusRej!.duplicate_count).toBe(0);
-      if (!hadCoursesProcessed) {
-        expect(coursesStatusRej!.processed_count).toBe(0);
-        expect(coursesStatusRej!.last_processed_at).toBeNull();
-      }
+      ).find((t) => t.topic === coursesTopic);
+      expect(coursesStatusRej).toEqual({
+        topic: coursesTopic,
+        processed_count: 0,
+        duplicate_count: 0,
+        rejected_count: 1,
+        last_processed_at: null,
+      });
 
       const courseEventId = makeUuidV7(1003);
-      const coursesProcBefore = (coursesStatusRej!.processed_count as number) ?? 0;
       await producer.send({
-        topic: COURSES_TOPIC,
+        topic: coursesTopic,
         messages: [
           {
             key: "stu-it-course",
@@ -488,26 +508,29 @@ describe.skipIf(!ENABLED)("Analytics live Kafka + MongoDB integration (T-024 Par
         ],
       });
 
-      await waitFor("material.viewed stat updated on lms.courses", async () => {
+      await waitFor("material.viewed stat updated on coursesTopic", async () => {
         const doc = await db
           .collection("topic_statuses")
-          .findOne<{ processed_count?: number }>({ topic: COURSES_TOPIC });
-        return (doc?.processed_count ?? 0) >= coursesProcBefore + 1;
+          .findOne<{ processed_count?: number }>({ topic: coursesTopic });
+        return doc?.processed_count === 1;
       });
 
       const statusCoursesAfterProcessed = await request(app).get("/v1/analytics/status");
       const coursesStatusBoth = (
         statusCoursesAfterProcessed.body.topics as Array<Record<string, unknown>>
-      ).find((t) => t.topic === COURSES_TOPIC);
-      expect(coursesStatusBoth).toBeDefined();
-      expect(coursesStatusBoth!.processed_count as number).toBeGreaterThanOrEqual(coursesProcBefore + 1);
-      expect(coursesStatusBoth!.duplicate_count).toBe(0);
-      expect(coursesStatusBoth!.rejected_count as number).toBeGreaterThanOrEqual(coursesRejBefore + 1);
-      expect(typeof coursesStatusBoth!.last_processed_at).toBe("string");
+      ).find((t) => t.topic === coursesTopic);
+      expect(coursesStatusBoth).toEqual({
+        topic: coursesTopic,
+        processed_count: 1,
+        duplicate_count: 0,
+        rejected_count: 1,
+        last_processed_at: expect.any(String),
+      });
 
-      // 6. Stop consumer and verify /readyz returns 503 after disconnect.
+      // 6. Stop consumer and verify isReady() and /readyz return false/503 on the SAME stopped consumer instance.
       await consumer.stop();
-      consumer = null;
+      consumerStopped = true;
+      expect(consumer.isReady()).toBe(false);
       const readyAfterStop = await request(app).get("/readyz");
       expect(readyAfterStop.status).toBe(503);
       expect(readyAfterStop.body).toEqual({
