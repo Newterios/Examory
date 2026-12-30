@@ -1,0 +1,7 @@
+# Accepted advisories with an explicit reason and expiry date.
+# Re-evaluate before ignoreUntil or whenever the parent dependency changes.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+effectiveUntil = 2027-02-15
+reason = "Transitive pillow==13.0.0 pulled by matplotlib==3.11.2 (offline plots only); no upstream fix released as of 2026-12-31, and Examory never invokes PIL.ImageMath on untrusted images."

@@ -34,7 +34,7 @@ If H1 fails, the contribution of the project is the measured negative result plu
 
 | Objective (proposal §4) | Metric | Measurement condition | Baseline for comparison | Target (provisional) |
 |-------------------------|--------|-----------------------|-------------------------|----------------------|
-| O3 LMS core | All `must` FR-1…FR-20 pass their acceptance tests; p95 API latency | Staging VPS, 100 concurrent users, 20 events/s, ≥ 10 000 historical events (TS §5) | — | 100 % of must-FR; p95 ≤ 500 ms (NFR-1) |
+| O3 LMS core | All `must` FR-1…FR-20 pass their acceptance tests; p95 API latency | Staging server, 100 concurrent users, 20 events/s, ≥ 10 000 historical events (TS §5) | — | 100 % of must-FR; p95 ≤ 500 ms (NFR-1) |
 | O4 Integrity: text reuse | Pair precision, recall, F1; LSH candidate recall; span-level overlap | PAN-PC-11 subset, family-level 60/20/20 split, thresholds frozen on validation | Exhaustive exact Jaccard; TF-IDF + cosine | Literal/light-edit reuse ≥ 50 tokens: P ≥ 0.90, R ≥ 0.85; candidate recall ≥ 0.95 |
 | O4 Integrity: code | Clone-type precision/recall on a BigCloneBench subset | Token-normalized winnowing, one language | JPlag-style token match | Reported per clone type; no target before first run |
 | O4 AI-text indicators | FPR by language group; AUROC | HC3 English subset + locally collected consented essays | Perplexity threshold | Not deployed unless FPR for non-native writers is reported and acceptable to the supervisor |
@@ -48,7 +48,8 @@ All ML numbers are reported with cohort-level bootstrap 95 % intervals and a fro
 
 ## 3. Measurement conditions
 
-- **Environment:** staging deployment from `docker-compose.yml` on one VPS (4 vCPU, 8 GB RAM target); versions pinned in `ml/requirements.txt` and service `go.mod` files; seeds and split manifests committed with results.
+- **Environment:** first step: staging deployment from `docker-compose.yml` on one server (4 vCPU, 8 GB RAM in the plan of October 2026; LMS-34 measures whether that is enough). Target, planned: a Kubernetes installation of the same images ([ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md)). Every report names environment, hardware and version; versions pinned in `ml/requirements.txt` and service `go.mod` files; seeds and split manifests committed with results.
+- **Load:** the pass mark is the approved load of TS §5 (100 users, 20 events/s). The target load of TS §5.1 (3,000 students start one exam) is measured in addition and reported in a separate column. A missed target is written down as missed.
 - **Data:** synthetic events from `ml/datasets/generate_quiz_behavior.py`; open corpora downloaded by scripts under `ml/datasets/` (never committed); pilot data only from consented participants, pseudonymized, retained per TS §6.2.
 - **Procedure:** thresholds and hyper-parameters chosen on validation only; test evaluated once per model version; every result links to the commit and the YouTrack task.
 

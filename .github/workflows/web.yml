@@ -1,0 +1,72 @@
+name: Web
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Web lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check whether web/ exists
+        id: detect
+        run: |
+          if [ -f web/package-lock.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "web/package-lock.json not present yet; skipping web checks."
+          fi
+
+      - name: Set up Node.js
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+
+      - name: Install dependencies without lifecycle scripts
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Unit tests
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: npm test
+
+      - name: Production build
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: npm run build
+
+      - name: Audit runtime dependencies
+        if: steps.detect.outputs.present == 'true'
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
