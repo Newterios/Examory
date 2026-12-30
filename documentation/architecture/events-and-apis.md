@@ -70,7 +70,7 @@ A service that keeps a copy of another service's data also needs a snapshot endp
 | `risk.reviewed` shares a topic with grades and carries the teacher's comment | #31, #54 | own topic, comment stays in the service |
 | `submission.created` and `file.uploaded` carry the file name chosen by the student, which often contains a person's name | #58, #59 | the name stays in `files`, the event keeps the id; changed in T-021 and T-022 before the merge |
 | A student is told about every review decision, without the release step of FR-27 | #54 | event `risk.outcome_released` |
-| An event is dropped after 10 failed attempts, about 51 seconds | #31 | dead-letter topic; a database outage never counts as a bad event |
+| Rejected events are only rows in the database of the consumer | #31 | dead-letter topic and a tool that sends them again |
 | A consumer rejects an event with one new optional field | #31 | tolerant reading, strict writing |
 | Agent signals stay 90 days, the specification says 7 | `events.md` | `lms.exam_telemetry` |
 | `material.viewed` is keyed by course and `client.*` by attempt, against the general rule | #43, #49 | write the exception into `events.md` |

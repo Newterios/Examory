@@ -21,11 +21,13 @@ import (
 //   - A refresh because of a token starts at most once per MinRefreshInterval,
 //     so forged kids cannot be used to hammer the issuer, and at most one
 //     request to the issuer is open at any moment.
-//   - While the issuer is down, the old set is served until it is MaxStale old.
-//     After that every kid counts as unknown and tokens are refused. The
-//     default of 1h is the longest token lifetime a Verifier accepts: tokens
-//     issued before the outage have expired by then, so a longer time would
-//     only help a key that the issuer has withdrawn.
+//   - While the issuer is down, the old set is served until MaxStale has
+//     passed since the last successful fetch. After that every kid counts as
+//     unknown and tokens are refused. The default of 1h is the longest token
+//     lifetime a Verifier accepts: no token issued before that fetch is still
+//     valid then, and a key that the issuer has withdrawn must end some time.
+//   - Refreshes start only with a request. After a quiet time between TTL and
+//     MaxStale the first requests are still answered from the old set.
 //   - The response body is capped at 64 KiB and the request has a timeout.
 type JWKSClient struct {
 	url        string

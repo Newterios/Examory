@@ -27,7 +27,7 @@ All errors are RFC 9457 problems (`application/problem+json`) with a stable `cod
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | POST | `/v1/auth/login` | — | `{email, password}` → session (below) + refresh cookie. 401 `invalid_credentials`, 429 `account_locked`/`rate_limited` |
-| POST | `/v1/auth/refresh` | refresh cookie | rotates the cookie, returns a new session. Replay of a rotated cookie → 401 and the whole session family is revoked. 503 `unavailable`: a store did not answer; cookie and session are unchanged, send the same request again |
+| POST | `/v1/auth/refresh` | refresh cookie | rotates the cookie, returns a new session. Replay of a rotated cookie → 401 and the whole session family is revoked. 503 `unavailable`: a store did not answer and the cookie is unchanged; send the same request again. Only if Redis was lost in the middle of the rotation, the repeated request ends the session with 401 |
 | POST | `/v1/auth/logout` | refresh cookie | 204; revokes the session family, clears the cookie. Idempotent |
 | GET | `/.well-known/jwks.json` | — | Ed25519 public keys (`Cache-Control: public, max-age=300`) |
 | GET | `/v1/me` | bearer | the caller's account |

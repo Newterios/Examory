@@ -219,10 +219,12 @@ func (s *Service) newSession(ctx context.Context, u domain.User, now time.Time) 
 // Refresh rotates a refresh token. A replayed (already rotated) token
 // revokes the whole family and is audited as token reuse.
 //
-// Everything that can fail for a passing reason happens before the rotation:
-// domain.ErrUnavailable leaves the token and its family as they were, so the
+// The database is read before the rotation, so while it is down
+// domain.ErrUnavailable leaves the token and its family as they were and the
 // client may send the same cookie again. Only an account that is gone or
-// inactive ends the session.
+// inactive ends the session. One case stays open: when Redis rotated the token
+// and then stopped answering, the client does not get the new token, and
+// sending the old one again counts as reuse.
 func (s *Service) Refresh(ctx context.Context, token, ip string) (*Session, error) {
 	if !ValidRefreshTokenFormat(token) {
 		return nil, domain.ErrInvalidSession
