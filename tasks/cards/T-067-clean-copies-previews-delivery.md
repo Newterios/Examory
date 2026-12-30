@@ -1,6 +1,6 @@
 # T-067 Files open fast as clean copies from a separate host
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-045, T-058. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-045, T-058. Size: L. YouTrack: LMS-117.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-133 One trace leads from a click to a signal
 
-Owner: Yerdaulet. Phase: 6. Depends on: T-030, T-049. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 6. Depends on: T-030, T-049. Size: L. YouTrack: LMS-181.
 
 ## Goal
 

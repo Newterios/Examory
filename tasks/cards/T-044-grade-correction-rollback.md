@@ -1,6 +1,6 @@
 # T-044 A correction needs a reason and a second person, a wrong batch can be rolled back
 
-Owner: Yerdaulet. Phase: 1. Depends on: T-043. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 1. Depends on: T-043. Size: M. YouTrack: LMS-93.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-011 #65 and #66: risk review shows all evidence and the accessibility claims are true
 
-Owner: Syrym. Phase: 0. Depends on: T-010. Size: L. YouTrack: LMS-47, LMS-48.
+Owner: Syrym. Phase: 0. Depends on: T-010. Size: L. YouTrack: LMS-63 (related: LMS-47, LMS-48).
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-062 A teacher runs the defence queue and an excused student gets a new place
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-061. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-061. Size: L. YouTrack: LMS-112.
 
 ## Goal
 

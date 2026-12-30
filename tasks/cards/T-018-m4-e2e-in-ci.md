@@ -1,6 +1,6 @@
 # T-018 The M4 scenario and its refusals run in CI in a real browser
 
-Owner: Aitbek. Phase: 0. Depends on: T-014, T-015, T-016. Size: L. YouTrack: LMS-43, LMS-44.
+Owner: Aitbek. Phase: 0. Depends on: T-014, T-015, T-016. Size: L. YouTrack: LMS-67 (related: LMS-43, LMS-44).
 
 ## Goal
 

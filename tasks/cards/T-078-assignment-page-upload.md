@@ -1,6 +1,6 @@
 # T-078 A student knows what to hand in and sees a clear receipt
 
-Owner: Syrym. Phase: 3. Depends on: T-053, T-057, T-058, T-074. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-053, T-057, T-058, T-074. Size: L. YouTrack: LMS-128.
 
 ## Goal
 

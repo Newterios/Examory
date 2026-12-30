@@ -1,6 +1,6 @@
 # T-066 Rosters, groups and the timetable are imported from CSV with a visible diff
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-037, T-052, T-055. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-037, T-052, T-055. Size: M. YouTrack: LMS-116.
 
 ## Goal
 

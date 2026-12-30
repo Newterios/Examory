@@ -1,6 +1,6 @@
 # T-142 Unusual actions leave protected evidence and reach a person
 
-Owner: Yerdaulet. Phase: 6. Depends on: T-043, T-059, T-133. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 6. Depends on: T-043, T-059, T-133. Size: L. YouTrack: LMS-186.
 
 ## Goal
 

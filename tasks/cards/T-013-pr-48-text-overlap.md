@@ -1,6 +1,6 @@
 # T-013 #48: text overlap never accuses the author and says what it did not check
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-012. Size: L. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-012. Size: L. YouTrack: LMS-64 (related: LMS-41).
 
 ## Goal
 

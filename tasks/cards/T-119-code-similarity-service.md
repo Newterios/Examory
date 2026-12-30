@@ -1,6 +1,6 @@
 # T-119 Similar code is shown with aligned lines and few false pairs per task
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-091, T-114, T-116. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-091, T-114, T-116. Size: L. YouTrack: LMS-168.
 
 ## Goal
 

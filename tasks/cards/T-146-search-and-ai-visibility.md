@@ -1,6 +1,6 @@
 # T-146 Search engines and AI agents find and read the public pages
 
-Owner: Syrym. Phase: 6. Depends on: T-135. Size: M. YouTrack: none.
+Owner: Syrym. Phase: 6. Depends on: T-135. Size: M. YouTrack: LMS-192.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-029 #51 (contains #47) and #55: behaviour studies use 20 seeds and the model cards match them
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-005, T-027. Size: L. YouTrack: LMS-41, LMS-49.
+Owner: Yerdaulet. Phase: 0. Depends on: T-005, T-027. Size: L. YouTrack: LMS-78 (related: LMS-41, LMS-49).
 
 ## Goal
 

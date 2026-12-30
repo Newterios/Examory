@@ -1,6 +1,6 @@
 # T-005 #38 and #44: code winnowing and AI-text studies are merged
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: S. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-002. Size: S. YouTrack: LMS-59 (related: LMS-41).
 
 ## Goal
 

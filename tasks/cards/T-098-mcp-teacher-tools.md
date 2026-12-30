@@ -1,6 +1,6 @@
 # T-098 A teacher prepares course changes with an assistant and approves them on the web
 
-Owner: Aitbek. Phase: 4. Depends on: T-077, T-095. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 4. Depends on: T-077, T-095. Size: L. YouTrack: LMS-150.
 
 ## Goal
 

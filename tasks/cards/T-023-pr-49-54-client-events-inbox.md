@@ -1,6 +1,6 @@
 # T-023 #49 and #54: client events and the student inbox are merged together
 
-Owner: Yerdaulet. Phase: 0. Depends on: T-020, T-022. Size: L. YouTrack: LMS-41.
+Owner: Yerdaulet. Phase: 0. Depends on: T-020, T-022. Size: L. YouTrack: LMS-72 (related: LMS-41).
 
 ## Goal
 

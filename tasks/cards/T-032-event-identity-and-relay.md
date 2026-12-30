@@ -1,6 +1,6 @@
 # T-032 Each service has its own Kafka identity and one failing key cannot stop the outbox
 
-Owner: Aitbek. Phase: 1. Depends on: T-030. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-030. Size: L. YouTrack: LMS-81.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-120 A student sees a released outcome, explains and objects
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-035, T-100. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-035, T-100. Size: M. YouTrack: LMS-169.
 
 ## Goal
 

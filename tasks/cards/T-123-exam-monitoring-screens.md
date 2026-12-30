@@ -1,6 +1,6 @@
 # T-123 Students see what is monitored, teachers see one timeline per exam
 
-Owner: Syrym. Phase: 5. Depends on: T-086, T-122. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 5. Depends on: T-086, T-122. Size: L. YouTrack: LMS-172.
 
 ## Goal
 

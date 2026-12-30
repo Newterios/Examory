@@ -1,6 +1,6 @@
 # T-071 Three design directions on real screens, the owner picks one
 
-Owner: Syrym. Phase: 3. Depends on: T-070. Size: M. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-070. Size: M. YouTrack: LMS-121.
 
 ## Goal
 

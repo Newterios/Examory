@@ -1,6 +1,6 @@
 # T-148 Students and teachers try the product and serious problems are fixed
 
-Owner: Syrym. Phase: 6. Depends on: T-047, T-076, T-083, T-085, T-090, T-094, T-111, T-121, T-123, T-139. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 6. Depends on: T-047, T-076, T-083, T-085, T-090, T-094, T-111, T-121, T-123, T-139. Size: L. YouTrack: LMS-195.
 
 ## Goal
 

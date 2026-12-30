@@ -1,6 +1,6 @@
 # T-151 Later: second site, own GPU cards and hardware keys
 
-Owner: Aitbek. Phase: 7. Depends on: T-131, T-136. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 7. Depends on: T-131, T-136. Size: L. YouTrack: LMS-198.
 
 ## Goal
 

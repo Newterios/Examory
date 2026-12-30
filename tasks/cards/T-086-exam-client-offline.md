@@ -1,6 +1,6 @@
 # T-086 A student loses the network during an exam and loses no answer
 
-Owner: Syrym. Phase: 3. Depends on: T-049, T-072. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-049, T-072. Size: L. YouTrack: LMS-135.
 
 ## Goal
 

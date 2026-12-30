@@ -1,6 +1,6 @@
 # T-147 Random faults hit the exam client every night
 
-Owner: Yerdaulet. Phase: 6. Depends on: T-086. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 6. Depends on: T-086. Size: M. YouTrack: LMS-193.
 
 ## Goal
 

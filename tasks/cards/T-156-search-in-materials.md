@@ -1,6 +1,6 @@
 # T-156 A student finds a word inside the released files of a course
 
-Owner: Yerdaulet. Phase: 3. Depends on: T-067, T-069, T-075. Size: M. YouTrack: none.
+Owner: Yerdaulet. Phase: 3. Depends on: T-067, T-069, T-075. Size: M. YouTrack: LMS-146.
 
 ## Goal
 

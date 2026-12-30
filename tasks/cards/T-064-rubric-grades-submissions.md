@@ -1,6 +1,6 @@
 # T-064 A teacher grades submission and defence by criterion, automatic points stay proposals
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-043, T-053, T-062. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-043, T-053, T-062. Size: L. YouTrack: LMS-114.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-047 Questions to the university and rules for personal data are ready before real data is used
 
-Owner: Syrym. Phase: 1. Depends on: T-003. Size: M. YouTrack: none.
+Owner: Syrym. Phase: 1. Depends on: T-003. Size: M. YouTrack: LMS-96.
 
 ## Goal
 

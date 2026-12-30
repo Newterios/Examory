@@ -1,6 +1,6 @@
 # T-118 Text reuse is found by matched passages with readable spans
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-027, T-067, T-116. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-027, T-067, T-116. Size: L. YouTrack: LMS-167.
 
 ## Goal
 

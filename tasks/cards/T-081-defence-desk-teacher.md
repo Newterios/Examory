@@ -1,6 +1,6 @@
 # T-081 A teacher runs the queue and grades by rubric on one screen
 
-Owner: Syrym. Phase: 3. Depends on: T-064, T-072, T-073. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-064, T-072, T-073. Size: L. YouTrack: LMS-131.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-030 Current pinned images, Compose profiles and separate database roles
 
-Owner: Aitbek. Phase: 1. Depends on: T-003, T-008, T-018. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-003, T-008, T-018. Size: L. YouTrack: LMS-79.
 
 ## Goal
 

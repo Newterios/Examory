@@ -1,6 +1,6 @@
 # T-088 Students answer and teachers build the seven question types on accessible screens
 
-Owner: Syrym. Phase: 3. Depends on: T-086, T-087. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-086, T-087. Size: L. YouTrack: LMS-137.
 
 ## Goal
 

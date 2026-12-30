@@ -1,6 +1,6 @@
 # T-117 A trained behaviour model is compared honestly with the simple rules
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-114, T-115. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-114, T-115. Size: L. YouTrack: LMS-166.
 
 ## Goal
 

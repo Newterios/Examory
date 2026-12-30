@@ -1,6 +1,6 @@
 # T-111 Students see progress and teachers see who needs help, separate from integrity signals
 
-Owner: Syrym. Phase: 5. Depends on: T-056, T-062, T-074, T-110. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 5. Depends on: T-056, T-062, T-074, T-110. Size: L. YouTrack: LMS-160.
 
 ## Goal
 

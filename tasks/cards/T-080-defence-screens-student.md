@@ -1,6 +1,6 @@
 # T-080 A student chooses defence days, sees the place and can check the draw
 
-Owner: Syrym. Phase: 3. Depends on: T-061, T-062, T-074. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 3. Depends on: T-061, T-062, T-074. Size: L. YouTrack: LMS-130.
 
 ## Goal
 

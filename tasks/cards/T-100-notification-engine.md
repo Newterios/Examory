@@ -1,6 +1,6 @@
 # T-100 People get each important message once, at the right time
 
-Owner: Yerdaulet. Phase: 4. Depends on: T-034, T-054, T-063, T-075. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 4. Depends on: T-034, T-054, T-063, T-075. Size: L. YouTrack: LMS-152.
 
 ## Goal
 

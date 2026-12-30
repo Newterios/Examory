@@ -1,6 +1,6 @@
 # T-131 Loss of one node loses no answer or grade
 
-Owner: Aitbek. Phase: 6. Depends on: T-046. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 6. Depends on: T-046. Size: L. YouTrack: LMS-179.
 
 ## Goal
 

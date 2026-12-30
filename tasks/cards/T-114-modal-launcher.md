@@ -1,6 +1,6 @@
 # T-114 A GPU run on Modal starts with one command, a spending limit and safe restarts
 
-Owner: Yerdaulet. Phase: 5. Depends on: T-113. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 5. Depends on: T-113. Size: L. YouTrack: LMS-163.
 
 ## Goal
 

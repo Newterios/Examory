@@ -1,6 +1,6 @@
 # T-031 Event schemas and OpenAPI files are complete and checked in CI
 
-Owner: Yerdaulet. Phase: 1. Depends on: T-022, T-023, T-024. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 1. Depends on: T-022, T-023, T-024. Size: L. YouTrack: LMS-80.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # T-039 Every service refuses MCP, CLI, bot and Mini App tokens until a route opts in
 
-Owner: Aitbek. Phase: 1. Depends on: T-033, T-036. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 1. Depends on: T-033, T-036. Size: L. YouTrack: LMS-87.
 
 ## Goal
 

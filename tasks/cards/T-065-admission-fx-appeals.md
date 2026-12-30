@@ -1,6 +1,6 @@
 # T-065 Admission, FX retake, appeals and grade questions have a visible path and a person who decides
 
-Owner: Yerdaulet. Phase: 2. Depends on: T-063, T-064. Size: L. YouTrack: none.
+Owner: Yerdaulet. Phase: 2. Depends on: T-063, T-064. Size: L. YouTrack: LMS-115.
 
 ## Goal
 

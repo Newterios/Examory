@@ -1,6 +1,6 @@
 # T-105 Messages arrive by web push and e-mail when Telegram is down
 
-Owner: Syrym. Phase: 4. Depends on: T-070, T-100. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 4. Depends on: T-070, T-100. Size: L. YouTrack: LMS-156.
 
 ## Goal
 

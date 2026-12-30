@@ -1,6 +1,6 @@
 # T-112 Recommendations, group risk, variant leak and weak questions are computed and published
 
-Owner: Syrym. Phase: 5. Depends on: T-089, T-100, T-110. Size: L. YouTrack: none.
+Owner: Syrym. Phase: 5. Depends on: T-089, T-100, T-110. Size: L. YouTrack: LMS-161.
 
 ## Goal
 

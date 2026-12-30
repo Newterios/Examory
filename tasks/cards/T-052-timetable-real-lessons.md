@@ -1,6 +1,6 @@
 # T-052 Recurring lessons become dated lessons without clashes or holiday lessons
 
-Owner: Aitbek. Phase: 2. Depends on: T-050, T-051. Size: L. YouTrack: none.
+Owner: Aitbek. Phase: 2. Depends on: T-050, T-051. Size: L. YouTrack: LMS-102.
 
 ## Goal
 
