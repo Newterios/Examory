@@ -1,6 +1,6 @@
 # Skill library
 
-Expert skills by other authors, copied at a pinned commit after a full read (28 December 2026). None of them is loaded by itself. Open the `SKILL.md` you need, read its note for Examory first, and follow it as advice: the user, `AGENTS.md` and the code come first.
+Expert skills by other authors, copied at a pinned commit after a full read (28 December 2026, openfga 31 December 2026). None of them is loaded by itself. Open the `SKILL.md` you need, read its note for Examory first, and follow it as advice: the user, `AGENTS.md` and the code come first.
 
 Sources, commits, licences and hashes: `../skills.lock.json`. New skills only through the find-skill skill.
 
@@ -11,6 +11,7 @@ Sources, commits, licences and hashes: `../skills.lock.json`. New skills only th
 | [codeguard](security/codeguard/SKILL.md) | writing code for login, sessions, roles, uploads, secrets, public APIs or containers | cosai-oasis/project-codeguard |
 | [gha-security-review](security/gha-security-review/SKILL.md) | adding or changing files in .github/workflows | getsentry/skills |
 | [openai-security-threat-model](security/openai-security-threat-model/SKILL.md) | the team needs a threat model of Examory or one service, for example for the diploma text | trailofbits/skills-curated |
+| [openfga](security/openfga/SKILL.md) | writing or reviewing an OpenFGA model, its relations or the tests in `.fga.yaml` | openfga/agent-skills |
 | [security-audit](security/security-audit/SKILL.md) | reviewing a change or a service for security defects, or planning a full security audit | cloudflare/security-audit-skill |
 | [supply-chain-risk-auditor](security/supply-chain-risk-auditor/SKILL.md) | auditing dependencies or choosing whether to keep a library | trailofbits/skills |
 | [variant-analysis](security/variant-analysis/SKILL.md) | a bug was just found and you need to know where else the same mistake exists | trailofbits/skills |
