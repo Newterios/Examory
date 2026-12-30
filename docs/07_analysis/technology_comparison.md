@@ -2,6 +2,8 @@
 
 Each key decision lists 2–3 alternatives, the criteria that matter for Examory, and the choice with the requirements it serves. Requirement IDs refer to `docs/02_requirements/technical_specification.md`.
 
+Change log: 30 December 2026, after the supervisor agreed with the wider scope: section "From the first step to the target" added, arguments that rested on one server revised in D2, D3 and D5, D4 names Connect. 23 October 2026: D3a and D5 revised after the supervisor review.
+
 ## Summary of decisions
 
 | # | Decision | Chosen | Alternatives considered | Main driver |
@@ -12,6 +14,20 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 | D4 | Synchronous service interaction | REST/JSON externally, gRPC internally | REST everywhere; events only | FR-9/FR-14 need immediate acknowledgements; typed contracts between Go services |
 | D5 | ML inference serving | Python services (FastAPI) for all models in the MVP; Rust (Axum) + ONNX Runtime only as a *could* option if measurements require it | Rust/ONNX from the start; Triton / TorchServe | Target load (20 events/s, NFR-3 10 s) is within reach of a Python service; MinHash/LSH is not an ONNX model |
 | D6 | Web client | Next.js (TypeScript) | React SPA (Vite), Vue/Nuxt | SSR for dashboards, team experience, Chart.js/Recharts ecosystem (NFR-14, NFR-15) |
+
+## From the first step to the target
+
+The comparisons below were made for the first step: one server, 100 users, 20 events/s. The target design has no limit of one server ([ADR-001](../../documentation/architecture/decisions/ADR-001-no-server-limit.md)). It is planned, not built. The records hold the alternatives and the reasons for the target.
+
+| # | First step (MVP) | Target | Record |
+|---|---|---|---|
+| D1 | Go, one service per area | Go; the academic areas become modules of one service `core` | [ADR-002](../../documentation/architecture/decisions/ADR-002-modular-core.md) |
+| D2 | Kafka with one broker | Kafka with three brokers; NATS is no longer the planned fallback | [ADR-008](../../documentation/architecture/decisions/ADR-008-events-and-apis.md), [ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md) |
+| D3 | PostgreSQL, MongoDB, Redis, S3 object storage (MinIO in the present Compose file, Garage in open pull request #71) | PostgreSQL, ClickHouse for MongoDB, Valkey for Redis, managed object storage in Kazakhstan; Garage on a laptop, in CI and on staging | [ADR-009](../../documentation/architecture/decisions/ADR-009-analytics-clickhouse.md), [ADR-014](../../documentation/architecture/decisions/ADR-014-files.md), [ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md) |
+| D3a | Node.js for analytics | stays, reads ClickHouse | [ADR-009](../../documentation/architecture/decisions/ADR-009-analytics-clickhouse.md) |
+| D4 | REST outside. The services in open pull requests also use REST inside | REST outside, Protobuf contracts with Connect inside | [ADR-008](../../documentation/architecture/decisions/ADR-008-events-and-apis.md) |
+| D5 | Python | stays; a detector states its false-positive rate or answers "not enough data" | [ADR-019](../../documentation/architecture/decisions/ADR-019-ml-calibrated.md) |
+| D6 | Next.js | stays; its server keeps the session and the tokens, the public site is separate | [ADR-006](../../documentation/architecture/decisions/ADR-006-web-bff.md), [ADR-020](../../documentation/architecture/decisions/ADR-020-public-and-app-hosts.md) |
 
 ## D1. Core service platform
 
@@ -34,10 +50,10 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 | Long retention (365 d for `lms.quizzes`, `ai.risk`) | Designed for it | Not designed for long retention | Supported but less mature tooling |
 | Ordering per key (one student's events in order) | Partition key guarantees order | Per-queue only | Per-subject |
 | Ecosystem and tooling (UI, schema registry, connectors) | Kafka UI, Schema Registry, Connect | Management UI | NATS CLI |
-| Operational weight for a single VPS MVP | KRaft single node is acceptable; ~1 GB RAM | Light | Lightest |
+| Operational weight on the one server of the first step | KRaft single node is acceptable; ~1 GB RAM | Light | Lightest |
 | Team experience | Used in EduLMS | — | Used in EduLMS v2 (course project) |
 
-**Decision:** Kafka. Replay and per-key ordering are required by the analytics deduplication rule (FR-39) and by ML re-processing; the event contract's retention table assumes a log, not a queue. NATS was the lighter option and remains the fallback if the VPS cannot sustain Kafka.
+**Decision:** Kafka. Replay and per-key ordering are required by the analytics deduplication rule (FR-39) and by ML re-processing; the event contract's retention table assumes a log, not a queue. NATS was the lighter option. Revised 30 Dec 2026: it is no longer the planned fallback, because the consumers and the replay tool in the open pull requests use Kafka and the limit of one server is gone (ADR-008).
 
 ## D3. Data storage
 
@@ -49,7 +65,7 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 | Files, submissions, exam video with presigned URLs (NFR-6) | MinIO (S3 API) | Large objects in DB are a bad fit | GridFS, no presigned URLs |
 | Operational complexity | Four systems | One | One + object store anyway |
 
-**Decision:** polyglot persistence. The cost is four systems in Docker Compose, which is accepted because each is used for what it is designed for; the "database per service" rule in architecture.md keeps coupling low. If operations prove too heavy, MongoDB is the first candidate to fold into PostgreSQL JSONB.
+**Decision:** polyglot persistence. The cost is four systems in Docker Compose, which is accepted because each is used for what it is designed for; the "database per service" rule in architecture.md keeps coupling low. Revised 30 Dec 2026: only analytics uses MongoDB in the open pull requests, and ClickHouse replaces it in the target. If the first real course shows that PostgreSQL answers every dashboard within its budget and no telemetry is collected, ClickHouse is dropped (ADR-009).
 
 ## D4. Synchronous service interaction
 
@@ -60,7 +76,7 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 | Browser and agent compatibility | REST/JSON via Nginx | Same | Same |
 | Debuggability | gRPC needs tooling (grpcurl) | curl | Kafka UI |
 
-**Decision:** REST/JSON at the gateway for the web client and the Windows agent; gRPC between core services where a synchronous answer is needed (authorization checks, reference reads). Everything that does not need an immediate answer goes through Kafka. This is the open question §6 of architecture.md, now resolved.
+**Decision:** REST/JSON at the gateway for the web client and the Windows agent; gRPC between core services where a synchronous answer is needed (authorization checks, reference reads). Revised 30 Dec 2026: the Protobuf contracts stay and are served with Connect, inside one process in `core` and over HTTP/2 between services (ADR-008). Everything that does not need an immediate answer goes through Kafka. This is the open question §6 of architecture.md, now resolved.
 
 ## D5. ML inference serving
 
@@ -68,10 +84,10 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 |-----------|---------------------------------------------------|---------------------|---------------------|
 | Signal latency ≤ 10 s (NFR-3) and per-answer scoring volume (`quiz.answered` is the highest-rate topic) | ONNX Runtime in Rust gives low-latency, low-memory scoring | Adequate for batch, slower per request | Low latency, GPU-oriented |
 | Model lifecycle: scikit-learn / PyTorch → ONNX | Export path documented; team member has done it | No export needed | Needs model repository and Docker image per version |
-| Resource cost on a single VPS | Low | Medium | High (designed for GPU clusters) |
+| Resource cost on the one server of the first step | Low | Medium | High (designed for GPU clusters) |
 | Development speed for experiments | Python for training and evaluation stays | Fastest | Slowest |
 
-**Decision (revised 23 Oct 2026 after supervisor review):** all ML modules are served from Python (FastAPI, scikit-learn, datasketch) in the MVP. The Rust/ONNX service is moved to *could* and will be built only if a measurement on the target VPS shows a Python service cannot meet the budget. The trigger figures: p95 scoring latency of `quiz.answered` events above 2 s, or sustained CPU above 50 % of one vCPU at 20 events/s with the full stack running (measurement task LMS-34). MinHash/LSH is not an ONNX model and stays in Python in any case.
+**Decision (revised 23 Oct 2026 after supervisor review):** all ML modules are served from Python (FastAPI, scikit-learn, datasketch) in the MVP. The Rust/ONNX service is moved to *could* and will be built only if a measurement on the staging server shows a Python service cannot meet the budget. The end of the one-server limit does not change this: a second runtime needs a measured reason, not free capacity. The trigger figures: p95 scoring latency of `quiz.answered` events above 2 s, or sustained CPU above 50 % of one vCPU at 20 events/s with the full stack running (measurement task LMS-34). MinHash/LSH is not an ONNX model and stays in Python in any case.
 
 ### D3a. Analytics module runtime: Node.js vs Python-only
 
@@ -97,5 +113,5 @@ Each key decision lists 2–3 alternatives, the criteria that matter for Examory
 
 ## Decisions deferred to stage 2
 
-- Schema registry for Kafka (Confluent Schema Registry vs JSON Schema files in the repository): start with JSON Schema in `docs/03_architecture/schemas/`, revisit when a third producer appears.
+- Schema registry for Kafka (Confluent Schema Registry vs JSON Schema files in the repository): decided on 30 Dec 2026 for JSON Schema in `docs/03_architecture/schemas/` with a check in CI (planned). A registry server only when that check is not enough for all consumers (ADR-008).
 - Retention of exam recordings: 7 days proposed in the technical specification, to be approved by the university before the pilot.

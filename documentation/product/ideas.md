@@ -67,7 +67,7 @@ How the order was made: first what most students or teachers meet every week and
 
 ## Requirements without a building card
 
-Every requirement from FR-59 to FR-419 is named by a card or stands here. T-153 goes through this list with the owner. A wanted one becomes a card.
+Every requirement from FR-59 to FR-420 is named by a card or stands here. T-153 goes through this list with the owner. A wanted one becomes a card.
 
 | Requirement | What | Reason |
 |---|---|---|

@@ -2,14 +2,14 @@
 
 Read this when you plan capacity, choose an infrastructure component, or need to explain why the target design differs from the approved documents.
 
-Status: accepted. The owner proposed it on 28 December 2026 and reported on the same day that the supervisor agrees. The row in `docs/10_supervisor_feedback.md` is still to be written (T-003).
+Status: accepted on 28 December 2026. The owner proposed it and reported on the same day that the supervisor agrees, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
 Implementation: planned. Main holds no service and no deployment files; open pull request #31 starts everything with Docker Compose.
 
 ## Context
 
-The approved documents describe a small installation:
+Before 30 December 2026 the approved documents described a small installation:
 
-| Document on main | What it says |
+| Document | What it said |
 |---|---|
 | `docs/01_proposal/proposal.md`, section 5 | "A deployable platform (Docker Compose)" |
 | the same file, section 6, out of scope | "Multi-tenant SaaS operation, billing, Kubernetes deployment." |
@@ -26,7 +26,7 @@ On 28 December 2026 the owner removed the limit of one server.
 - Design for the best result in correctness, speed, security and clarity. The size of a server or a monthly price does not decide.
 - Every component still needs a reason and an owner. "We have the resources" is no reason.
 - A laptop runs the same images with Docker Compose. Kubernetes adds replicas, operators and policy; it adds no different code.
-- The supervisor agrees with the wider scope, Kubernetes and the defence queue included. `docs/` still has the earlier text and changes in task T-003. `project_management.md`, section 6, also asks for a YouTrack task approved in the weekly meeting; the lead creates it.
+- The supervisor agrees with the wider scope, Kubernetes and the defence queue included. Task T-003 changed `docs/`. `project_management.md`, section 6, also asks for a YouTrack task approved in the weekly meeting; the lead creates it.
 - Milestone M4 (31 January 2027) keeps its scope: one scenario on one staging server with Compose.
 
 ## Alternatives and why not
@@ -42,7 +42,7 @@ On 28 December 2026 the owner removed the limit of one server.
 - Three people operate more products. Load alone does not justify Kafka, ClickHouse or Kubernetes at about 10,000 students (estimate). Replay, isolation and safe failover do.
 - If Kubernetes has to go later, the Compose setup, the module borders and the grade rules remain valid, and only ADR-017 loses its reason.
 - The defence queue (ADR-016) was named as scope creep. It is now part of the agreed scope.
-- The performance targets of the specification (100 users, 20 events per second) need new values, reviewed by all three members.
+- The performance targets of the specification (100 users, 20 events per second) stay the condition for acceptance. Section 5.1 of the specification adds the values of the target design. All three members review that change.
 
 ## When to revisit
 
