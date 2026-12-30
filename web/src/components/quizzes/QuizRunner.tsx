@@ -85,6 +85,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
   const [shownWarning, setShownWarning] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [zeroCheckFailed, setZeroCheckFailed] = useState(false);
 
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [isPreparingSubmit, setIsPreparingSubmit] = useState(false);
@@ -103,6 +104,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
   const reloadingAttemptRef = useRef(false);
   const mountedRef = useRef(true);
   const autoSubmitTriggeredRef = useRef(false);
+  const zeroCheckFailedRef = useRef(false);
   const announcedRef = useRef<{ fiveMin: boolean; oneMin: boolean }>({
     fiveMin: false,
     oneMin: false,
@@ -255,9 +257,11 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
     lastSyncPerfRef.current = performance.now();
     if (serverAttempt.status !== "in_progress") {
       deadlinePerfMsRef.current = null;
+      zeroCheckFailedRef.current = false;
       if (mountedRef.current) {
         setRemainingMs(Math.max(0, serverAttempt.remaining_ms));
         setSyncError(null);
+        setZeroCheckFailed(false);
         setAttempt(serverAttempt);
         setIsSubmitOpen(false);
       }
@@ -268,6 +272,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
     deadlinePerfMsRef.current = performance.now() + nextRemaining;
     if (nextRemaining > 0) {
       autoSubmitTriggeredRef.current = false;
+      zeroCheckFailedRef.current = false;
+      if (mountedRef.current) {
+        setZeroCheckFailed(false);
+      }
     }
 
     const nextConfirmed: Record<string, string[]> = { ...confirmedMapRef.current };
@@ -652,6 +660,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
   const handleTimerZero = useCallback(async () => {
     if (isCheckingZeroRef.current || isSubmittingRef.current) return;
     isCheckingZeroRef.current = true;
+    zeroCheckFailedRef.current = false;
+    if (mountedRef.current) {
+      setZeroCheckFailed(false);
+    }
     try {
       const latest = await getAttempt(fetchWithAuth, attempt.id);
       if (!mountedRef.current) return;
@@ -669,9 +681,11 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
       if (!mountedRef.current) return;
       await executeSubmit(true);
     } catch {
+      // Keep autoSubmitTriggeredRef latched to avoid a 500 ms retry storm during outages.
       // Never assume time is over without hearing from the server.
-      autoSubmitTriggeredRef.current = false;
+      zeroCheckFailedRef.current = true;
       if (mountedRef.current) {
+        setZeroCheckFailed(true);
         setSyncError(
           "Could not confirm remaining time with the server. Check your connection and retry.",
         );
@@ -773,6 +787,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
     };
 
     const handleOnline = () => {
+      if (zeroCheckFailedRef.current) {
+        void handleTimerZeroRef.current();
+        return;
+      }
       void reloadFromServerRef.current();
     };
 
@@ -1032,7 +1050,9 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
           </div>
           <button
             type="button"
-            onClick={() => void reloadAttemptFromServer()}
+            onClick={() =>
+              void (zeroCheckFailed ? handleTimerZero() : reloadAttemptFromServer())
+            }
             disabled={isSyncing}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
           >

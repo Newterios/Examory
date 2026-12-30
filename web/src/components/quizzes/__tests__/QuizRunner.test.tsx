@@ -630,4 +630,104 @@ describe("QuizRunner", () => {
     expect(screen.getByText("Attempt time ended")).toBeInTheDocument();
     expect(screen.getByText("2 / 6")).toBeInTheDocument();
   });
+
+  it("does not storm GET requests when server check fails at timer zero and retries on button or online", async () => {
+    vi.useFakeTimers();
+    let getCalls = 0;
+    let submitCalls = 0;
+
+    fetchWithAuthMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith("/shown")) {
+        return Promise.resolve(
+          jsonResponse({ question_id: "q1", first_shown_at: "2026-12-26T10:20:00Z" }),
+        );
+      }
+      if (url === "/api/quizzes/v1/attempts/att-1" && (init?.method ?? "GET") === "GET") {
+        getCalls += 1;
+        if (getCalls === 1) {
+          return Promise.resolve(problemResponse(503, "service_unavailable"));
+        }
+        return Promise.resolve(jsonResponse(makeAttempt({ remaining_ms: 0 })));
+      }
+      if (url.endsWith("/submit")) {
+        submitCalls += 1;
+        return Promise.resolve(
+          jsonResponse({
+            attempt_id: "att-1",
+            status: "timed_out",
+            finished_at: "2026-12-26T10:30:00Z",
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+
+    render(<QuizRunner initialAttempt={makeAttempt({ remaining_ms: 1_000 })} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_500);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(getCalls).toBe(1);
+    expect(submitCalls).toBe(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Could not confirm remaining time/i,
+    );
+
+    // Advance 5 more seconds: must NOT retry every 500 ms
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+      await Promise.resolve();
+    });
+    expect(getCalls).toBe(1);
+    expect(submitCalls).toBe(0);
+
+    // Explicit Retry sync triggers a fresh check and submits once server confirms time is over
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry sync" }));
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getCalls).toBe(2);
+    expect(submitCalls).toBe(1);
+    expect(screen.getByText("Attempt time ended")).toBeInTheDocument();
+  });
+
+  it("retries timer-zero server check once when online event fires after failure", async () => {
+    vi.useFakeTimers();
+    let getCalls = 0;
+
+    fetchWithAuthMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith("/shown")) {
+        return Promise.resolve(
+          jsonResponse({ question_id: "q1", first_shown_at: "2026-12-26T10:20:00Z" }),
+        );
+      }
+      if (url === "/api/quizzes/v1/attempts/att-1" && (init?.method ?? "GET") === "GET") {
+        getCalls += 1;
+        if (getCalls === 1) {
+          return Promise.reject(new TypeError("Offline"));
+        }
+        return Promise.resolve(jsonResponse(makeAttempt({ remaining_ms: 15_000 })));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+
+    render(<QuizRunner initialAttempt={makeAttempt({ remaining_ms: 1_000 })} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+      await Promise.resolve();
+    });
+    expect(getCalls).toBe(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getCalls).toBe(2);
+    expect(screen.getByTestId("quiz-timer")).toHaveTextContent("00:15");
+  });
 });
