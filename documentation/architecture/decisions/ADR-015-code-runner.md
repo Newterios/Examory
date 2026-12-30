@@ -2,7 +2,7 @@
 
 Read this when you work on coding tasks, hidden tests or anything that executes code written by a student.
 
-Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
+Status: accepted on 30 December 2026. The owner proposed it on 28 December 2026. The supervisor leaves technical decisions to the team, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
 Implementation: planned. No branch runs student code.
 
 ## Context

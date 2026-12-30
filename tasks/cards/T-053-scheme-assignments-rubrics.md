@@ -15,9 +15,9 @@ A run has one grading scheme with weights that sum up. A teacher drafts, edits a
 
 ## Do
 
-1. Work in `services/core/internal/academics`. Requirements: FR-105 to FR-118 in `documentation/product/requirements/assignments.md`.
+1. Work in `services/core/internal/academics`. Requirements: FR-105 to FR-118 and FR-420 in `documentation/product/requirements/assignments.md`.
 2. Add the scheme: `scheme` (run, version, state) and `component` (parent, key, title, weight, operator, `keep_best`, `min_percent`). Operators are `weighted`, `points`, `best_of` and `leaf`; free formulas are not accepted. Keys are unique per scheme, one scheme per run is approved, weights of one node sum to 100 at approval (deferred trigger). A trigger must also refuse a changed weight under an approved scheme.
-3. Extend `assignment`: run, key, component, kind `text`, `file`, `code`, `live_code`, `quiz`, `uml`, `project` or `offline`, state `draft`, `published` or `archived`. `offline` needs no submission. Projects have parts with their own points.
+3. Extend `assignment`: run, key, component, kind `text`, `file`, `code`, `live_code`, `quiz`, `uml`, `project` or `offline`, state `draft`, `published` or `archived`. `offline` needs no submission. Projects have parts with their own deadline, criteria and points (FR-420).
 4. Add rules of the assignment: defence `none`, `optional` or `required`; attempts and whether `last` or `best` counts; late policy `per_day`, `max`, `cutoff`; team size (1 for a quiz); accepted types, size and number of files; allowed use of AI tools as text; a switch that forbids uploads by agents.
 5. Add `rubric_version` and `criterion`: key, title, maximum, optional levels, stage `work` or `defence`. Publication is refused when the criteria of a stage do not sum to its points, when a defence of `none` has points, or when a graded assignment has no component or no criteria. Name both numbers in the error.
 6. Define what a missing part means, because totals depend on it. `optional` needs a choice: `bonus` (defence points on top, up to the maximum) or `scaled` (work points scaled to the full maximum). `required` keeps the total open. Store the choice, T-064 calculates with it.
@@ -36,6 +36,7 @@ A run has one grading scheme with weights that sum up. A teacher drafts, edits a
 - A student sees criteria with points, the defence part, own deadline, attempts and late rule in one answer before the first submission.
 - A teacher corrects a mistyped deadline of a published assignment and the student's next read shows it.
 - After `FreezeRubric` an edit gives version 2, and an earlier submission still shows version 1.
+- A project with two parts keeps a deadline for each part, and a late first part does not change the state of the second (FR-420).
 - An override of the maximum points for one group is refused.
 - The data move run twice changes nothing, and the counts of submissions before and after are equal.
 

@@ -3,13 +3,13 @@
 Read this at the start of every session. It says only what is true today. Claude Code prints the marked block by itself.
 
 <!-- session:start -->
-Checked against origin/main c5d02ff on 2026-12-28.
+Checked against origin/main 1ad0f20 on 2026-12-30.
 
 - Main holds documents, the behaviour simulator (`sim/`) and offline ML (`ml/`). It has no platform service, no web client.
 - 36 pull requests are open. The platform core is #31 (auth, quizzes, grading, anomaly scorer, gateway, `Makefile`). Everything else builds on it. Order and defects: `documentation/state/pull-requests.md`.
 - Next milestone M4, 31 January 2027, on staging: a student signs in, opens a course, takes a quiz; the scorer raises a signal; the teacher sees the evidence and decides.
-- Present phase: 0, land what exists. T-001 (this workspace) is merged. T-003 is in progress on its own branch: the privacy part is done there, the wider scope in `docs/` is not. Next are T-002, T-006 and T-007 on `tasks/BOARD.md`.
-- The target design (`documentation/architecture/overview.md`) is planned, not built. The owner dropped the one-server limit on 28 December 2026; the supervisor agrees with the wider scope, and `docs/` still describes one server until T-003.
+- Present phase: 0, land what exists. T-001 (this workspace) is merged. The privacy part of T-003 is merged (#73); its second part, the wider scope in `docs/`, is in review on the branch `T-003-wider-scope`. Next are T-002, T-006 and T-007 on `tasks/BOARD.md`.
+- The target design (`documentation/architecture/overview.md`) is planned, not built. Decision records ADR-001 to ADR-023 are accepted; some wait for the university, a lawyer or a hosting offer (`documentation/architecture/decisions/README.md`). The acceptance of the diploma still rests on FR-1 to FR-58 and on 100 users.
 - No detector in an open pull request keeps a 5 % false-positive rate on a quiz it has not seen. Signals in a demo are labelled as not calibrated. Numbers: `documentation/ml/results-today.md`.
 - `main` is not protected on GitHub. CI has no job for `web/` and `analytics/`.
 - Paper deadline for IEEE SIST 2027: 12 February 2027 (`docs/11_paper/sist2027/README.md`).

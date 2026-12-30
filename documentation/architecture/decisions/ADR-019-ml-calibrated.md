@@ -2,7 +2,7 @@
 
 Read this when you add a detector, change a threshold, publish a signal or send data to a GPU service.
 
-Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
+Status: accepted on 30 December 2026. The owner proposed it on 28 December 2026. The supervisor leaves technical decisions to the team, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
 Implementation: partly offline. The calibration study of 22 December 2026 is on a branch without a pull request. The live scorer in open pull request #31 is not calibrated; #39 replaces its model with rules and is a draft.
 
 ## Context

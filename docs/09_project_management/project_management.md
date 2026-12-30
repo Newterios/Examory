@@ -15,9 +15,11 @@ Rules (from the repository README): branch `LMS-N-slug`, commit prefix `LMS-N:`,
 
 | Member | Area | Stage-1 deliverables | Stage-2 tasks |
 |--------|------|----------------------|---------------|
-| Kaiyrbekuly Aitbek (lead) | Architecture, event contract, platform core (Go: `auth`, `quizzes`, `assignments`, `grading` first), infrastructure, CI, Windows agent (stage 3), reviews, submissions | LMS-1…4, 11, 21, 22, 26…32 | LMS-12…14 core services; JSON schemas; LMS-34, 36, 37 |
-| Shadiyarbek Syrym | Requirements, UML, UX, **web client (Next.js: course, assignment, quiz, grading and review screens)**, personalized analytics, variant-leak detection | LMS-5…7, 20, 23, 25 | LMS-15, 16 analytics module and dashboards; web client screens of the M4 scenario |
-| Akhanov Yerdaulet | ML: integrity, anomaly detection, proctoring, datasets, evaluation | LMS-8…10, 17…19, 24, 25 | PAN-PC-11 evaluation, ablations, AI-text experiments |
+| Kaiyrbekuly Aitbek (lead) | Architecture, event contract, platform core (Go: `auth`, `quizzes`, `grading` first, later `core`, `exam` and `gradebook`), infrastructure, security, CI, Windows agent (stage 3), reviews, submissions | LMS-1…4, 11, 21, 22, 26…32 | LMS-12…14 core services; JSON schemas; LMS-34, 36, 37 |
+| Shadiyarbek Syrym | Requirements, UML, UX, **web client (Next.js: course, assignment, quiz, grading and review screens)**, personalized analytics, variant-leak detection, campus map | LMS-5…7, 20, 23, 25 | LMS-15, 16 analytics module and dashboards; web client screens of the M4 scenario |
+| Akhanov Yerdaulet | ML: integrity, anomaly detection, proctoring, datasets, evaluation; integrity services; supporting Go services (`courses`, `assignments`, `notifications`, `event-collector`) | LMS-8…10, 17…19, 24, 25 | PAN-PC-11 evaluation, ablations, AI-text experiments; services named on the task board |
+
+Since 28 December 2026 the owner of each task is on the [task board](../../tasks/BOARD.md); YouTrack mirrors it.
 
 ## 3. Milestones
 
@@ -55,10 +57,12 @@ The winter exam session falls inside stage 2, so M4 is defined as one complete s
 | R4 | Consent and personal-data compliance for webcam/agent not approved by the university in time | Medium | High | Consent flow, retention schedule and agent allowlist in TS; data-processing approval request submitted before M3 (LMS-36); if video capture is not approved, FR-52 (`should`) is accepted with a fixture and the pilot runs with consent + agent signals only, which is "done" for MVP | Kaiyrbekuly |
 | R5 | Open datasets unavailable or licence-restricted (PAN-PC-11 download, BigCloneBench sign-in) | Medium | Medium | Scripts with checksum; alternative corpora listed in datasets.md; synthetic text pairs as fallback | Akhanov |
 | R6 | Windows client agent flagged by antivirus or unstable across machines | Medium | Medium | Signed binary, read-only monitoring, explicit allowlist of checks; agent optional per exam | Kaiyrbekuly |
-| R7 | Single VPS cannot run Kafka + 4 stores + services | Medium | Medium | KRaft single node, resource limits; fallback to NATS JetStream (D2) | Kaiyrbekuly |
+| R7 | The staging server cannot run Kafka, the stores and all services together | Medium | Medium | First step: one Kafka broker, resource limits, Compose profiles that start only what a task needs (planned, T-030); a larger server is allowed since 28 Dec 2026 (ADR-001). Measurement LMS-34 | Kaiyrbekuly |
 | R8 | Team member overload (course load, GPA conditions of the School) | Medium | High | Weekly task review on the board; tasks sized to ≤ 1 week; redistribute via YouTrack | All |
 | R9 | Supervisor feedback arrives late for a checkpoint | Low | Medium | Send materials ≥ 5 days before each checkpoint; record feedback in `docs/10_supervisor_feedback.md` | Kaiyrbekuly |
-| R10 | Scope creep (deepfake detection, mobile apps, lab-defense queue) | Medium | Medium | Out-of-scope list in the proposal; deepfake removed from the architecture (23 Oct 2026); new features only through a backlog task with an owner and a milestone (e.g. LMS-33) | Kaiyrbekuly |
+| R10 | Scope creep. The scope grew on 28 Dec 2026 (defence queue, excuses, code tasks, Kubernetes) | High | High | The acceptance rests on FR-1 to FR-58; M4 keeps its scope (§3a). Work beyond that needs a card with an owner and a phase on the task board. Mobile apps and deepfake detection stay out of scope | Kaiyrbekuly |
+| R11 | Three people cannot operate the products of the target design (Kubernetes, Keycloak, ClickHouse and others) | Medium | High | Each product needs an owner, an upgrade date and a rehearsed failure (ADR-017); Compose keeps working as the way back; products arrive phase by phase | Kaiyrbekuly |
+| R12 | No hosting in Kazakhstan with three failure domains, or no hosts with KVM for student code | Medium | High | Ask providers for a written answer; until then only the loss of one node is claimed, and no student code runs in production (ADR-015, ADR-017) | Kaiyrbekuly |
 
 ## 5. Dependencies
 
@@ -66,13 +70,16 @@ The winter exam session falls inside stage 2, so M4 is defined as one complete s
 |------------|------------|--------|
 | Supervisor review of TS and architecture | M3 | Received 23 Oct 2026, five points, responses in docs/10_supervisor_feedback.md (LMS-31) |
 | Source of real anonymized quiz logs | Detector evaluation (M4), research contribution | To decide at the next weekly meeting (LMS-36) |
-| Resource measurement of the full stack on the VPS | M4 | LMS-34 |
+| Resource measurement of the full stack on the staging server | M4 | LMS-34 |
+| Hosting offer in Kazakhstan for the target | Phase 6 of the task board | No offer confirmed |
 | University decision on consent and retention policy | Exam sessions pilot (M6) | To request at M3 |
 | PAN-PC-11 and BigCloneBench access | Integrity evaluation (M4) | Download scripts ready; corpora not fetched yet |
 | Figma mockups | UX section, frontend work (M4) | Done (LMS-23, PR #20) |
 | Teachers for the pilot course | M7 | To agree with the School in stage 3 |
-| VPS for staging | M4 | Existing server (aitbek.tech) to be re-provisioned |
+| Server for staging | M4 | Existing server (aitbek.tech) to be re-provisioned |
 
 ## 6. Change management
 
 Changes to the event contract or the technical specification go through a PR reviewed by all three members; the changelog in `events.md` §6 and the version line of the TS record them. Scope changes require a YouTrack task approved in the weekly meeting and, if they affect milestones, a note to the supervisor.
+
+30 December 2026: scope and target architecture extended after the agreement of the supervisor ([feedback log](../10_supervisor_feedback.md), row 6). Milestones and their dates did not change.

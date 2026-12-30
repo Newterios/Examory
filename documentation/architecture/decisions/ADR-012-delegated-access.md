@@ -2,7 +2,7 @@
 
 Read this when you open a route for an AI agent, the command line, the bot or the Mini App.
 
-Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
+Status: accepted on 30 December 2026. The owner proposed it on 28 December 2026. The supervisor leaves technical decisions to the team, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
 Implementation: planned. The access token in open pull request #31 has one audience, a role and a group. It has no client, actor or scope.
 
 ## Context
