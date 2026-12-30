@@ -34,6 +34,11 @@ type Config struct {
 	DeliveryTimeout time.Duration
 	// AllowAutoTopicCreation lets the client create missing topics (dev only).
 	AllowAutoTopicCreation bool
+	// RebalanceTimeout is how long the members of a consumer group may finish
+	// their batch before a rebalance goes on without them (default 60s). A
+	// member that is slower loses its partitions: its commit fails and the
+	// records are delivered again.
+	RebalanceTimeout time.Duration
 }
 
 func (c Config) opts() []kgo.Opt {
@@ -110,11 +115,15 @@ func NewGroupClient(cfg Config, group string, topics ...string) (*kgo.Client, er
 	if len(cfg.Brokers) == 0 || group == "" || len(topics) == 0 {
 		return nil, errors.New("kafkax: brokers, group and topics are required")
 	}
+	if cfg.RebalanceTimeout <= 0 {
+		cfg.RebalanceTimeout = 60 * time.Second
+	}
 	o := append(cfg.opts(),
 		kgo.ConsumerGroup(group),
 		kgo.ConsumeTopics(topics...),
 		kgo.DisableAutoCommit(),
 		kgo.BlockRebalanceOnPoll(),
+		kgo.RebalanceTimeout(cfg.RebalanceTimeout),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		kgo.FetchMaxBytes(16<<20),
 	)

@@ -27,7 +27,7 @@ All errors are RFC 9457 problems (`application/problem+json`) with a stable `cod
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | POST | `/v1/auth/login` | — | `{email, password}` → session (below) + refresh cookie. 401 `invalid_credentials`, 429 `account_locked`/`rate_limited` |
-| POST | `/v1/auth/refresh` | refresh cookie | rotates the cookie, returns a new session. Replay of a rotated cookie → 401 and the whole session family is revoked |
+| POST | `/v1/auth/refresh` | refresh cookie | rotates the cookie, returns a new session. Replay of a rotated cookie → 401 and the whole session family is revoked. 503 `unavailable`: a store did not answer and the cookie is unchanged; send the same request again. Only if Redis was lost in the middle of the rotation, the repeated request ends the session with 401 |
 | POST | `/v1/auth/logout` | refresh cookie | 204; revokes the session family, clears the cookie. Idempotent |
 | GET | `/.well-known/jwks.json` | — | Ed25519 public keys (`Cache-Control: public, max-age=300`) |
 | GET | `/v1/me` | bearer | the caller's account |
@@ -82,7 +82,7 @@ Payloads carry identifiers only — no e-mail or names (NFR-9). `context.group_i
 | `AUTH_JWT_KID` | RFC 7638 thumbprint | key id of the signing key |
 | `AUTH_JWT_EXTRA_PUBLIC_KEYS` | — | `kid=base64url(pub),…` served in the JWKS for rotation |
 | `AUTH_DEV_MODE` | `false` | allows an ephemeral signing key (logged as a loud warning), Kafka topic auto-creation, no HSTS |
-| `AUTH_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | — | creates the first admin if no active admin exists; remove the password afterwards |
+| `AUTH_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | — | creates the first admin if no active admin exists; remove the password afterwards. If the address is registered already, that account becomes an active admin again: it leaves its group, its earlier sessions end, it keeps its own password (change it if it may be known to somebody else), and `admin.bootstrap_restored` is audited |
 | `AUTH_TRUSTED_PROXIES` | none | CIDRs whose `X-Forwarded-For` is trusted (the gateway) |
 | `AUTH_CORS_ORIGINS` | none | exact origins; also accepted by the CSRF Origin check |
 | `AUTH_COOKIE_SECURE` | `true` | set `false` only for plain-HTTP development on a non-localhost host |
@@ -112,7 +112,7 @@ docker build -f auth/Dockerfile -t examory/auth:dev ..      # from services/auth
 
 Passwords: Argon2id, m=19456 KiB, t=2, p=1 (OWASP), 16-byte random salt, 32-byte key, PHC string; constant-time comparison; parameters in stored hashes are parsed with caps (≤ 256 MiB, ≤ 10 iterations) so a tampered row cannot exhaust memory; hashes are upgraded on the next successful login when parameters change. Policy: 12–128 characters, ≤ 256 bytes, not equal to the e-mail; no composition rules.
 
-Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in Redis; one atomic Lua script rotates on every use and detects reuse; families have a 30-day absolute lifetime; refresh re-reads the account from Postgres (deactivated → 401, role/group changes applied).
+Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in Redis; one atomic Lua script rotates on every use and detects reuse; families have a 30-day absolute lifetime; refresh re-reads the account from Postgres before it rotates the token (deactivated → 401 and the family is revoked, role/group changes applied; Postgres not reachable → 503 and nothing changes).
 
 | Threat | Mitigation |
 |---|---|
@@ -124,7 +124,7 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 | XSS stealing tokens | refresh token only in an `HttpOnly; Secure; SameSite=Strict; Path=/v1/auth` cookie; access token short-lived (10 min) |
 | CSRF | cookie only sent to `/v1/auth/*` and `SameSite=Strict`; requests with a foreign `Origin` are rejected (403); refresh body tokens are never accepted; all other APIs use bearer tokens |
 | JWT forgery / algorithm confusion | EdDSA only (`alg` allow-list), required `kid` lookup, `typ=at+jwt`, issuer/audience/exp/nbf/iat checks, 30 s leeway, max lifetime check (platform/authn) |
-| Privilege escalation | admin routes require role `admin` at the router and again in every use case; admins cannot demote/deactivate themselves; the last admin cannot be removed; only students can be group members (also enforced by DB triggers) |
+| Privilege escalation | admin routes require role `admin` in the token at the router, and every use case then requires that the stored account is an active admin at this moment (changes check it inside their transaction, a refused change is audited as `denied`); one active admin always remains, also when admins change each other at once; admins cannot demote/deactivate themselves; the last admin cannot be removed; only students can be group members (also enforced by DB triggers) |
 | IDOR on ids | `/v1/me` uses only the token subject; ids in paths are validated UUIDs; admin-only object routes |
 | SQL injection | static, parameterized SQL only (pgx) |
 | Secrets in logs | slog redaction of sensitive keys; tokens, passwords and hashes are never logged; query strings not logged; audit details contain only ids and counters |
@@ -149,7 +149,7 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 
 ## Known limitations
 
-- Access tokens are stateless: after logout, deactivation or a role change, an already issued access token stays valid until it expires (≤ 10 min). There is no access-token denylist.
+- Access tokens are stateless: after logout, deactivation or a role change, an already issued access token stays valid until it expires (≤ 10 min) for `/v1/me` and for other services. The admin routes of auth do not trust it: they read the account. There is no access-token denylist.
 - No grace window for concurrent refreshes: two tabs refreshing with the same cookie at the same moment trigger reuse detection and both sessions end (secure default; may annoy users).
 - No MFA, no password reset / change endpoint, no self-service profile updates yet.
 - No TLS in local development (the gateway listens on plain HTTP); `Secure` cookies work on `localhost` in browsers. Staging must terminate TLS (NFR-4).

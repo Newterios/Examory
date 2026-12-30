@@ -59,7 +59,7 @@ func mapErr(err error) error {
 	case code == db.CodeUniqueViolation && constraint == "reviews_reviewer_id_idempotency_key_key":
 		return domain.ErrIdempotencyReuse
 	case code == db.CodeRaiseException:
-		return fmt.Errorf("%w (%v)", domain.ErrAlreadyReviewed, err)
+		return fmt.Errorf("%w (%w)", domain.ErrAlreadyReviewed, err) // the consumer needs the SQLSTATE
 	}
 	return err
 }
@@ -268,10 +268,11 @@ func (x *tx) Reject(ctx context.Context, r app.Rejected) error {
 
 func truncate(s string, n int) string { return safeText(s, n) }
 
-// safeText returns valid UTF-8 of at most n runes (Postgres rejects invalid
-// UTF-8 in text columns; dead-letter excerpts may be arbitrary bytes).
+// safeText returns valid UTF-8 without zero bytes of at most n runes
+// (PostgreSQL refuses both in text columns; dead-letter excerpts may be
+// arbitrary bytes).
 func safeText(s string, n int) string {
-	s = strings.ToValidUTF8(s, "\uFFFD")
+	s = strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "")
 	if utf8.RuneCountInString(s) <= n {
 		return s
 	}

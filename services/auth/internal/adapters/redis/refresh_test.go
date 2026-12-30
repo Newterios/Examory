@@ -130,3 +130,60 @@ func TestLockout(t *testing.T) {
 		t.Fatal("failure window did not expire")
 	}
 }
+
+func TestLookupReadsWithoutChangingTheFamily(t *testing.T) {
+	mr, s, _ := setup(t)
+	ctx, now := context.Background(), time.Now()
+	look := func(h string, want app.RefreshOutcome) {
+		t.Helper()
+		before := mr.Dump()
+		r, err := s.Lookup(ctx, h)
+		if err != nil || r.Outcome != want {
+			t.Fatalf("lookup %s: %+v %v, want outcome %d", h, r, err, want)
+		}
+		if want != app.RefreshInvalid && (r.UserID != "u1" || r.FamilyID != "f1") {
+			t.Fatalf("lookup %s: %+v", h, r)
+		}
+		if mr.Dump() != before {
+			t.Fatalf("lookup %s changed the store", h)
+		}
+	}
+	if err := s.Create(ctx, "u1", "f1", "h1", now); err != nil {
+		t.Fatal(err)
+	}
+	look("unknown", app.RefreshInvalid)
+	look("h1", app.RefreshOK)
+	if r, err := s.Rotate(ctx, "h1", "h2", now); err != nil || r.Outcome != app.RefreshOK {
+		t.Fatalf("rotate after lookup: %+v %v", r, err)
+	}
+	look("h1", app.RefreshReused)
+	look("h2", app.RefreshOK) // looking at a reused token revokes nothing
+	if r, _ := s.Rotate(ctx, "h1", "h3", now); r.Outcome != app.RefreshReused {
+		t.Fatalf("reuse not detected: %+v", r)
+	}
+	look("h2", app.RefreshRevoked)
+}
+
+// The Redis client repeats a script whose reply was lost. The repeated call
+// carries the same new token, which nobody else knows.
+func TestRepeatedRotationWithTheSameNewTokenIsNotReuse(t *testing.T) {
+	_, s, _ := setup(t)
+	ctx, now := context.Background(), time.Now()
+	if err := s.Create(ctx, "u1", "f1", "h1", now); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 2 {
+		if r, err := s.Rotate(ctx, "h1", "h2", now); err != nil || r.Outcome != app.RefreshOK || r.UserID != "u1" {
+			t.Fatalf("call %d: %+v %v", i+1, r, err)
+		}
+	}
+	if r, _ := s.Rotate(ctx, "h2", "h3", now); r.Outcome != app.RefreshOK {
+		t.Fatalf("the new token must work: %+v", r)
+	}
+	if r, _ := s.Rotate(ctx, "h1", "h4", now); r.Outcome != app.RefreshReused {
+		t.Fatalf("another new token means reuse: %+v", r)
+	}
+	if r, _ := s.Rotate(ctx, "h1", "h2", now); r.Outcome != app.RefreshRevoked {
+		t.Fatalf("a revoked family stays revoked: %+v", r)
+	}
+}

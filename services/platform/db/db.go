@@ -70,10 +70,20 @@ type TxBeginner interface {
 	BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error)
 }
 
+// AcquireTimeout limits how long InTx waits for a free connection and BEGIN.
+// pgxpool has no such setting of its own.
+const AcquireTimeout = 5 * time.Second
+
 // InTx runs fn in a READ COMMITTED transaction, committing on nil error and
-// rolling back otherwise (also on panic, which is re-raised).
+// rolling back otherwise (also on panic, which is re-raised). It gives up
+// after AcquireTimeout when the pool has no free connection. fn must not use
+// the pool: a second connection inside a transaction can exhaust it.
 func InTx(ctx context.Context, b TxBeginner, fn func(pgx.Tx) error) (err error) {
-	tx, err := b.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	// The limited context covers only the wait for a connection and BEGIN; pgx
+	// does not keep it for the transaction, so it can be released right away.
+	bctx, cancel := context.WithTimeout(ctx, AcquireTimeout)
+	tx, err := b.BeginTx(bctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	cancel()
 	if err != nil {
 		return fmt.Errorf("db: begin: %w", err)
 	}
