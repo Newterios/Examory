@@ -1,0 +1,16 @@
+#!/bin/sh
+# usage: check-messages <git rev-list arguments>. Fails when a commit message carries AI attribution. Used by pre-push and CI.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+bad=0
+for sha in $(git rev-list --no-merges "$@"); do
+  git log -1 --format=%B "$sha" | awk '{ l[NR]=$0 } END { n=NR; while (n>0 && l[n] ~ /^[[:space:]]*$/) n--; for (i=1;i<=n;i++) print l[i] }' > "$tmp/a"
+  cp "$tmp/a" "$tmp/b"
+  if ! "$here/commit-msg" "$tmp/b" 2>/dev/null || ! cmp -s "$tmp/a" "$tmp/b"; then
+    echo "AI attribution in commit $(git log -1 --format='%h %s' "$sha"). Reword it: git commit --amend, or git rebase -i." >&2
+    bad=1
+  fi
+done
+exit $bad
