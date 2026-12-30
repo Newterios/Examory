@@ -21,7 +21,7 @@ In each of the two branches first bring `origin/main` in (`git merge origin/main
 2. #35, branch `LMS-38-stage2-backlog`, base `main`. It adds `docs/09_project_management/backlog_stage2_ml.md` with the cards E-00 to E-23. It has no review.
 3. In #35 add one line directly under the title: "Replaced on 28 December 2026 by the task board in `tasks/BOARD.md`. This page stays as the record of how stage 2 was planned." Use a relative link to the board.
 4. Leave the old rules in the text, for example the order of work and branch names. Practice differed: the branches are named `E-NN`, most target `main`. The new line covers this.
-5. The backlog calls Yerdaulet the owner of seven Go services or features, while `docs/09_project_management/project_management.md` gives him only ML work. Do not correct it here; T-003 updates the responsibilities. Say so in the pull request.
+5. The backlog calls Yerdaulet the owner of seven Go services or features. `docs/09_project_management/project_management.md` names supporting Go services in this area since T-003, so nothing has to be corrected.
 6. Check the relative links in the new page: `project_management.md`, `../08_verification/verification_plan.md`.
 7. Ask one member other than the author for a review of #35.
 8. Ask the user for a yes for each merge. Merge #62 first, then #35, with merge commits.

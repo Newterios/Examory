@@ -31,7 +31,7 @@ A whole class behind one address can send client events during a quiz, and each 
 7. Rejected events: T-006 made the shared consumer retry temporary errors. Set the hook `Rejected` in `notifications/main.go` and store topic, partition, offset, event id, type, reason and value in a new table `rejected_events`, unique by topic, partition and offset. The producer check on `env.Producer` stays.
 8. One failed course check (`List`). A course id that is not a UUID, or a slow `courses`, turns the whole page into 503. Leave out only the deadline notices that cannot be checked, add `"partial": true` to the page, and return the rest. A malformed course id counts as not allowed. Never show an unchecked deadline.
 9. Filter before the database: the consumer opens a transaction for each `quiz.answered`. Look at the `event_type` header first and skip types the inbox does not use.
-10. `docs/03_architecture/architecture.md` line 61 names MongoDB for notifications. Correct it to PostgreSQL if the owner agrees to change `docs/`.
+10. `docs/03_architecture/architecture.md` names PostgreSQL for notifications since T-003. Check that the merged service agrees.
 11. CI: build and start both images. One client event goes through the gateway to `lms.exams`. One `grade.assigned` from a real grade appears in the inbox of the right student.
 12. Contract: `client.*` schemas and `deadline_at` need three approvals.
 

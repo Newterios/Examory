@@ -27,7 +27,7 @@ The comparisons below were made for the first step: one server, 100 users, 20 ev
 | D3a | Node.js for analytics | stays, reads ClickHouse | [ADR-009](../../documentation/architecture/decisions/ADR-009-analytics-clickhouse.md) |
 | D4 | REST outside. The services in open pull requests also use REST inside | REST outside, Protobuf contracts with Connect inside | [ADR-008](../../documentation/architecture/decisions/ADR-008-events-and-apis.md) |
 | D5 | Python | stays; a detector states its false-positive rate or answers "not enough data" | [ADR-019](../../documentation/architecture/decisions/ADR-019-ml-calibrated.md) |
-| D6 | Next.js | stays; its server keeps the session and the tokens, the public site is separate | [ADR-006](../../documentation/architecture/decisions/ADR-006-web-bff.md), [ADR-020](../../documentation/architecture/decisions/ADR-020-public-and-app-hosts.md) |
+| D6 | Next.js | stays; its server keeps the session and the tokens, the public site is separate, charts use Observable Plot | [ADR-006](../../documentation/architecture/decisions/ADR-006-web-bff.md), [ADR-020](../../documentation/architecture/decisions/ADR-020-public-and-app-hosts.md) |
 
 ## D1. Core service platform
 

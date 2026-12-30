@@ -9,7 +9,7 @@ This page and the pages in `requirements/` say what Examory must do beyond the f
 | Document | Holds | Status |
 |---|---|---|
 | `docs/02_requirements/technical_specification.md`, version 1.2 of 30 December 2026 | FR-1 to FR-58, NFR-1 to NFR-16, AC-1 to AC-12, events, retention | formal document of the diploma, on main |
-| this page and `requirements/` | FR-59 to FR-420, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026, planned; the supervisor agrees with the wider scope ([feedback log](../../docs/10_supervisor_feedback.md), row 6) |
+| this page and `requirements/` | FR-59 to FR-420, NFR-17 to NFR-40, AC-13 to AC-26 | proposal of the owner of 28 December 2026 (FR-420 added on 30 December), planned; the supervisor agrees with the wider scope ([feedback log](../../docs/10_supervisor_feedback.md), row 6) |
 
 - Version 1.1 decides the acceptance of the diploma. No requirement here becomes a condition for it or for milestone M4 of 31 January 2027.
 - Version 1.2 only adds targets in its section 5.1. The requirements and acceptance criteria are those of version 1.1, so "version 1.1" on this page and in the cards means both.

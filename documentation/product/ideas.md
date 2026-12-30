@@ -93,7 +93,7 @@ Some requirements are named by a card that comes after the diploma or only when 
 - T-153: FR-103 (Moodle course), FR-407 (public demo) and the teacher functions behind the switch of FR-342.
 - FR-246 has a player in T-075. Own storage of video has no design yet.
 
-Three question types of [exams.md](requirements/exams.md) have no card either: marking a place on a picture (should), formula and audio answer (could). They follow after the types of T-087, T-085 and T-154.
+Six question types of [exams.md](requirements/exams.md) have no card either: a code question inside a quiz (must), an SQL question, marking a place on a picture and a diagram (should), formula and audio answer (could). T-091 and T-085 build code tasks and diagrams only as assignments, so the code question needs a card before FR-253 can be accepted. They follow after the types of T-087, T-085 and T-154.
 
 ## Decided against
 

@@ -62,7 +62,7 @@ Design and implement an event-driven learning management platform in which learn
 - Exam sessions with webcam presence analysis and a Windows client agent (process, virtual camera, remote access, VM and screen-recorder detection) during consented exams only.
 - Evaluation on synthetic and open datasets plus one pilot course with consented participants.
 
-**Wider scope (planned).** The supervisor agrees with it, Kubernetes and the defence queue included, as reported in December 2026.
+**Wider scope (planned).** The supervisor agrees with it, Kubernetes and the defence queue included, as reported in December 2026. The team's list of that scope:
 - Defence queue with a verifiable draw, excused absence, timetable, more assignment and question types, code tasks, command line, MCP and Telegram channels, public site and campus map: requirements FR-59 to FR-420 in [specification.md](../../documentation/product/specification.md).
 - Deployment on Kubernetes without the limit of one server.
 - The acceptance of the diploma still rests on FR-1 to FR-58, NFR-1 to NFR-16 and AC-1 to AC-12. A part of the wider scope that is not finished is reported as not finished.
