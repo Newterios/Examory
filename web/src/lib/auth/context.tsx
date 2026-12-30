@@ -16,6 +16,7 @@ import {
   logout as apiLogout,
   refreshSession,
 } from "./api";
+import { authNavigation } from "./navigation";
 import type { AuthSession, AuthUser } from "./types";
 
 const AUTH_BROADCAST_CHANNEL = "examory-auth";
@@ -218,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           (event.data as { type?: unknown }).type === "signed_out"
         ) {
           clearSession();
+          authNavigation.replaceLocation("/login");
         }
       };
       authChannelRef.current = channel;

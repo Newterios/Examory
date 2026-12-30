@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "../context";
+import { authNavigation } from "../navigation";
 import type { AuthSession } from "../types";
 
 const initialSession: AuthSession = {
@@ -507,7 +508,10 @@ describe("AuthProvider", () => {
     expect(MockBroadcastChannel.sentMessages).toHaveLength(0);
   });
 
-  it("broadcasts token-free signed_out on confirmed logout and logs out the other tab", async () => {
+  it("broadcasts token-free signed_out on confirmed logout and reloads /login in the other tab", async () => {
+    const locationReplaceSpy = vi
+      .spyOn(authNavigation, "replaceLocation")
+      .mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse(initialSession))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -528,6 +532,7 @@ describe("AuthProvider", () => {
     expect(tabA.result.current.accessToken).toBeNull();
     expect(tabB.result.current.user).toBeNull();
     expect(tabB.result.current.accessToken).toBeNull();
+    expect(locationReplaceSpy).toHaveBeenCalledWith("/login");
 
     expect(MockBroadcastChannel.sentMessages).toEqual([
       { name: "examory-auth", data: { type: "signed_out" } },
@@ -535,6 +540,7 @@ describe("AuthProvider", () => {
     const serialized = JSON.stringify(MockBroadcastChannel.sentMessages);
     expect(serialized).not.toContain("token-initial");
     expect(serialized.toLowerCase()).not.toContain("token");
+    locationReplaceSpy.mockRestore();
   });
 
   it("ignores stale in-flight refresh resolving 200 after signOut", async () => {

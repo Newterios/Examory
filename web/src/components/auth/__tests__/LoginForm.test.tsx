@@ -77,7 +77,7 @@ describe("LoginForm", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
-  it("renders invalid_credentials error in alert", async () => {
+  it("renders invalid_credentials error in alert and clears password", async () => {
     const user = userEvent.setup();
     signInMock.mockRejectedValueOnce(
       new AuthApiError("Incorrect email or password.", 401, {
@@ -86,13 +86,20 @@ describe("LoginForm", () => {
     );
     render(<LoginForm />);
 
-    await user.type(screen.getByLabelText("Email"), "student@astanait.edu.kz");
-    await user.type(screen.getByLabelText("Password"), "wrong");
+    const emailInput = screen.getByLabelText("Email");
+    const passwordInput = screen.getByLabelText("Password");
+    await user.type(emailInput, "student@astanait.edu.kz");
+    await user.type(passwordInput, "wrong");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Incorrect email or password.",
     );
+    expect(passwordInput).toHaveValue("");
+    expect(passwordInput).toHaveAttribute("type", "password");
+    expect(emailInput).toHaveValue("student@astanait.edu.kz");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(replaceMock).not.toHaveBeenCalled();
   });
 });
