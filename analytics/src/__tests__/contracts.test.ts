@@ -199,7 +199,7 @@ describe("Event contract schemas (events.md v0.2 / PR #31 alignment)", () => {
 
   it("removes student_id from grade.assigned and submission.updated from inbound schemas", () => {
     expect("student_id" in gradeAssignedPayloadSchema.shape).toBe(false);
-    expect("submission.updated" in INBOUND_PAYLOAD_SCHEMAS).toBe(false);
+    expect(INBOUND_PAYLOAD_SCHEMAS.has("submission.updated")).toBe(false);
   });
 
   it("enforces PR #31 payload constraints on quiz and risk events", () => {

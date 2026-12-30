@@ -5,6 +5,8 @@ const UUID_V7_REGEX =
 
 const SHA256_HEX_REGEX = /^[0-9a-f]{64}$/;
 
+const EVENT_TYPE_REGEX = /^[a-z]+(_[a-z]+)*\.[a-z]+(_[a-z]+)*$/;
+
 const rfc3339TimestampSchema = z.iso.datetime({
   offset: true,
   message: "must be a valid RFC 3339 timestamp with timezone offset (Z or ±HH:MM)",
@@ -16,7 +18,10 @@ export const actorRoleSchema = z.enum(["student", "teacher", "admin", "system"])
 
 export const eventEnvelopeSchema = z.object({
   event_id: uuidV7Schema,
-  event_type: z.string().min(1).max(128),
+  event_type: z
+    .string()
+    .max(64)
+    .regex(EVENT_TYPE_REGEX, "must match domain.action snake_case format"),
   version: z.literal(1),
   occurred_at: rfc3339TimestampSchema,
   producer: z.string().min(1).max(128),
@@ -137,19 +142,22 @@ export const assignmentPublishedPayloadSchema = z.object({
   deadline_at: rfc3339TimestampSchema.optional(),
 });
 
-export const INBOUND_PAYLOAD_SCHEMAS: Record<string, z.ZodType> = {
-  "quiz.started": quizStartedPayloadSchema,
-  "quiz.answered": quizAnsweredPayloadSchema,
-  "quiz.submitted": quizSubmittedPayloadSchema,
-  "submission.created": submissionCreatedPayloadSchema,
-  "file.uploaded": fileUploadedPayloadSchema,
-  "grade.assigned": gradeAssignedPayloadSchema,
-  "risk.reviewed": riskReviewedPayloadSchema,
-  "material.viewed": materialViewedPayloadSchema,
-  "course.created": courseEventPayloadSchema,
-  "course.updated": courseEventPayloadSchema,
-  "assignment.published": assignmentPublishedPayloadSchema,
-};
+export const INBOUND_PAYLOAD_SCHEMAS: ReadonlyMap<string, z.ZodType> = new Map<
+  string,
+  z.ZodType
+>([
+  ["quiz.started", quizStartedPayloadSchema],
+  ["quiz.answered", quizAnsweredPayloadSchema],
+  ["quiz.submitted", quizSubmittedPayloadSchema],
+  ["submission.created", submissionCreatedPayloadSchema],
+  ["file.uploaded", fileUploadedPayloadSchema],
+  ["grade.assigned", gradeAssignedPayloadSchema],
+  ["risk.reviewed", riskReviewedPayloadSchema],
+  ["material.viewed", materialViewedPayloadSchema],
+  ["course.created", courseEventPayloadSchema],
+  ["course.updated", courseEventPayloadSchema],
+  ["assignment.published", assignmentPublishedPayloadSchema],
+]);
 
 export const ANALYTICS_TOPICS = [
   "lms.quizzes",
