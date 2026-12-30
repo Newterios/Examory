@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RiskReviewDetail } from "../RiskReviewDetail";
-import { DEFAULT_RISK_NOTICE, type RiskSignal } from "@/lib/grading/types";
+import {
+  DEFAULT_RISK_NOTICE,
+  EXPERIMENTAL_ANOMALY_NOTICE,
+  type RiskSignal,
+} from "@/lib/grading/types";
 
 const fetchWithAuthMock = vi.fn();
 
@@ -77,7 +81,7 @@ describe("RiskReviewDetail", () => {
     fetchWithAuthMock.mockReset();
   });
 
-  it("renders explanation, notice, evidence (preserving null z_score), peers, and extra features", () => {
+  it("renders experimental notice, explanation, evidence (preserving null z_score), peers, and no requirement IDs", () => {
     render(
       <RiskReviewDetail
         risk={makeRisk()}
@@ -88,6 +92,7 @@ describe("RiskReviewDetail", () => {
       />,
     );
 
+    expect(screen.getByText(EXPERIMENTAL_ANOMALY_NOTICE)).toBeInTheDocument();
     expect(
       screen.getByText("Mean response time is markedly below the quiz cohort reference."),
     ).toBeInTheDocument();
@@ -100,6 +105,126 @@ describe("RiskReviewDetail", () => {
     expect(screen.getByText("att-103")).toBeInTheDocument();
     expect(screen.getByText("fastest_question_index")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.queryByText(/NFR-16|FR-25/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\b(cheated|guilty)\b/i)).not.toBeInTheDocument();
+  });
+
+  it("renders per_question table with reference_scope and peer_comparison without [object Object]", () => {
+    const { container } = render(
+      <RiskReviewDetail
+        risk={makeRisk({
+          evidence: {
+            features: {
+              mean_answer_time_ms: 900,
+              z_score: -2.1,
+              synchronous_with: [],
+              peer_comparison: "not_compared_deadline",
+              per_question: [
+                {
+                  question_index: 0,
+                  first_answer_time_ms: 690,
+                  reference_median_ms: 4200,
+                  reference_scope: "item_train",
+                  fast_threshold_ms: 1200,
+                  is_fast: true,
+                  answer_changed: true,
+                },
+                {
+                  question_index: 1,
+                  first_answer_time_ms: 3500,
+                  reference_median_ms: 4000,
+                  reference_scope: "global_train",
+                  fast_threshold_ms: 1200,
+                  is_fast: false,
+                  answer_changed: false,
+                },
+                {
+                  question_index: 2,
+                  first_answer_time_ms: 2100,
+                  reference_median_ms: null,
+                  reference_scope: "unavailable",
+                  fast_threshold_ms: 1200,
+                  is_fast: false,
+                  answer_changed: false,
+                },
+              ],
+            },
+          },
+        })}
+        etag='"v1"'
+        userRole="teacher"
+        onReviewed={vi.fn()}
+        onReload={vi.fn()}
+      />,
+    );
+
+    expect(container.textContent).not.toContain("[object Object]");
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText(/compared with simulated data/i)).toBeInTheDocument();
+    expect(screen.getByText(/no reference/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/not compared, close to the deadline/i),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Yes")).toHaveLength(2);
+    expect(screen.getAllByText("No")).toHaveLength(4);
+  });
+
+  it("renders plagiarism matches and overlap_spans without saying measurements are missing or attempt summary missing", () => {
+    render(
+      <RiskReviewDetail
+        risk={makeRisk({
+          category: "risk.plagiarism",
+          target_type: "submission",
+          target_id: "sub-501",
+          attempt: null,
+          explanation: "High overlap with another submission.",
+          evidence: {
+            matches: [
+              {
+                submission_id: "sub-377",
+                similarity: 0.78,
+                overlap_spans: [
+                  { target: [100, 400], source: [50, 350], token_count: 64 },
+                ],
+              },
+            ],
+          },
+        })}
+        etag='"v1"'
+        userRole="teacher"
+        onReviewed={vi.fn()}
+        onReload={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/No structured evidence measurements/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Attempt summary is not available yet/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/sub-377/)).toBeInTheDocument();
+    expect(screen.getByText(/78(\.0)?%/)).toBeInTheDocument();
+    expect(screen.getByText(/64 tokens/i)).toBeInTheDocument();
+  });
+
+  it("shows unsupported message for unknown evidence category or shape", () => {
+    render(
+      <RiskReviewDetail
+        risk={makeRisk({
+          category: "risk.future_detector",
+          evidence: { custom_blob: { nested: true } },
+        })}
+        etag='"v1"'
+        userRole="teacher"
+        onReviewed={vi.fn()}
+        onReload={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("This evidence type is not supported here yet."),
+    ).toBeInTheDocument();
   });
 
   it("blocks empty or whitespace-only comment on confirm and dismiss", async () => {
@@ -132,10 +257,7 @@ describe("RiskReviewDetail", () => {
     fetchWithAuthMock.mockImplementation((_url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       keys.push(headers.get("Idempotency-Key") ?? "");
-      if (keys.length === 1) {
-        return Promise.resolve(problemResponse(500, "internal_error"));
-      }
-      if (keys.length === 2) {
+      if (keys.length === 1 || keys.length === 2) {
         return Promise.resolve(problemResponse(500, "internal_error"));
       }
       const returned = makeRisk({
@@ -172,12 +294,10 @@ describe("RiskReviewDetail", () => {
     await user.click(screen.getByRole("button", { name: "Confirm signal" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
 
-    // Retry identical payload -> same key
     await user.click(screen.getByRole("button", { name: "Confirm signal" }));
     await waitFor(() => expect(keys).toHaveLength(2));
     expect(keys[0]).toBe(keys[1]);
 
-    // Change comment -> new key
     await user.clear(textarea);
     await user.type(textarea, "Updated verified reason.");
     await user.click(screen.getByRole("button", { name: "Confirm signal" }));
@@ -314,7 +434,7 @@ describe("RiskReviewDetail", () => {
     expect(screen.queryByText("peer-13")).not.toBeInTheDocument();
   });
 
-  it("renders read-only mode for admin users", () => {
+  it("does not offer read-only admin access copy or review buttons to non-teachers", () => {
     render(
       <RiskReviewDetail
         risk={makeRisk()}
@@ -325,9 +445,7 @@ describe("RiskReviewDetail", () => {
       />,
     );
 
-    expect(
-      screen.getByText(/only teachers can confirm or dismiss a signal/i),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Administrators can inspect/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Confirm signal" }),
     ).not.toBeInTheDocument();

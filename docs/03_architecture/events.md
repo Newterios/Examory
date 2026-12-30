@@ -102,6 +102,8 @@ Counting conventions (fixed in v0.2):
 | `time_since_shown_ms` | Milliseconds since the question was **first** displayed in this attempt, cumulative; on a change it includes the time of earlier answers. First-answer time is therefore the value of the event with `is_change = false`. |
 | `time_since_attempt_start_ms` | Milliseconds since `quiz.started`, cumulative. |
 
+Client submission note (pending team review on versioning): the server counting rule (`is_change` and `answers_changed`) is unchanged, and the web client sends settled choices about 800 ms after the last click or key press (flushed immediately on question navigation, opening the submit dialog, page hide, or deadline). Consequently, `time_since_shown_ms` includes this ~800 ms client settle delay.
+
 ### `quiz.submitted` (v1)
 
 ```json

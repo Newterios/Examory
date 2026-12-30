@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import { formatAlmatyDateTime } from "@/lib/quizzes/format";
 import type { AttemptResult, AttemptStatus } from "@/lib/quizzes/types";
 
@@ -10,6 +10,7 @@ interface AttemptResultViewProps {
   attemptNo: number;
   finishedAt: string | null;
   result: AttemptResult | null;
+  unconfirmedQuestionNumbers?: number[];
 }
 
 export function AttemptResultView({
@@ -17,6 +18,7 @@ export function AttemptResultView({
   attemptNo,
   finishedAt,
   result,
+  unconfirmedQuestionNumbers = [],
 }: AttemptResultViewProps) {
   const resolvedStatus = result?.status ?? status;
   const isTimedOut = resolvedStatus === "timed_out";
@@ -25,6 +27,7 @@ export function AttemptResultView({
     result !== null &&
     typeof result.score === "number" &&
     typeof result.max_score === "number";
+  const hasUnconfirmed = unconfirmedQuestionNumbers.length > 0;
 
   return (
     <section className="mx-auto max-w-[640px] rounded-[8px] border border-border bg-surface p-6 sm:p-8">
@@ -49,11 +52,33 @@ export function AttemptResultView({
             {isTimedOut ? "Attempt time ended" : "Attempt submitted"}
           </h1>
           <p className="text-[15px] leading-[1.5] text-secondary">
-            {isTimedOut
-              ? "Your saved answers were finalized automatically when the timer expired."
-              : "Your answers have been recorded and finalized."}
+            {hasUnconfirmed
+              ? `Your attempt was finalized, but answers for ${
+                  unconfirmedQuestionNumbers.length === 1 ? "question" : "questions"
+                } ${unconfirmedQuestionNumbers.join(", ")} were not confirmed on the server and were not included.`
+              : isTimedOut
+                ? "Your server-saved answers were finalized automatically when the timer expired."
+                : "Your server-saved answers have been finalized."}
           </p>
         </div>
+
+        {hasUnconfirmed && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-[6px] border border-warning/30 bg-[#FFFBEB] px-3 py-2.5 text-[13px] leading-5 text-warning"
+          >
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <span>
+              Not all local selections reached the server before submission (
+              {unconfirmedQuestionNumbers.length === 1 ? "question" : "questions"}{" "}
+              {unconfirmedQuestionNumbers.join(", ")}).
+            </span>
+          </div>
+        )}
 
         <dl className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <div>

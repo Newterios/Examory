@@ -9,15 +9,17 @@ import { useAuth } from "@/lib/auth/context";
 
 export default function RisksPage() {
   const router = useRouter();
-  const { user, isInitializing } = useAuth();
+  const { user, isInitializing, bootstrapError } = useAuth();
+  const userId = user?.id;
+  const userRole = user?.role;
 
   useEffect(() => {
-    if (!isInitializing && !user) {
+    if (!isInitializing && !userId && !bootstrapError) {
       router.replace("/login");
     }
-  }, [isInitializing, user, router]);
+  }, [isInitializing, userId, bootstrapError, router]);
 
-  const canViewRisks = user?.role === "teacher" || user?.role === "admin";
+  const canViewRisks = userRole === "teacher";
 
   return (
     <div className="min-h-screen bg-page">
@@ -44,12 +46,12 @@ export default function RisksPage() {
           <div className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
             Loading session...
           </div>
-        ) : !user ? null : !canViewRisks ? (
+        ) : !userId ? null : !canViewRisks ? (
           <div className="mx-auto max-w-[640px] space-y-4 rounded-[8px] border border-border bg-surface p-6">
             <h1 className="text-[22px] font-semibold text-ink">Access restricted</h1>
             <p className="text-[15px] leading-[1.5] text-secondary">
-              Risk signals are visible only to teachers and administrators. Students cannot
-              view raw risk signals or evidence.
+              Risk signals and evidence are available only to teachers. Students and
+              administrators do not have default access to risk signals or evidence.
             </p>
             <Link
               href="/dashboard"

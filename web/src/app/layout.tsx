@@ -4,7 +4,7 @@ import { AuthProvider } from "@/lib/auth/context";
 import "./globals.css";
 
 const geist = Geist({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
   weight: ["400", "500", "600"],
   variable: "--font-geist",
 });

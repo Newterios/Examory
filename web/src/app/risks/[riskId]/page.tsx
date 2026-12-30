@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, GraduationCap, RotateCw } from "lucide-react";
@@ -12,21 +12,31 @@ import type { RiskSignal } from "@/lib/grading/types";
 function RiskDetailContent() {
   const params = useParams<{ riskId: string }>();
   const router = useRouter();
-  const { user, isInitializing, fetchWithAuth } = useAuth();
+  const { user, isInitializing, bootstrapError, fetchWithAuth } = useAuth();
 
+  const userId = user?.id;
+  const userRole = user?.role;
   const riskId = params.riskId;
-  const canViewRisks = user?.role === "teacher" || user?.role === "admin";
+  const canViewRisks = userRole === "teacher";
 
   const [risk, setRisk] = useState<RiskSignal | null>(null);
   const [etag, setEtag] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isReloading, setIsReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadNotice, setReloadNotice] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
+  const hasLoadedRef = useRef(false);
+  const loadedKeyRef = useRef<string | null>(null);
+
   const handleReload = useCallback((notice?: string) => {
     setReloadNotice(notice ?? null);
-    setIsLoading(true);
+    if (hasLoadedRef.current) {
+      setIsReloading(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
     setReloadCount((n) => n + 1);
   }, []);
@@ -39,25 +49,33 @@ function RiskDetailContent() {
 
   useEffect(() => {
     if (isInitializing) return;
-    if (!user) {
-      router.replace("/login");
+    if (!userId) {
+      if (!bootstrapError) {
+        router.replace("/login");
+      }
       return;
     }
     if (!canViewRisks) {
       return;
     }
 
+    const fetchKey = `${userId}:${riskId}:${reloadCount}`;
+    if (loadedKeyRef.current === fetchKey) {
+      return;
+    }
+    loadedKeyRef.current = fetchKey;
+
     let active = true;
     getRisk(fetchWithAuth, riskId)
       .then((result) => {
         if (!active) return;
+        hasLoadedRef.current = true;
         setRisk(result.risk);
         setEtag(result.etag);
         setError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setRisk(null);
         setError(
           err instanceof GradingApiError
             ? err.message
@@ -67,12 +85,23 @@ function RiskDetailContent() {
       .finally(() => {
         if (!active) return;
         setIsLoading(false);
+        setIsReloading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [isInitializing, user, canViewRisks, router, fetchWithAuth, riskId, reloadCount]);
+  }, [
+    isInitializing,
+    userId,
+    userRole,
+    canViewRisks,
+    bootstrapError,
+    router,
+    fetchWithAuth,
+    riskId,
+    reloadCount,
+  ]);
 
   return (
     <div className="min-h-screen bg-page">
@@ -99,12 +128,12 @@ function RiskDetailContent() {
           <div className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
             Loading session...
           </div>
-        ) : !user ? null : !canViewRisks ? (
+        ) : !userId ? null : !canViewRisks ? (
           <div className="mx-auto max-w-[640px] space-y-4 rounded-[8px] border border-border bg-surface p-6">
             <h1 className="text-[22px] font-semibold text-ink">Access restricted</h1>
             <p className="text-[15px] leading-[1.5] text-secondary">
-              Risk signals are visible only to teachers and administrators. Students cannot
-              view raw risk signals or evidence.
+              Risk signals and evidence are available only to teachers. Students and
+              administrators do not have default access to risk signals or evidence.
             </p>
             <Link
               href="/dashboard"
@@ -114,11 +143,11 @@ function RiskDetailContent() {
               <span>Back to dashboard</span>
             </Link>
           </div>
-        ) : isLoading ? (
+        ) : isLoading && !risk ? (
           <div className="rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
             Loading risk signal...
           </div>
-        ) : error ? (
+        ) : error && !risk ? (
           <div className="mx-auto max-w-[640px] space-y-4 rounded-[8px] border border-error-border bg-error-bg p-6 text-error-text">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -145,12 +174,14 @@ function RiskDetailContent() {
               </Link>
             </div>
           </div>
-        ) : risk ? (
+        ) : risk && userRole ? (
           <RiskReviewDetail
             risk={risk}
             etag={etag}
-            userRole={user.role}
+            userRole={userRole}
             externalNotice={reloadNotice}
+            syncError={error}
+            isReloading={isReloading}
             onReviewed={handleReviewed}
             onReload={handleReload}
           />
