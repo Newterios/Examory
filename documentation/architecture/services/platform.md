@@ -40,7 +40,7 @@ It is a library. It has no process, port or database of its own.
 | Part | Value in the code |
 |---|---|
 | Access token | EdDSA only, type `at+jwt`, issuer and audience checked, 30 s clock tolerance, lifetime up to 1 hour |
-| Key cache | 5 minutes, then refreshed in the background; only an unknown key id waits (up to 5 s), at most one refresh per 30 s; an old set is served up to 1 hour while `auth` is down |
+| Key cache | 5 minutes, then refreshed in the background; only an unknown key id waits (up to 5 s), at most one refresh per 30 s; while `auth` is down the old set is served until 1 hour after the last successful fetch |
 | HTTP server | header timeout 5 s, read 15 s, write 30 s, idle 120 s, graceful stop 20 s |
 | Database pool | statement and lock timeout 5 s, 10 connections by default; `InTx` waits up to 5 s for a connection and its code must not use the pool |
 | Relay | 100 rows per tick, retry from 200 ms to 30 s, sent rows deleted after 72 hours, one active relay per database |
