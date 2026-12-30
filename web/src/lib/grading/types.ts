@@ -4,6 +4,8 @@ export type RiskStatus = "open" | "confirmed" | "dismissed";
 
 export type ReviewDecision = "confirmed" | "dismissed";
 
+export type ReferenceScope = "item_train" | "global_train" | "unavailable";
+
 export interface RiskModelInfo {
   name: string;
   version: string;
@@ -31,16 +33,47 @@ export interface RiskReviewRecord {
   reviewed_at: string;
 }
 
+export interface PerQuestionEvidenceRow {
+  question_index: number;
+  first_answer_time_ms: number;
+  reference_median_ms: number | null;
+  reference_scope: ReferenceScope;
+  fast_threshold_ms: number;
+  is_fast: boolean;
+  answer_changed: boolean;
+}
+
+export interface PeerComparisonObject {
+  status?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
+
 export interface BehaviorAnomalyFeatures {
   mean_answer_time_ms?: number;
   z_score?: number | null;
   synchronous_with?: string[];
   changes_fraction?: number;
+  per_question?: PerQuestionEvidenceRow[];
+  peer_comparison?: string | PeerComparisonObject | null;
   [key: string]: unknown;
+}
+
+export interface PlagiarismOverlapSpan {
+  target: [number, number];
+  source: [number, number];
+  token_count: number;
+}
+
+export interface PlagiarismMatch {
+  submission_id: string;
+  similarity: number;
+  overlap_spans?: PlagiarismOverlapSpan[];
 }
 
 export interface RiskEvidence {
   features?: BehaviorAnomalyFeatures;
+  matches?: PlagiarismMatch[];
   [key: string]: unknown;
 }
 
@@ -88,3 +121,6 @@ export interface RiskListFilter {
 
 export const DEFAULT_RISK_NOTICE =
   "A risk signal is a relative ranking for teacher review, not a finding of misconduct. It does not change any grade. Absence of a signal is not evidence of integrity.";
+
+export const EXPERIMENTAL_ANOMALY_NOTICE =
+  "Experimental signal. The model is not calibrated and marks ordinary attempts too. It is no proof.";

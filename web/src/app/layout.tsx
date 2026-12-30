@@ -5,13 +5,13 @@ import { AuthProvider } from "@/lib/auth/context";
 import "./globals.css";
 
 const geist = Geist({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
   weight: ["400", "500", "600"],
   variable: "--font-geist",
 });
 
 export const metadata: Metadata = {
-  title: "Examory — Sign in",
+  title: "Examory",
   description:
     "Examory AI-Powered LMS Platform for academic integrity, personalized learning analytics, and anomaly detection.",
 };

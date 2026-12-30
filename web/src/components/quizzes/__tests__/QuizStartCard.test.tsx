@@ -33,13 +33,28 @@ const baseQuiz: StudentQuiz = {
 
 const OPEN_NOW_MS = new Date("2026-12-26T10:00:00Z").getTime();
 
+function problemResponse(status: number, code: string): Response {
+  return new Response(
+    JSON.stringify({
+      type: `urn:examory:problem:${code}`,
+      title: code,
+      status,
+      code,
+    }),
+    {
+      status,
+      headers: { "Content-Type": "application/problem+json" },
+    },
+  );
+}
+
 describe("QuizStartCard", () => {
   beforeEach(() => {
     pushMock.mockReset();
     fetchWithAuthMock.mockReset();
   });
 
-  it("starts a new attempt and navigates to /attempts/[id]", async () => {
+  it("starts a new attempt, navigates to /attempts/[id], and resets isStarting", async () => {
     const user = userEvent.setup();
     fetchWithAuthMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ id: "att-new" }), {
@@ -56,7 +71,8 @@ describe("QuizStartCard", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Start attempt" }));
+    const button = screen.getByRole("button", { name: "Start attempt" });
+    await user.click(button);
 
     await waitFor(() => {
       expect(fetchWithAuthMock).toHaveBeenCalledWith(
@@ -64,6 +80,7 @@ describe("QuizStartCard", () => {
         expect.objectContaining({ method: "POST" }),
       );
       expect(pushMock).toHaveBeenCalledWith("/attempts/att-new");
+      expect(button).toBeEnabled();
     });
   });
 
@@ -95,7 +112,12 @@ describe("QuizStartCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables Start attempt when quiz window is closed", () => {
+  it("keeps Start attempt active regardless of browser clock and shows server quiz_not_open/quiz_closed messages", async () => {
+    const user = userEvent.setup();
+    fetchWithAuthMock
+      .mockResolvedValueOnce(problemResponse(409, "quiz_not_open"))
+      .mockResolvedValueOnce(problemResponse(409, "quiz_closed"));
+
     render(
       <QuizStartCard
         quiz={baseQuiz}
@@ -104,7 +126,19 @@ describe("QuizStartCard", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Start attempt" })).toBeDisabled();
-    expect(screen.getByText(/Closed on /)).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Start attempt" });
+    expect(button).toBeEnabled();
+
+    await user.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This quiz is not open yet.",
+    );
+    expect(button).toBeEnabled();
+
+    await user.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This quiz is already closed.",
+    );
+    expect(button).toBeEnabled();
   });
 });

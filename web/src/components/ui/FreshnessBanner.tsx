@@ -44,7 +44,7 @@ export function FreshnessBanner({
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-warning/40 bg-[#FFFBEB] px-4 py-3 text-[13px] leading-5 text-warning"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-warning bg-[#FFFBEB] px-4 py-3 text-[13px] leading-5 text-warning"
       >
         <div className="flex items-start gap-2">
           <AlertTriangle
@@ -56,7 +56,7 @@ export function FreshnessBanner({
             <span className="font-semibold">Showing stale data.</span>{" "}
             <span>{staleError}</span>
             {lastUpdatedAt && (
-              <span className="block text-warning/90">
+              <span className="block text-warning">
                 Last updated: {formatAlmatyDateTime(lastUpdatedAt)}
               </span>
             )}
@@ -67,7 +67,7 @@ export function FreshnessBanner({
             type="button"
             onClick={onRetry}
             disabled={isRetrying}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-warning/40 bg-surface px-3 text-[13px] font-medium text-warning hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-warning bg-surface px-3 text-[13px] font-medium text-warning hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
           >
             <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{isRetrying ? "Retrying..." : "Retry"}</span>

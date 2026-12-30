@@ -8,6 +8,7 @@
   --accent: #1f3a5f;
   --accent-hover: #182e4c;
   --border: #e3e6ec;
+  --border-control: #767e8a;
   --track: #e5e8ee;
   --selected: #eef1f6;
   --warning: #b45309;
@@ -24,6 +25,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-border: var(--border);
+  --color-border-control: var(--border-control);
   --color-track: var(--track);
   --color-selected: var(--selected);
   --color-warning: var(--warning);

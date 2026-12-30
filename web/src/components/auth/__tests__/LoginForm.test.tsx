@@ -54,19 +54,27 @@ describe("LoginForm", () => {
     expect(passwordInput).toHaveAttribute("type", "password");
   });
 
-  it("redirects to /dashboard after successful sign-in", async () => {
+  it("redirects to /dashboard and resets inputs and submitting state after sign-in", async () => {
     const user = userEvent.setup();
     signInMock.mockResolvedValueOnce({ access_token: "tok" });
     render(<LoginForm />);
 
-    await user.type(screen.getByLabelText("Email"), " student@astanait.edu.kz ");
-    await user.type(screen.getByLabelText("Password"), "secret");
+    const emailInput = screen.getByLabelText("Email");
+    const passwordInput = screen.getByLabelText("Password");
+    await user.type(emailInput, " student@astanait.edu.kz ");
+    await user.type(passwordInput, "secret");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
       expect(signInMock).toHaveBeenCalledWith("student@astanait.edu.kz", "secret");
       expect(replaceMock).toHaveBeenCalledWith("/dashboard");
     });
+
+    expect(emailInput).toHaveValue("");
+    expect(passwordInput).toHaveValue("");
+    expect(passwordInput).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("renders invalid_credentials error in alert", async () => {

@@ -1,20 +1,31 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap } from "lucide-react";
+import { AlertCircle, GraduationCap } from "lucide-react";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { useAuth } from "@/lib/auth/context";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isInitializing } = useAuth();
+  const { user, isInitializing, bootstrapError, retrySession } = useAuth();
+  const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
     if (!isInitializing && user) {
       router.replace("/dashboard");
     }
   }, [isInitializing, user, router]);
+
+  async function handleRetry() {
+    if (isRetrying) return;
+    setIsRetrying(true);
+    try {
+      await retrySession();
+    } finally {
+      setIsRetrying(false);
+    }
+  }
 
   return (
     <main
@@ -42,7 +53,32 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <LoginForm />
+        {bootstrapError && !user ? (
+          <div className="space-y-4">
+            <div
+              role="alert"
+              aria-live="polite"
+              className="flex items-start gap-2.5 rounded-[6px] border border-error-border bg-error-bg px-3 py-2.5 text-[13px] leading-5 text-error-text"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{bootstrapError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleRetry}
+              disabled={isRetrying}
+              className="flex h-[44px] w-full items-center justify-center rounded-[6px] bg-accent px-4 text-[15px] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+            >
+              {isRetrying ? "Retrying..." : "Retry"}
+            </button>
+          </div>
+        ) : (
+          <LoginForm />
+        )}
       </div>
     </main>
   );

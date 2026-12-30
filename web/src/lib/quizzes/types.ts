@@ -20,6 +20,7 @@ export interface StudentQuizListItem {
 export interface QuizListPage {
   items: StudentQuizListItem[];
   next_cursor: string | null;
+  server_time?: string;
 }
 
 export interface StudentQuiz {

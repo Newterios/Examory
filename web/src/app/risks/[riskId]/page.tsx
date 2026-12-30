@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, GraduationCap, RotateCw } from "lucide-react";
@@ -12,21 +12,31 @@ import type { RiskSignal } from "@/lib/grading/types";
 function RiskDetailContent() {
   const params = useParams<{ riskId: string }>();
   const router = useRouter();
-  const { user, isInitializing, fetchWithAuth } = useAuth();
+  const { user, isInitializing, bootstrapError, fetchWithAuth } = useAuth();
 
+  const userId = user?.id;
+  const userRole = user?.role;
   const riskId = params.riskId;
-  const canViewRisks = user?.role === "teacher" || user?.role === "admin";
+  const canViewRisks = userRole === "teacher";
 
   const [risk, setRisk] = useState<RiskSignal | null>(null);
   const [etag, setEtag] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isReloading, setIsReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadNotice, setReloadNotice] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
+  const hasLoadedRef = useRef(false);
+  const loadedKeyRef = useRef<string | null>(null);
+
   const handleReload = useCallback((notice?: string) => {
     setReloadNotice(notice ?? null);
-    setIsLoading(true);
+    if (hasLoadedRef.current) {
+      setIsReloading(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
     setReloadCount((n) => n + 1);
   }, []);
@@ -39,25 +49,33 @@ function RiskDetailContent() {
 
   useEffect(() => {
     if (isInitializing) return;
-    if (!user) {
-      router.replace("/login");
+    if (!userId) {
+      if (!bootstrapError) {
+        router.replace("/login");
+      }
       return;
     }
     if (!canViewRisks) {
       return;
     }
 
+    const fetchKey = `${userId}:${riskId}:${reloadCount}`;
+    if (loadedKeyRef.current === fetchKey) {
+      return;
+    }
+    loadedKeyRef.current = fetchKey;
+
     let active = true;
     getRisk(fetchWithAuth, riskId)
       .then((result) => {
         if (!active) return;
+        hasLoadedRef.current = true;
         setRisk(result.risk);
         setEtag(result.etag);
         setError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setRisk(null);
         setError(
           err instanceof GradingApiError
             ? err.message
@@ -67,12 +85,23 @@ function RiskDetailContent() {
       .finally(() => {
         if (!active) return;
         setIsLoading(false);
+        setIsReloading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [isInitializing, user, canViewRisks, router, fetchWithAuth, riskId, reloadCount]);
+  }, [
+    isInitializing,
+    userId,
+    userRole,
+    canViewRisks,
+    bootstrapError,
+    router,
+    fetchWithAuth,
+    riskId,
+    reloadCount,
+  ]);
 
   return (
     <div className="min-h-screen bg-page">
@@ -107,22 +136,22 @@ function RiskDetailContent() {
           >
             Loading session...
           </div>
-        ) : !user ? null : !canViewRisks ? (
+        ) : !userId ? null : !canViewRisks ? (
           <div className="mx-auto max-w-[640px] space-y-4 rounded-[8px] border border-border bg-surface p-6">
             <h1 className="text-[22px] font-semibold text-ink">Access restricted</h1>
             <p className="text-[15px] leading-[1.5] text-secondary">
-              Risk signals are visible only to teachers and administrators. Students cannot
-              view raw risk signals or evidence.
+              Risk signals and evidence are available only to teachers. Students and
+              administrators do not have default access to risk signals or evidence.
             </p>
             <Link
               href="/dashboard"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Back to dashboard</span>
             </Link>
           </div>
-        ) : isLoading ? (
+        ) : isLoading && !risk ? (
           <div
             role="status"
             aria-busy="true"
@@ -130,7 +159,7 @@ function RiskDetailContent() {
           >
             Loading risk signal...
           </div>
-        ) : error ? (
+        ) : error && !risk ? (
           <div className="mx-auto max-w-[640px] space-y-4 rounded-[8px] border border-error-border bg-error-bg p-6 text-error-text">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -143,26 +172,28 @@ function RiskDetailContent() {
               <button
                 type="button"
                 onClick={() => handleReload()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-error-border bg-surface px-4 text-[13px] font-medium text-error-text hover:bg-selected"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-error-text bg-surface px-4 text-[13px] font-medium text-error-text hover:bg-selected"
               >
                 <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>Retry</span>
               </button>
               <Link
                 href="/risks"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>Back to risk signals</span>
               </Link>
             </div>
           </div>
-        ) : risk ? (
+        ) : risk && userRole ? (
           <RiskReviewDetail
             risk={risk}
             etag={etag}
-            userRole={user.role}
+            userRole={userRole}
             externalNotice={reloadNotice}
+            syncError={error}
+            isReloading={isReloading}
             onReviewed={handleReviewed}
             onReload={handleReload}
           />
@@ -176,8 +207,14 @@ export default function RiskDetailPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center bg-page px-4">
-          <p className="text-[15px] text-secondary">Loading risk signal...</p>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex min-h-screen items-center justify-center bg-page px-4"
+        >
+          <p role="status" aria-busy="true" className="text-[15px] text-secondary">
+            Loading risk signal...
+          </p>
         </main>
       }
     >

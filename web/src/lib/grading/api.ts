@@ -157,6 +157,7 @@ export function createReviewIdempotencyKey(riskId: string): string {
 export async function listRisks(
   fetcher: GradingFetcher,
   filter: RiskListFilter = {},
+  options?: { signal?: AbortSignal },
 ): Promise<RiskListPage> {
   const params = new URLSearchParams();
   if (filter.status) {
@@ -180,6 +181,7 @@ export async function listRisks(
     `/v1/risks${query ? `?${query}` : ""}`,
     {
       method: "GET",
+      signal: options?.signal,
       headers: {
         Accept: "application/json, application/problem+json",
       },

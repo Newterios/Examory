@@ -6,6 +6,7 @@ import type {
   MarkShownResponse,
   QuizListPage,
   StudentQuiz,
+  StudentQuizListItem,
 } from "./types";
 
 export type QuizFetcher = (
@@ -162,6 +163,76 @@ export function listQuizzes(
       },
     },
   );
+}
+
+export interface ListAllQuizzesResult {
+  items: StudentQuizListItem[];
+  serverTime: string | null;
+  truncated: boolean;
+  error: QuizApiError | null;
+}
+
+export async function listAllQuizzes(
+  fetcher: QuizFetcher,
+  options?: { pageSize?: number; maxPages?: number; maxItems?: number },
+): Promise<ListAllQuizzesResult> {
+  const pageSize = options?.pageSize ?? 20;
+  const maxPages = options?.maxPages ?? 20;
+  const maxItems = options?.maxItems ?? 1000;
+
+  const items: StudentQuizListItem[] = [];
+  const seenIds = new Set<string>();
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  let serverTime: string | null = null;
+  let pages = 0;
+
+  while (pages < maxPages && items.length < maxItems) {
+    let page: QuizListPage;
+    try {
+      page = await listQuizzes(fetcher, { limit: pageSize, cursor });
+    } catch (err) {
+      const error =
+        err instanceof QuizApiError
+          ? err
+          : new QuizApiError(
+              "Unable to load all assigned quizzes. Please try again.",
+              0,
+              { code: "network_error" },
+            );
+      return { items, serverTime, truncated: false, error };
+    }
+
+    pages += 1;
+    if (page.server_time) {
+      serverTime = page.server_time;
+    }
+
+    for (const item of page.items) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      items.push(item);
+      if (items.length >= maxItems) {
+        return {
+          items,
+          serverTime,
+          truncated: Boolean(page.next_cursor),
+          error: null,
+        };
+      }
+    }
+
+    if (!page.next_cursor || page.items.length === 0) {
+      return { items, serverTime, truncated: false, error: null };
+    }
+    if (seenCursors.has(page.next_cursor)) {
+      return { items, serverTime, truncated: true, error: null };
+    }
+    seenCursors.add(page.next_cursor);
+    cursor = page.next_cursor;
+  }
+
+  return { items, serverTime, truncated: true, error: null };
 }
 
 export function getStudentQuiz(
