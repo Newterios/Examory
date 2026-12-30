@@ -1,10 +1,10 @@
 # 2026-12-30 T-003 Architecture record and privacy
 
-Branches: `T-003-architecture-record-and-privacy`, merged as [#73](https://github.com/Newterios/Examory/pull/73) in 1ad0f20, and `T-003-wider-scope`. Pull request of the second part: [#74](https://github.com/Newterios/Examory/pull/74). Author: Aitbek.
+Branches: `T-003-architecture-record-and-privacy`, merged as [#73](https://github.com/Newterios/Examory/pull/73) in 1ad0f20, and `T-003-wider-scope`, merged as [#74](https://github.com/Newterios/Examory/pull/74) in 28a08a0. Author: Aitbek.
 
 ## Result
 
-The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is ready on its branch: decision records ADR-001 to ADR-023 are accepted, and `docs/` separates the first step on one server from the planned target with Kubernetes. The conditions for the acceptance of the diploma did not change.
+The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is on `main` too: decision records ADR-001 to ADR-023 are accepted, and `docs/` separates the first step on one server from the planned target with Kubernetes. The conditions for the acceptance of the diploma did not change.
 
 ## Changes
 
@@ -21,7 +21,7 @@ The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is 
 - All 20 proposed records are accepted, because the supervisor leaves technical decisions to the team. Those that depend on the university, a lawyer or a provider name what holds until the answer. Rejected: leaving them proposed, because the cards already build on them.
 - The approved values (100 users, 20 events/s, RPO 24 h, RTO 4 h) stay the pass mark. The values for 3,000 students are targets in a second column.
 - M4 keeps one staging server with Compose.
-- The history of git is not rewritten.
+- The history of git is not rewritten now. The owner decided on 31 December 2026 to do it after the open pull requests are closed: [T-157](../../../tasks/cards/T-157-git-history-cleanup.md).
 - The findings of the privacy search are only in the private note.
 
 ## Checks
@@ -30,14 +30,14 @@ The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is 
 |---|---|
 | `node scripts/ai/check.mjs` | passed |
 | `grep -rn "Kubernetes is out of scope" docs` | finds nothing |
-| CI of #73, 6 checks | passed |
+| CI of #73 and #74, 6 checks each | passed |
 | The checks of the private note on `main` | passed |
 | Review of the second part by a fresh agent against the card | 12 findings, all corrected |
-| Review by Syrym and Yerdaulet | not done, asked for in the pull request |
+| Review by Syrym and Yerdaulet | not done; the owner merged #74 without it |
 
 ## Left open
 
 - The date of the conversation with the supervisor. Row 6 says that it is not recorded.
-- The owner answers the plan of step 8 with yes, no or later.
+- Syrym and Yerdaulet look at #74 after the merge. An objection becomes a new change.
 - `docs/04_uml/component.puml` and its picture still show Rust/ONNX and pandas. PlantUML is not installed here; `architecture.md` says that the picture is older.
 - A code question inside a quiz (FR-253, must) has no card.

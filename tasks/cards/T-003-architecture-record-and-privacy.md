@@ -22,6 +22,8 @@ The owner reported on 28 December 2026 that the supervisor agrees with the wider
 
 The owner reported on 30 December 2026 that the supervisor leaves the technical decisions to the professional judgement of the team. This answers step 3 and the second half of step 1. The date of the conversation is still missing.
 
+Blocked since 31 December 2026: steps 1 to 8 are merged with #73 and #74. Only the date of the conversation is missing in row 6 of `docs/10_supervisor_feedback.md`. The owner answered "later" to the plan of step 8; T-157 holds that work. Tasks that depend on T-003 can start.
+
 1. Ask the owner for the date of the conversation and for anything the supervisor asked to change.
 2. Add one row to the feedback table in `docs/10_supervisor_feedback.md` with that date, a summary and the decision. Write only what the owner said. Relate it to his remark of 23 October 2026 about five runtimes and four stores on one small server.
 3. ADR-001, ADR-016 and ADR-017 are already `accepted`. For the other records ask the owner whether the agreement covers them, then set the status in the record and in the index.
