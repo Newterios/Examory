@@ -160,6 +160,68 @@ func TestInvalidRiskIsDeadLetteredNotFatal(t *testing.T) {
 	}
 }
 
+func TestSubmittedWithAnOutOfRangeNumberIsDeadLetteredNotFatal(t *testing.T) {
+	f := newFx(t)
+	base := events.QuizSubmitted{AttemptID: ids.NewV7(), QuizID: ids.NewV7(), VariantID: ids.NewV7(), Score: 1, MaxScore: 2, DurationMs: 9000, Reason: "submitted"}
+	cases := map[string]func(*events.QuizSubmitted){
+		"score":           func(p *events.QuizSubmitted) { p.Score, p.MaxScore = 3_000_000_000, 3_000_000_000 },
+		"max score":       func(p *events.QuizSubmitted) { p.MaxScore = 3_000_000_000 },
+		"answers changed": func(p *events.QuizSubmitted) { p.AnswersChanged = 3_000_000_000 },
+		"negative":        func(p *events.QuizSubmitted) { p.Score = -3_000_000_000 },
+	}
+	for name, mut := range cases {
+		p := base
+		mut(&p)
+		env, err := events.New(events.TypeQuizSubmitted, 1, "quizzes", events.Actor{UserID: f.student.UserID, Role: "student"},
+			events.Context{CourseID: &f.course, GroupID: &f.group}, p, t0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.ingest(events.TopicQuizzes, env); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if s := f.store.Snapshot(); len(s.Attempts) != 0 || len(s.Rejected) != len(cases) {
+		t.Fatalf("attempts=%d rejected=%d", len(s.Attempts), len(s.Rejected))
+	}
+}
+
+func TestRiskWithAnExtremeNumberIsDeadLetteredNotFatal(t *testing.T) {
+	f := newFx(t)
+	numbers := []string{"1e9999999", "1e-9999999", "1e999990", "1E+309", "1e-309", "1" + strings.Repeat("0", 400)}
+	for _, n := range numbers {
+		p := riskPayload(ids.NewV7())
+		p["evidence"] = map[string]any{"features": map[string]any{"mean_answer_time_ms": json.RawMessage(n), "z_score": nil, "synchronous_with": []string{}}}
+		if err := f.ingest(events.TopicRisk, f.risk(p)); err != nil {
+			t.Fatalf("%.20s: %v", n, err)
+		}
+	}
+	if s := f.store.Snapshot(); len(s.Risks) != 0 || len(s.Rejected) != len(numbers) {
+		t.Fatalf("risks=%d rejected=%d", len(s.Risks), len(s.Rejected))
+	}
+}
+
+// downStore is a store whose database does not answer.
+type downStore struct{ app.Store }
+
+func (downStore) InTx(context.Context, func(app.Tx) error) error {
+	return errors.New("connection refused")
+}
+
+func TestRecordRejectedReportsAFailedWrite(t *testing.T) {
+	f := newFx(t)
+	if err := f.svc.RecordRejected(f.ctx, app.Rejected{Topic: events.TopicRisk, Reason: "decode envelope"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(f.store.Snapshot().Rejected); n != 1 {
+		t.Fatalf("rejected records: %d", n)
+	}
+	svc := app.New(downStore{f.store}, f.val, clock.NewFake(t0), logging.Discard())
+	if err := svc.RecordRejected(f.ctx, app.Rejected{Topic: events.TopicRisk, Reason: "decode envelope"}); err == nil {
+		t.Fatal("a failed write must be reported, or the consumer commits the offset and the record is lost")
+	}
+}
+
 func TestAuthorization(t *testing.T) {
 	f := newFx(t)
 	pk, _, _ := f.seed()

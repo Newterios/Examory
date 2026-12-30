@@ -80,7 +80,9 @@ func TestStoreAgainstPostgres(t *testing.T) {
 	bad["risk_id"], bad["score"] = "risk_bad", 3.5
 	badEnv, _ := events.New("risk.behavior_anomaly", 1, "integrity", events.Actor{UserID: "integrity", Role: "system"}, events.Context{}, bad, time.Now())
 	handle(events.TopicRisk, badEnv)
-	svc.RecordRejected(ctx, app.Rejected{Topic: events.TopicRisk, Partition: 2, Offset: 41, Reason: "decode envelope", Excerpt: "\xff\xfe broken"})
+	if err := svc.RecordRejected(ctx, app.Rejected{Topic: events.TopicRisk, Partition: 2, Offset: 41, Reason: "\x00", EventType: "a\x00b", Excerpt: "\xff\xfe bro\x00ken"}); err != nil {
+		t.Fatalf("an odd record must be recorded, or the consumer stops at it: %v", err)
+	}
 
 	teacher := authn.Principal{UserID: ids.NewV7(), Role: authn.RoleTeacher}
 	rows, err := svc.ListRisks(ctx, teacher, app.Filter{QuizID: quiz, Status: "open", CourseID: course}, 10, "")

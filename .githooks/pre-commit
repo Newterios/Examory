@@ -1,0 +1,35 @@
+#!/bin/sh
+# Fast local guard: no secrets, no .env, no files over 5 MB. CI does not repeat it yet (task T-002).
+set -eu
+staged() { git diff --cached --name-only --diff-filter=ACMR -z | tr '\0' '\n'; }
+[ -z "$(staged)" ] && exit 0
+fail=0
+
+bad=$(staged | grep -E '(^|/)\.env($|\.)|\.(pem|p12|pfx|jks|key|keystore)$|(^|/)(id_rsa|id_ed25519|credentials\.json|token_store\.json|\.modal\.toml)$' | grep -vE '\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "pre-commit: these files must not be committed:" >&2
+  printf '%s\n' "$bad" | sed 's/^/  /' >&2
+  fail=1
+fi
+
+pattern='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-(ant|proj|live)-[A-Za-z0-9_-]{16,}|sk_live_[A-Za-z0-9]{16,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|[0-9]{8,10}:AA[A-Za-z0-9_-]{33}|hf_[A-Za-z0-9]{30,}|(^|[^A-Za-z0-9])a[ks]-[A-Za-z0-9]{22}([^A-Za-z0-9]|$)'
+hits=$(git diff --cached -U0 --diff-filter=ACMR | grep -E '^\+' | grep -vE '^\+\+\+ ' | grep -cE -e "$pattern" || true)
+if [ "${hits:-0}" -gt 0 ]; then
+  echo "pre-commit: $hits staged line(s) look like a secret (values not shown). Unstage them and rotate the key if it is real." >&2
+  fail=1
+fi
+
+big=$(staged | while IFS= read -r f; do
+  s=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$s" -gt 5242880 ]; then printf '  %s (%s bytes)\n' "$f" "$s"; fi
+done)
+if [ -n "$big" ]; then
+  echo "pre-commit: data, weights and media do not belong in git:" >&2
+  printf '%s\n' "$big" >&2
+  fail=1
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --no-banner --redact >/dev/null 2>&1 || { echo "pre-commit: gitleaks reports a possible secret: gitleaks git --staged --redact" >&2; fail=1; }
+fi
+exit $fail

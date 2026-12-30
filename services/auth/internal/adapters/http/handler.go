@@ -135,7 +135,8 @@ func actor(c *gin.Context) app.Actor {
 	return app.Actor{UserID: p.UserID, Role: domain.Role(p.Role), IP: clientIP(c)}
 }
 
-// fail maps domain errors to problem responses; anything else is a 500.
+// fail maps domain errors to problem responses; a store that does
+// not answer is a 503 and leaves the cookie alone, anything else is a 500.
 func (h *Handler) fail(c *gin.Context, err error) {
 	var ve *domain.ValidationError
 	var le *domain.LockedError
@@ -174,6 +175,10 @@ func (h *Handler) fail(c *gin.Context, err error) {
 		httpx.Fail(c, http.StatusNotFound, "not_member", err.Error())
 	case errors.Is(err, domain.ErrForbidden):
 		httpx.Fail(c, http.StatusForbidden, "forbidden", "this action is not allowed for your role")
+	case errors.Is(err, domain.ErrUnavailable):
+		h.log.ErrorContext(c.Request.Context(), "store unavailable",
+			slog.String("method", c.Request.Method), slog.String("route", c.FullPath()), slog.String("error", err.Error()))
+		httpx.Fail(c, http.StatusServiceUnavailable, "unavailable", "the service is temporarily unavailable; try again")
 	default:
 		httpx.Internal(c, h.log, err)
 	}
