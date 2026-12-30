@@ -4,7 +4,7 @@ Owner: Syrym. Phase: 3. Depends on: T-053, T-057, T-058, T-074. Size: L. YouTrac
 
 ## Goal
 
-Before starting, a student reads on one page what is asked, by when, for how many points and if there is a defence. Uploading survives a bad network, and the page says "handed in" only after the server gave a receipt. Requirements: FR-7 to FR-10, FR-105, FR-116 to FR-124, FR-228 to FR-233.
+Before starting, a student reads on one page what is asked, by when, for how many points and if there is a defence. Uploading survives a bad network, and the page says "handed in" only after the server gave a receipt. Requirements: FR-7 to FR-10, FR-105, FR-116 to FR-124, FR-420, FR-228 to FR-233.
 
 ## Read
 

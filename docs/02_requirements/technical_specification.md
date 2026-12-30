@@ -1,9 +1,9 @@
 <!-- docs/02_requirements/technical_specification.md -->
 # Examory Technical Specification
 
-Version: 1.1 | Date: 2026-10-23 | Owner: Shadiyarbek Syrym, SE-2424, AITU
+Version: 1.2 | Date: 2026-12-30 | Owner: Shadiyarbek Syrym, SE-2424, AITU
 
-Change log: v1.1 — after supervisor review of 23 Oct 2026: FR-52 moved to *should* with a fixture, FR-57 and FR-58 added (students without Windows; agent allowlist of checks), AC-10 adjusted, §6.1 lists the agent checks. v1.0 — first complete version.
+Change log: v1.2 — section 5.1 added with the targets of the wider scope. No requirement, number or acceptance criterion of v1.1 changed. v1.1 — after supervisor review of 23 Oct 2026: FR-52 moved to *should* with a fixture, FR-57 and FR-58 added (students without Windows; agent allowlist of checks), AC-10 adjusted, §6.1 lists the agent checks. v1.0 — first complete version.
 
 Project: Development of an AI-Powered LMS Platform for Academic Integrity, Personalized Learning Analytics, and Anomaly Detection.
 
@@ -179,6 +179,22 @@ All numeric targets below are proposed MVP targets measured on a documented stag
 | NFR-14 | Usability | Core student and teacher workflows shall support keyboard navigation, visible focus, labeled controls, text alternatives to charts, and status indicators that do not rely only on color; verify manually at 200% zoom. |
 | NFR-15 | Usability | Dashboards shall remain usable at 360 px and 1440 px widths, show explicit loading/empty/error/stale states, and display the timezone for deadlines; verify both layouts. |
 | NFR-16 | Auditability | Grade changes, role changes, consent, evidence access, and risk reviews shall record actor, target, action, timestamp, and outcome; only authorized audit users may read these records. |
+
+### 5.1 Targets of the wider scope
+
+NFR-1 to NFR-16 stay the condition for acceptance: 100 concurrent users and 20 accepted events/second. The values below belong to the target design ([ADR-001](../../documentation/architecture/decisions/ADR-001-no-server-limit.md)). They are targets for a platform that is not built, and none is measured. The acceptance report shows them in a separate column. The load is an assumption until the university gives the number of students who start one exam together.
+
+| Subject | Approved value | Target value | ID |
+|---|---|---|---|
+| Load | 100 concurrent users, 20 events/s | exam start of 3,000 students within 30 s | NFR-17 |
+| Opening an attempt | none | 1 s at p99, at most 0.1 % errors | NFR-17 |
+| Saving an answer | 500 ms at p95 (NFR-1) | 200 ms at p95 and 500 ms at p99 at 450 saves per second, measured at the service | NFR-18 |
+| Ordinary API operations | 500 ms at p95 (NFR-1) | 300 ms at p95 under the design load | NFR-19 |
+| Availability | 99 % per month (NFR-11) | 99.95 % of requests in announced exam windows, 99.9 % per month for the rest | NFR-20 |
+| Loss of one node | not named | no confirmed write is lost, back in 60 s | NFR-21 |
+| Loss of the site | RPO 24 h, RTO 4 h (NFR-13) | RPO 5 minutes, RTO 60 minutes | NFR-21 |
+
+NFR-17 to NFR-21 are defined in [specification.md](../../documentation/product/specification.md). The sources of the numbers are [performance.md](../../documentation/engineering/performance.md) and [platform.md](../../documentation/operations/platform.md). The rules of an exam start are in [exams.md](../../documentation/product/exams.md).
 
 ## 6. Constraints and assumptions
 

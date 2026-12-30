@@ -2,7 +2,7 @@
 
 Read this when you create a service, move code between services, or call one module from another.
 
-Status: proposed by the owner on 28 December 2026. The supervisor agrees with the wider scope ([ADR-001](ADR-001-no-server-limit.md)); no separate answer on this record is noted.
+Status: accepted on 30 December 2026. The owner proposed it on 28 December 2026. The supervisor leaves technical decisions to the team, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
 Implementation: planned. Today the open pull requests hold separate small services: `auth`, `quizzes`, `grading` (#31), `courses` (#43), `event-collector` (#49), `notifications` (#54), `files` (#58), `assignments` (#59).
 
 ## Context

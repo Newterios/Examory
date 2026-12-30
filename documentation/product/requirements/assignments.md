@@ -44,6 +44,7 @@ Status: every requirement on this page is planned. Design: [assignments.md](../a
 | FR-116 | must | teacher | `academics` shall show affected students what changed in a published task and when. | A changed criterion text appears with old and new wording and gives one notice. |
 | FR-117 | should | teacher | `academics` shall let the teacher state for each assignment which use of AI tools is allowed. | The rule is visible on the task page before the first upload. |
 | FR-118 | must | teacher | `academics` shall let the teacher forbid uploads by AI agents for an assignment. | With the switch on, an agent upload is refused; otherwise the channel is stored as a neutral fact. |
+| FR-420 | should | teacher | `academics` shall let the teacher divide a project into parts, each with its own deadline, criteria and points. | A project with two parts shows two deadlines and gives two receipts; a late first part does not change the state of the second. |
 
 ## Requirements for the student
 
@@ -62,7 +63,7 @@ Status: every requirement on this page is planned. Design: [assignments.md](../a
 
 | Present | Change |
 |---|---|
-| FR-7 | Adds types, points for work and defence, late policy, attempt rule (FR-105 to FR-113) |
+| FR-7 | Adds types, points for work and defence, late policy, attempt rule, parts of a project (FR-105 to FR-113, FR-420) |
 | FR-9, FR-10 | The receipt carries hashes; the hand-in action decides lateness, separate from the upload (FR-121, FR-122) |
 | FR-16 | The rubric is split into work and defence and is fixed for the whole assignment (FR-106, FR-111) |
 | Glossary, Assignment | The rubric was optional; criteria are now required for publication (FR-82) |

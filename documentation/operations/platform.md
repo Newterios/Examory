@@ -92,7 +92,7 @@ RPO is how much recent data may be lost. RTO is how long the recovery may take.
 |---|---|---|
 | One node or zone, exam and gradebook | 0 | 60 s |
 | Whole site | 5 min, ledger 1 min | 60 min |
-| Approved requirement NFR-13, valid until it is changed | 24 h | 4 h |
+| Approved requirement NFR-13, the condition for acceptance | 24 h | 4 h |
 
 - Synchronous replication with `dataDurability: required` gives RPO 0 for a lost node and [may stop writes](https://cloudnative-pg.io/docs/1.31/replication/) when no standby is left.
 - The archive of the write-ahead log (WAL), base backups and student files are copied by a backup host in Kazakhstan that pulls them. Production has no login there, and Garage has no object lock. A test tries to delete all backups with production credentials and must fail. Backups expire after 30 days.
@@ -140,5 +140,4 @@ The repository is public. No secret enters git, not even in encrypted form. The 
 ## Open questions
 
 - Which place in Kazakhstan gives three failure domains? None is confirmed, and three racks in one building do not count. Until a provider confirms it in writing, the honest claim is "survives the loss of one node". [Yandex Cloud](https://yandex.cloud/ru-kz/docs/overview/concepts/geo-scope) describes one data centre (ask the provider), VK Cloud opened a [second zone](https://vkcloud.kz/blog/vk-tech-zapustila-vtoruyu-zonu-dostupnosti-vk-cloud-v-respublike-kazakhstan/) in March 2026.
-- `docs/` still names one server and excludes Kubernetes. The supervisor agrees with the change; T-003 corrects that text.
 - Node and pod numbers come from the load test in [performance.md](../engineering/performance.md).

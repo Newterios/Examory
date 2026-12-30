@@ -2,8 +2,8 @@
 
 Read this when you change the production platform, a release step or a cluster component.
 
-Status: accepted. The owner proposed it on 28 December 2026 and reported on the same day that the supervisor agrees. The row in `docs/10_supervisor_feedback.md` is still to be written (T-003).
-Implementation: planned. The approved proposal and architecture exclude Kubernetes (ADR-001). Open pull request #31 has a Compose file with one broker and one PostgreSQL server.
+Status: accepted on 28 December 2026. The owner proposed it and reported on the same day that the supervisor agrees, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
+Implementation: planned. The proposal and the architecture excluded Kubernetes until T-003 (ADR-001). Open pull request #31 has a Compose file with one broker and one PostgreSQL server.
 
 ## Context
 

@@ -2,8 +2,8 @@
 
 Read this when you change who defends when, or the order inside a lesson.
 
-Status: accepted. The owner proposed it on 28 December 2026 and reported on the same day that the supervisor agrees. The row in `docs/10_supervisor_feedback.md` is still to be written (T-003).
-Implementation: planned. The team lead runs a separate queue product; its rules and pure Go packages are the source of the port. `project_management.md` (risk R10) named a defence queue as scope creep, so this record needs the answer to ADR-001.
+Status: accepted on 28 December 2026. The owner proposed it and reported on the same day that the supervisor agrees, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
+Implementation: planned. The team lead runs a separate queue product; its rules and pure Go packages are the source of the port. Before T-003 `project_management.md` (risk R10) named a defence queue as scope creep; it is now part of the agreed scope (ADR-001).
 
 ## Context
 
