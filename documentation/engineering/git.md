@@ -28,7 +28,7 @@ At least one other member reviews a pull request before merge. Changes of `docs/
 
 ## Protection of `main`
 
-The `main` branch ruleset is defined in [`.github/rulesets/main.json`](../../.github/rulesets/main.json) (prepared in T-002; activation on GitHub waits for the owner's confirmation). Its rules are:
+The `main` branch ruleset is defined in [`.github/rulesets/main.json`](../../.github/rulesets/main.json) (prepared in T-002, not active yet). It is applied after [T-157](../../tasks/cards/T-157-git-history-cleanup.md), because it refuses the force-push of that task, and only with the owner's yes. Its rules are:
 
 - Pull request required before merging into `main`; direct pushes are refused.
 - At least one approving review from another member; stale approvals are dismissed after a new push; the last pusher cannot approve alone.
