@@ -1,6 +1,6 @@
 # 2026-12-30 T-003 Architecture record and privacy
 
-Branch: `T-003-architecture-record-and-privacy`, started from `T-001-close`. Pull request: none yet. Author: Aitbek.
+Branch: `T-003-architecture-record-and-privacy`, started from `T-001-close`. Pull request: [#73](https://github.com/Newterios/Examory/pull/73). Author: Aitbek.
 
 ## Result
 
