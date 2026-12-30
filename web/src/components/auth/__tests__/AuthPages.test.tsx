@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import LoginPage from "@/app/login/page";
 import DashboardPage from "@/app/dashboard/page";
 import { AuthApiError } from "@/lib/auth/api";
+import { authNavigation } from "@/lib/auth/navigation";
 import type { AuthUser } from "@/lib/auth/types";
 
 const replaceMock = vi.fn();
@@ -97,8 +98,11 @@ describe("auth pages outage and sign-out states", () => {
     expect(mockAuthState.retrySession).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps user on dashboard with Retry when sign-out fails, then navigates after retry succeeds", async () => {
+  it("keeps user on dashboard with Retry when sign-out fails, then reloads /login after retry succeeds", async () => {
     const user = userEvent.setup();
+    const locationReplaceSpy = vi
+      .spyOn(authNavigation, "replaceLocation")
+      .mockImplementation(() => {});
     mockAuthState.user = sampleUser;
     mockAuthState.signOut
       .mockRejectedValueOnce(new AuthApiError("Service unavailable", 503))
@@ -108,15 +112,19 @@ describe("auth pages outage and sign-out states", () => {
 
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Service unavailable");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("You are still signed in.");
+    expect(alert).toHaveTextContent("Service unavailable");
+    expect(locationReplaceSpy).not.toHaveBeenCalled();
     expect(replaceMock).not.toHaveBeenCalled();
     expect(screen.getByText(/Welcome, Әсем Қасымова/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => {
       expect(mockAuthState.signOut).toHaveBeenCalledTimes(2);
-      expect(replaceMock).toHaveBeenCalledWith("/login");
+      expect(locationReplaceSpy).toHaveBeenCalledWith("/login");
     });
+    locationReplaceSpy.mockRestore();
   });
 
   it("navigates to /login when user becomes null after cross-tab sign-out", async () => {

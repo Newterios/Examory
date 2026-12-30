@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, GraduationCap, LogOut } from "lucide-react";
 import { AuthApiError } from "@/lib/auth/api";
 import { useAuth } from "@/lib/auth/context";
+import { authNavigation } from "@/lib/auth/navigation";
 
 const ROLE_LABELS: Record<string, string> = {
   student: "Student",
@@ -39,7 +40,7 @@ export default function DashboardPage() {
     setIsSigningOut(true);
     try {
       await signOut();
-      router.replace("/login");
+      authNavigation.replaceLocation("/login");
     } catch (err) {
       setSignOutError(
         err instanceof AuthApiError
@@ -158,7 +159,7 @@ export default function DashboardPage() {
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
-              <span>Sign-out failed: {signOutError}</span>
+              <span>You are still signed in. {signOutError}</span>
             </span>
             <button
               type="button"
