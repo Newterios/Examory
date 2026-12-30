@@ -1,0 +1,93 @@
+{
+  "name": "Protect main",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": true,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "Build and test Go services",
+            "integration_id": 15368
+          },
+          {
+            "context": "Build and test the behaviour simulator",
+            "integration_id": 15368
+          },
+          {
+            "context": "Lint Python in ml/ and analytics/",
+            "integration_id": 15368
+          },
+          {
+            "context": "Unit tests of ml/",
+            "integration_id": 15368
+          },
+          {
+            "context": "Check Markdown links and structure",
+            "integration_id": 15368
+          },
+          {
+            "context": "Documents, tasks, skills and commit messages",
+            "integration_id": 15368
+          },
+          {
+            "context": "Web lint, typecheck, test and build",
+            "integration_id": 15368
+          },
+          {
+            "context": "Analytics lint, typecheck, test and build",
+            "integration_id": 15368
+          },
+          {
+            "context": "Audit GitHub Actions workflows",
+            "integration_id": 15368
+          },
+          {
+            "context": "Scan dependencies with OSV-Scanner",
+            "integration_id": 15368
+          },
+          {
+            "context": "Audit Go and Python dependencies",
+            "integration_id": 15368
+          },
+          {
+            "context": "Scan commits for secrets with gitleaks",
+            "integration_id": 15368
+          },
+          {
+            "context": "Lint SQL migrations with Squawk",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}
