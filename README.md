@@ -74,7 +74,6 @@ Event-driven microservice architecture. See [docs/03_architecture/architecture.m
 
 ```
 docs/
-  01_justification/   supervisor's justification document (RU)
   01_proposal/        project proposal and scope
   02_requirements/    technical specification, glossary, user stories
   03_architecture/    architecture description, event contract
