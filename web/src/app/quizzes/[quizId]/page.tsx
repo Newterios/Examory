@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, GraduationCap, RotateCw } from "lucide-react";
@@ -12,27 +12,35 @@ import type { StudentQuiz } from "@/lib/quizzes/types";
 function QuizDetailContent() {
   const params = useParams<{ quizId: string }>();
   const router = useRouter();
-  const { user, isInitializing, fetchWithAuth } = useAuth();
+  const { user, isInitializing, bootstrapError, fetchWithAuth } = useAuth();
 
+  const userId = user?.id;
+  const userRole = user?.role;
   const quizId = params.quizId;
+
   const [quiz, setQuiz] = useState<StudentQuiz | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   const reloadQuiz = useCallback(async () => {
-    setIsLoading(true);
+    if (!hasLoadedRef.current) {
+      setIsLoading(true);
+    }
     setError(null);
     setReloadCount((n) => n + 1);
   }, []);
 
   useEffect(() => {
     if (isInitializing) return;
-    if (!user) {
-      router.replace("/login");
+    if (!userId) {
+      if (!bootstrapError) {
+        router.replace("/login");
+      }
       return;
     }
-    if (user.role !== "student") {
+    if (userRole !== "student") {
       return;
     }
 
@@ -40,12 +48,12 @@ function QuizDetailContent() {
     getStudentQuiz(fetchWithAuth, quizId)
       .then((data) => {
         if (!active) return;
+        hasLoadedRef.current = true;
         setQuiz(data);
         setError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setQuiz(null);
         setError(
           err instanceof QuizApiError
             ? err.message
@@ -60,7 +68,7 @@ function QuizDetailContent() {
     return () => {
       active = false;
     };
-  }, [isInitializing, user, router, fetchWithAuth, quizId, reloadCount]);
+  }, [isInitializing, userId, userRole, bootstrapError, router, fetchWithAuth, quizId, reloadCount]);
 
   return (
     <div className="min-h-screen bg-page">
@@ -75,19 +83,19 @@ function QuizDetailContent() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1040px] space-y-4 px-4 py-8 sm:px-6">
         {isInitializing ? (
           <div className="mx-auto max-w-[680px] rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
             Loading quiz details...
           </div>
-        ) : !user ? null : user.role !== "student" ? (
+        ) : !userId ? null : userRole !== "student" ? (
           <div className="mx-auto max-w-[680px] space-y-4 rounded-[8px] border border-border bg-surface p-6">
             <h1 className="text-[22px] font-semibold text-ink">
               Student view only
             </h1>
             <p className="text-[15px] leading-[1.5] text-secondary">
-              Taking a quiz requires a student account. Teacher quiz authoring and risk
-              review screens are tracked separately.
+              Taking a quiz requires a student account. Return to the dashboard to access
+              views for your role.
             </p>
             <Link
               href="/dashboard"
@@ -97,11 +105,11 @@ function QuizDetailContent() {
               <span>Back to dashboard</span>
             </Link>
           </div>
-        ) : isLoading ? (
+        ) : isLoading && !quiz ? (
           <div className="mx-auto max-w-[680px] rounded-[8px] border border-border bg-surface p-6 text-[15px] text-secondary">
             Loading quiz details...
           </div>
-        ) : error ? (
+        ) : error && !quiz ? (
           <div className="mx-auto max-w-[680px] space-y-4 rounded-[8px] border border-error-border bg-error-bg p-6 text-error-text">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -129,7 +137,28 @@ function QuizDetailContent() {
             </div>
           </div>
         ) : quiz ? (
-          <QuizStartCard quiz={quiz} onReload={reloadQuiz} />
+          <>
+            {error && (
+              <div
+                role="alert"
+                className="mx-auto flex max-w-[680px] flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error-text"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void reloadQuiz()}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected"
+                >
+                  <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            )}
+            <QuizStartCard quiz={quiz} onReload={reloadQuiz} />
+          </>
         ) : null}
       </main>
     </div>

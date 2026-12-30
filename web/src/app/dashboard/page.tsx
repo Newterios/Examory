@@ -11,9 +11,17 @@ import {
   LogOut,
   RotateCw,
 } from "lucide-react";
+import { AuthApiError } from "@/lib/auth/api";
 import { useAuth } from "@/lib/auth/context";
-import { listQuizzes, QuizApiError } from "@/lib/quizzes/api";
-import { formatAlmatyDateTime, formatDuration } from "@/lib/quizzes/format";
+import { listAllQuizzes } from "@/lib/quizzes/api";
+import {
+  formatAlmatyDateTime,
+  formatDuration,
+  getQuizWindowStatus,
+  isUuid,
+  sortStudentQuizzes,
+  type QuizWindowStatus,
+} from "@/lib/quizzes/format";
 import type { StudentQuizListItem } from "@/lib/quizzes/types";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -23,12 +31,33 @@ const ROLE_LABELS: Record<string, string> = {
   system: "System",
 };
 
+const WINDOW_STATUS_LABELS: Record<QuizWindowStatus, string> = {
+  open: "Open",
+  upcoming: "Upcoming",
+  closed: "Closed",
+};
+
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, isInitializing, signOut, fetchWithAuth } = useAuth();
+  const {
+    user,
+    isInitializing,
+    connectionError,
+    bootstrapError,
+    signOut,
+    retrySession,
+    fetchWithAuth,
+  } = useAuth();
+  const userId = user?.id;
+  const userRole = user?.role;
+
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   const [quizzes, setQuizzes] = useState<StudentQuizListItem[]>([]);
+  const [quizzesNowMs, setQuizzesNowMs] = useState<number>(() => Date.now());
+  const [quizzesTruncated, setQuizzesTruncated] = useState(false);
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(true);
   const [quizzesError, setQuizzesError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -40,31 +69,33 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!isInitializing && !user) {
+    if (!isInitializing && !userId && !bootstrapError) {
       router.replace("/login");
     }
-  }, [isInitializing, user, router]);
+  }, [isInitializing, userId, bootstrapError, router]);
 
   useEffect(() => {
-    if (isInitializing || user?.role !== "student") {
+    if (isInitializing || !userId || userRole !== "student") {
       return;
     }
 
     let active = true;
-    listQuizzes(fetchWithAuth, { limit: 20 })
-      .then((page) => {
+    listAllQuizzes(fetchWithAuth, { pageSize: 20 })
+      .then((result) => {
         if (!active) return;
-        setQuizzes(page.items);
-        setQuizzesError(null);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setQuizzes([]);
-        setQuizzesError(
-          err instanceof QuizApiError
-            ? err.message
-            : "Unable to load assigned quizzes. Please try again.",
-        );
+        const parsedServerMs = result.serverTime
+          ? new Date(result.serverTime).getTime()
+          : Number.NaN;
+        const referenceNowMs = Number.isNaN(parsedServerMs)
+          ? Date.now()
+          : parsedServerMs;
+        setQuizzesNowMs(referenceNowMs);
+        setQuizzesTruncated(result.truncated);
+
+        if (result.items.length > 0 || !result.error) {
+          setQuizzes(sortStudentQuizzes(result.items, referenceNowMs));
+        }
+        setQuizzesError(result.error ? result.error.message : null);
       })
       .finally(() => {
         if (!active) return;
@@ -74,16 +105,62 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [isInitializing, user, fetchWithAuth, reloadCount]);
+  }, [isInitializing, userId, userRole, fetchWithAuth, reloadCount]);
 
   async function handleSignOut() {
     if (isSigningOut) return;
+    setSignOutError(null);
     setIsSigningOut(true);
     try {
       await signOut();
-    } finally {
       router.replace("/login");
+    } catch (err) {
+      setSignOutError(
+        err instanceof AuthApiError
+          ? err.message
+          : "Could not sign out right now. Please check your connection and try again.",
+      );
+      setIsSigningOut(false);
     }
+  }
+
+  async function handleRetryConnection() {
+    if (isRetrying) return;
+    setIsRetrying(true);
+    try {
+      await retrySession();
+    } finally {
+      setIsRetrying(false);
+    }
+  }
+
+  if (bootstrapError && !user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
+        <div className="w-full max-w-[420px] space-y-4 rounded-[8px] border border-border bg-surface p-6 sm:p-8">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2.5 rounded-[6px] border border-error-border bg-error-bg px-3 py-2.5 text-[13px] leading-5 text-error-text"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <span>{bootstrapError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetryConnection}
+            disabled={isRetrying}
+            className="flex h-[44px] w-full items-center justify-center rounded-[6px] bg-accent px-4 text-[15px] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+          >
+            {isRetrying ? "Retrying..." : "Retry"}
+          </button>
+        </div>
+      </main>
+    );
   }
 
   if (isInitializing || !user) {
@@ -93,6 +170,12 @@ export default function DashboardPage() {
       </main>
     );
   }
+
+  const groupLabel = !user.group_id
+    ? "Not assigned"
+    : isUuid(user.group_id)
+      ? "Assigned"
+      : user.group_id;
 
   return (
     <div className="min-h-screen bg-page">
@@ -118,6 +201,56 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6">
+        {connectionError && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-4 py-3 text-[13px] leading-5 text-error-text"
+          >
+            <span className="flex items-start gap-2">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{connectionError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleRetryConnection}
+              disabled={isRetrying}
+              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+            >
+              {isRetrying ? "Retrying..." : "Retry"}
+            </button>
+          </div>
+        )}
+
+        {signOutError && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-4 py-3 text-[13px] leading-5 text-error-text"
+          >
+            <span className="flex items-start gap-2">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Sign-out failed: {signOutError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+            >
+              {isSigningOut ? "Retrying..." : "Retry"}
+            </button>
+          </div>
+        )}
+
         <div className="space-y-1">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">
             Welcome, {user.display_name}
@@ -144,9 +277,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <dt className="text-[13px] text-secondary">Group</dt>
-              <dd className="mt-1 text-[15px] font-medium text-ink">
-                {user.group_id ?? "Not assigned"}
-              </dd>
+              <dd className="mt-1 text-[15px] font-medium text-ink">{groupLabel}</dd>
             </div>
           </dl>
         </section>
@@ -166,10 +297,8 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div className="mt-4 border-t border-border pt-4">
-              {isLoadingQuizzes ? (
-                <p className="text-[15px] text-secondary">Loading assigned quizzes...</p>
-              ) : quizzesError ? (
+            <div className="mt-4 space-y-4 border-t border-border pt-4">
+              {quizzesError && (
                 <div
                   role="alert"
                   className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-3.5 py-3 text-[13px] text-error-text"
@@ -187,51 +316,76 @@ export default function DashboardPage() {
                     <span>Retry</span>
                   </button>
                 </div>
-              ) : quizzes.length === 0 ? (
+              )}
+
+              {quizzesTruncated && (
+                <p role="status" className="text-[13px] text-secondary">
+                  Showing the first loaded quizzes. Some older entries were omitted because
+                  the page limit was reached.
+                </p>
+              )}
+
+              {isLoadingQuizzes && quizzes.length === 0 ? (
+                <p className="text-[15px] text-secondary">Loading assigned quizzes...</p>
+              ) : quizzes.length === 0 && !quizzesError ? (
                 <p className="text-[15px] text-secondary">
                   No quizzes are assigned to your group yet.
                 </p>
-              ) : (
+              ) : quizzes.length > 0 ? (
                 <ul className="divide-y divide-border">
-                  {quizzes.map((quiz) => (
-                    <li
-                      key={quiz.id}
-                      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="space-y-1">
-                        <h3 className="text-[16px] font-semibold text-ink">
-                          {quiz.title}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-secondary">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            {formatDuration(quiz.time_limit_sec)}
-                          </span>
-                          <span>Max attempts: {quiz.max_attempts}</span>
-                          <span>
-                            Closes: {formatAlmatyDateTime(quiz.assignment.closes_at)}
-                          </span>
-                        </div>
-                      </div>
-                      <Link
-                        href={`/quizzes/${encodeURIComponent(quiz.id)}`}
-                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[6px] bg-accent px-4 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover"
+                  {quizzes.map((quiz) => {
+                    const windowStatus = getQuizWindowStatus(quiz, quizzesNowMs);
+                    return (
+                      <li
+                        key={quiz.id}
+                        className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <span>Open quiz</span>
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-[16px] font-semibold text-ink">
+                              {quiz.title}
+                            </h3>
+                            <span
+                              className={`inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[12px] font-medium ${
+                                windowStatus === "open"
+                                  ? "border-accent/30 bg-selected text-accent"
+                                  : "border-border bg-page text-secondary"
+                              }`}
+                            >
+                              {WINDOW_STATUS_LABELS[windowStatus]}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-secondary">
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                              {formatDuration(quiz.time_limit_sec)}
+                            </span>
+                            <span>Max attempts: {quiz.max_attempts}</span>
+                            <span>
+                              Closes: {formatAlmatyDateTime(quiz.assignment.closes_at)}
+                            </span>
+                          </div>
+                        </div>
+                        <Link
+                          href={`/quizzes/${encodeURIComponent(quiz.id)}`}
+                          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[6px] bg-accent px-4 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover"
+                        >
+                          <span>Open quiz</span>
+                          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
-              )}
+              ) : null}
             </div>
           </section>
         ) : (
           <section className="rounded-[8px] border border-border bg-surface p-6">
-            <h2 className="text-[16px] font-semibold text-ink">Upcoming M4 views</h2>
+            <h2 className="text-[16px] font-semibold text-ink">Account views</h2>
             <p className="mt-2 text-[15px] leading-[1.5] text-secondary">
-              Teacher risk review (LMS-47) and analytics views will connect here next.
-              Quiz-taking screens (LMS-46) are available to student accounts.
+              Teacher risk review and analytics views will appear here when enabled. Quiz
+              taking is available to student accounts.
             </p>
           </section>
         )}

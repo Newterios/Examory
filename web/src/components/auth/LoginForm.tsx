@@ -35,6 +35,11 @@ export function LoginForm() {
 
     try {
       await signIn(trimmedEmail, password);
+      setEmail("");
+      setPassword("");
+      setShowPassword(false);
+      setError(null);
+      setIsSubmitting(false);
       router.replace("/dashboard");
     } catch (err) {
       if (err instanceof AuthApiError) {

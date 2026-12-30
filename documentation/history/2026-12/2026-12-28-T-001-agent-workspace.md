@@ -1,0 +1,45 @@
+# 2026-12-28 T-001 Agent workspace
+
+Branch: `T-001-agent-workspace`. Pull request: [#72](https://github.com/Newterios/Examory/pull/72). Author: Aitbek.
+
+## Result
+
+The repository has one source of instructions for every AI tool, a living documentation, a specification that continues the approved one from FR-59 to FR-419, a task board with a card for each task, a library of checked skills, and hooks that keep AI attribution and secrets out of git. No product code was changed.
+
+## Changes
+
+- `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `.claude/`, `.agents/`, `.gemini/`, `.github/copilot/`: instructions, path rules, two review agents, 11 visible skills, 34 library skills with commit, licence and hash
+- `.githooks/`, `scripts/ai/`: commit, push and secret guards; checks of documents and skills; quiet runner; dry run of merging
+- `documentation/`: state, history, product, architecture, security, engineering, web, ML, operations
+- `tasks/`: board, cards, merge order
+- `.github/workflows/agent-workspace.yml`: the same checks in CI
+- `README.md`: the new folders and the way tasks are tracked
+- `.agents/library/security/security-audit`: patched after an automated review. A file path chosen by the author of a foreign pull request could carry text into the review prompt. Checked with a hostile path: accepted before, refused now. It is for reviews by hand only: its CI examples are removed, because the author of a change can make it skip files. Its gate lost critical findings in files with invisible characters or double spaces in the name; fixed with a test
+
+## Decisions
+
+- The design has no limit of one or two servers. Owner decision, [ADR-001](../../architecture/decisions/ADR-001-no-server-limit.md), the supervisor agrees, as the owner reported on the same day.
+- `docs/` stays the formal, approved set. `documentation/` is the living one.
+- SpannerCG was not installed: it is derived from CodeGraph, which is already used, and needs a Spanner database. Reasons in [ai-tools.md](../../engineering/ai-tools.md).
+- Popular catalogues are not trusted for skills after the malicious campaign of December 2026. Skills are copied at a fixed commit after a full read. 55 were read, 21 rejected.
+- `.claude/skills` is a committed copy, because symlinks break on Windows.
+- Excused absence: attendance changes only through a recorded decision of the dean's office. The teacher sees the order, never the medical reason.
+
+## Checks
+
+| Check | Result |
+|---|---|
+| git hooks, 12 cases in a throwaway repository | passed |
+| Claude hooks, 19 cases with simulated input | passed |
+| `node scripts/ai/skills.mjs verify` | passed |
+| `node scripts/ai/check.mjs` | passed |
+| Codex reads the instructions, the 11 skills and picks the right library file | passed |
+| A full Claude Code session with these files | not run: the command line was not signed in |
+| Fresh clone, and a clone with Windows line endings and without symlinks (simulated on macOS) | both checks passed |
+| A real Windows computer | not run |
+| Four fresh agents used the finished files and reported 60 problems | corrected; the notes with security details moved to `documentation/security/private/` |
+
+## Left open
+
+- The supervisor's agreement needs a dated row in `docs/10_supervisor_feedback.md`, and `docs/` has to follow the wider scope (T-003).
+- Findings about the open pull requests were confirmed by reading code and by unit tests. The complete chain through Kafka and object storage was not run.

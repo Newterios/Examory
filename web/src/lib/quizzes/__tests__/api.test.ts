@@ -3,6 +3,7 @@ import {
   createSubmitIdempotencyKey,
   getAttempt,
   getStudentQuiz,
+  listAllQuizzes,
   listQuizzes,
   markQuestionShown,
   QuizApiError,
@@ -10,7 +11,13 @@ import {
   startAttempt,
   submitAttempt,
 } from "../api";
-import { formatAlmatyDateTime, formatCountdown, formatDuration } from "../format";
+import {
+  formatAlmatyDateTime,
+  formatCountdown,
+  formatDuration,
+  sortStudentQuizzes,
+} from "../format";
+import type { StudentQuizListItem } from "../types";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -34,6 +41,26 @@ function problemResponse(status: number, code: string, title = "Error"): Respons
   );
 }
 
+function makeQuizItem(
+  id: string,
+  title: string,
+  opensAt: string,
+  closesAt: string,
+): StudentQuizListItem {
+  return {
+    id,
+    title,
+    course_id: "c_se101",
+    time_limit_sec: 1200,
+    max_attempts: 1,
+    assignment: {
+      group_id: "g-1",
+      opens_at: opensAt,
+      closes_at: closesAt,
+    },
+  };
+}
+
 describe("quizzes api client", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -48,6 +75,53 @@ describe("quizzes api client", () => {
       "/api/quizzes/v1/quizzes?limit=10&cursor=abc",
       expect.objectContaining({ method: "GET" }),
     );
+  });
+
+  it("loads all pages in listAllQuizzes and sorts open, upcoming, then closed", async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) =>
+      makeQuizItem(`q-${i + 1}`, `Closed ${i + 1}`, "2026-12-01T09:00:00Z", "2026-12-10T09:00:00Z"),
+    );
+    const page2 = Array.from({ length: 20 }, (_, i) =>
+      makeQuizItem(`q-${i + 21}`, `Upcoming ${i + 1}`, "2027-01-10T09:00:00Z", "2027-01-20T09:00:00Z"),
+    );
+    const page3 = [
+      ...Array.from({ length: 4 }, (_, i) =>
+        makeQuizItem(`q-${i + 41}`, `Closed late ${i + 1}`, "2026-12-05T09:00:00Z", "2026-12-12T09:00:00Z"),
+      ),
+      makeQuizItem("q-45", "Newest Open Quiz", "2026-12-29T09:00:00Z", "2027-01-05T09:00:00Z"),
+    ];
+
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: page1, next_cursor: "q-20" }))
+      .mockResolvedValueOnce(jsonResponse({ items: page2, next_cursor: "q-40" }))
+      .mockResolvedValueOnce(jsonResponse({ items: page3, next_cursor: null }));
+
+    const result = await listAllQuizzes(fetcher, { pageSize: 20 });
+    expect(result.error).toBeNull();
+    expect(result.truncated).toBe(false);
+    expect(result.items).toHaveLength(45);
+
+    const nowMs = new Date("2026-12-30T12:00:00Z").getTime();
+    const sorted = sortStudentQuizzes(result.items, nowMs);
+    expect(sorted[0]?.title).toBe("Newest Open Quiz");
+    expect(sorted[1]?.title).toContain("Upcoming");
+    expect(sorted[44]?.title).toContain("Closed");
+  });
+
+  it("returns partial items and error when a subsequent page fails", async () => {
+    const page1 = [
+      makeQuizItem("q-1", "Quiz 1", "2026-12-20T09:00:00Z", "2027-01-05T09:00:00Z"),
+    ];
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: page1, next_cursor: "q-1" }))
+      .mockResolvedValueOnce(problemResponse(503, "unavailable"));
+
+    const result = await listAllQuizzes(fetcher, { pageSize: 1 });
+    expect(result.items).toHaveLength(1);
+    expect(result.error).toBeInstanceOf(QuizApiError);
+    expect(result.error?.status).toBe(503);
   });
 
   it("calls getStudentQuiz, startAttempt, getAttempt, and markQuestionShown with exact paths", async () => {
