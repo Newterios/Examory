@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -92,7 +91,7 @@ type Config struct {
 	Group  string   // consumer group id, also the dedup namespace
 	Topics []string // topics to consume
 	// MaxAttempts is how often PostgreSQL may refuse the data of one event
-	// (SQLSTATE class 22 or 23, or P0001 from a trigger) before the event is
+	// (SQLSTATE class 22, 23 or 54, or P0001 from a trigger) before the event is
 	// rejected (default 10). Other errors do not count and have no limit.
 	MaxAttempts int
 	// Rejected, if set, is called for records that are skipped: envelopes that
@@ -126,7 +125,7 @@ type groupClient interface {
 	PollFetches(ctx context.Context) kgo.Fetches
 	CommitRecords(ctx context.Context, rs ...*kgo.Record) error
 	AllowRebalance()
-	Close()
+	CloseAllowingRebalance()
 }
 
 // Consumer consumes topics and calls Handler once per event_id.
@@ -168,7 +167,8 @@ func sleep(ctx context.Context, d time.Duration) error {
 
 // Run polls until ctx is cancelled, then closes the client (leaving the group).
 func (c *Consumer) Run(ctx context.Context) error {
-	defer c.client.Close()
+	// Close alone waits for ever: the last poll still blocks the rebalance.
+	defer c.client.CloseAllowingRebalance()
 	for {
 		fetches := c.client.PollFetches(ctx)
 		if ctx.Err() != nil {
@@ -206,12 +206,20 @@ func (c *Consumer) Run(ctx context.Context) error {
 }
 
 // causedByEvent reports whether PostgreSQL refused the data of the event:
-// data exception (class 22), integrity constraint violation (class 23) or an
-// exception raised by a trigger. Repeating may still help, for example when a
+// data exception (class 22), integrity constraint violation (class 23), a limit
+// that the data exceeds, such as nesting depth (class 54), or an exception
+// raised by a trigger. Repeating may still help, for example when a
 // referenced row arrives with another event.
 func causedByEvent(err error) bool {
 	code, _, ok := db.ErrorCode(err)
-	return ok && (strings.HasPrefix(code, "22") || strings.HasPrefix(code, "23") || code == db.CodeRaiseException)
+	if !ok {
+		return false
+	}
+	switch code[:min(2, len(code))] {
+	case "22", "23", "54":
+		return true
+	}
+	return code == db.CodeRaiseException
 }
 
 // process handles one record until it is applied or recorded as rejected. It
