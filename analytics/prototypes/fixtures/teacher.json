@@ -1,0 +1,86 @@
+{
+  "group_id": "SE-2424",
+  "course_id": "c_se101",
+  "course_title": "Algorithms and Data Structures",
+  "synthetic_data": true,
+  "freshness": {
+    "refreshed_at": "2026-12-26T10:00:00.000Z",
+    "data_coverage_end": "2026-12-26T09:57:00.000Z",
+    "stale": false,
+    "timezone": "Asia/Almaty"
+  },
+  "group_performance": {
+    "average_pct": 71.4,
+    "scored_students": 22,
+    "roster_size": 25,
+    "excluded_invalid_count": 0,
+    "material_completion_pct": 68.0,
+    "late_submissions": 4,
+    "distribution": [
+      { "bucket": "0-39%", "students": 1 },
+      { "bucket": "40-59%", "students": 4 },
+      { "bucket": "60-79%", "students": 10 },
+      { "bucket": "80-100%", "students": 7 }
+    ],
+    "trend": [
+      { "label": "Week 1", "average_pct": 66 },
+      { "label": "Week 2", "average_pct": 70 },
+      { "label": "Week 3", "average_pct": 68 },
+      { "label": "Week 4", "average_pct": 74 }
+    ]
+  },
+  "learning_support": {
+    "student_id": null,
+    "course_id": "c_se101",
+    "kind": "group_risk",
+    "explanation": "2 student(s) flagged for learning support (non-misconduct indicator).",
+    "items": [
+      {
+        "student_id": "stu-014",
+        "reason": "quiz_average_below_60_and_overdue_assignments",
+        "quiz_average": 48.5,
+        "scored_quizzes": 4,
+        "overdue_required": 2
+      },
+      {
+        "student_id": "stu-021",
+        "reason": "overdue_assignments",
+        "quiz_average": 64.0,
+        "scored_quizzes": 3,
+        "overdue_required": 2
+      }
+    ]
+  },
+  "variant_comparison": {
+    "quiz_id": "quiz-midterm",
+    "variant_id": "var-b",
+    "status": "candidate",
+    "pass_threshold_pct": 60,
+    "pass_threshold": 0.6,
+    "scoring_version": 2,
+    "recent_window": {
+      "from": "2026-12-19T00:00:00Z",
+      "to": "2026-12-26T00:00:00Z",
+      "students": 14,
+      "pass_rate": 0.86
+    },
+    "baseline_window": {
+      "from": "2026-11-19T00:00:00Z",
+      "to": "2026-12-19T00:00:00Z",
+      "students": 31,
+      "pass_rate": 0.52
+    },
+    "excluded_overlap_students": 2,
+    "excluded_incompatible_attempts": 0,
+    "delta_pp": 34.1,
+    "explanation": "Pass rate rose by 34.1 percentage points (52% baseline, n=31, to 86% recent, n=14) under scoring v2. Population-level hypothesis for teacher review only."
+  },
+  "insufficient_variant_example": {
+    "quiz_id": "quiz-4",
+    "variant_id": "var-a",
+    "status": "insufficient_comparable_evidence",
+    "recent_window": { "students": 6, "pass_rate": 0.67 },
+    "baseline_window": { "students": 9, "pass_rate": 0.56 },
+    "explanation": "Insufficient comparable evidence: need at least 10 distinct students in both windows (recent=6, baseline=9)."
+  }
+}

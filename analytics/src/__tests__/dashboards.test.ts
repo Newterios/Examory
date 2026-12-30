@@ -1,59 +1,104 @@
 import request from "supertest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../http/app.js";
 import { MemoryAnalyticsStore } from "../store/memoryStore.js";
 
-describe("LMS-16 dashboard APIs & Chart.js prototypes", () => {
-  it("serves synthetic fixture dashboards for student and teacher", async () => {
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const prototypesDir = path.resolve(currentDir, "../../prototypes");
+
+describe("T-024 Part 2 HTTP surface & gated Chart.js prototypes", () => {
+  it("returns 404 for all five removed summary, dashboard, and variant routes", async () => {
     const app = createApp({ store: new MemoryAnalyticsStore() });
 
-    const student = await request(app).get(
+    for (const url of [
+      "/v1/analytics/students/stu-demo/summary",
+      "/v1/analytics/groups/SE-2424/summary",
       "/v1/analytics/dashboards/student/stu-demo?course_id=c_se101&fixture=1",
-    );
-    expect(student.status).toBe(200);
-    expect(student.body.synthetic_fixture).toBe(true);
-    expect(student.body.freshness.timezone).toBe("Asia/Almaty");
-    expect(student.body.weak_topics).toHaveLength(2);
-
-    const teacher = await request(app).get(
       "/v1/analytics/dashboards/teacher/SE-2424?course_id=c_se101&fixture=1",
-    );
-    expect(teacher.status).toBe(200);
-    expect(teacher.body.synthetic_fixture).toBe(true);
-    expect(teacher.body.learning_support.student_id).toBeNull();
-    expect(teacher.body.variant_comparison.status).toBe("candidate");
-  });
-
-  it("validates variant comparison query parameters", async () => {
-    const app = createApp({ store: new MemoryAnalyticsStore() });
-
-    const badThreshold = await request(app).get(
-      "/v1/analytics/variants/q1/v1/comparison?pass_threshold=1.5",
-    );
-    expect(badThreshold.status).toBe(400);
-
-    const emptyComparison = await request(app).get(
       "/v1/analytics/variants/q1/v1/comparison?as_of=2026-12-26T00:00:00Z",
-    );
-    expect(emptyComparison.status).toBe(200);
-    expect(emptyComparison.body.status).toBe("insufficient_comparable_evidence");
-    expect(emptyComparison.body.risk_event).toBeNull();
+    ]) {
+      const res = await request(app).get(url);
+      expect(res.status, url).toBe(404);
+      expect(res.headers["content-type"]).toContain("application/problem+json");
+      expect(res.body.code).toBe("not_found");
+    }
   });
 
-  it("serves static Chart.js prototypes and offline vendor bundle", async () => {
-    const app = createApp({ store: new MemoryAnalyticsStore() });
+  it("gates /prototypes behind enablePrototypes / ANALYTICS_PROTOTYPES=enabled", async () => {
+    const original = process.env.ANALYTICS_PROTOTYPES;
+    delete process.env.ANALYTICS_PROTOTYPES;
+    try {
+      const defaultApp = createApp({ store: new MemoryAnalyticsStore() });
+      for (const url of [
+        "/prototypes/index.html",
+        "/prototypes/student-dashboard.html",
+        "/prototypes/teacher-dashboard.html",
+        "/prototypes/fixtures/student.json",
+        "/prototypes/vendor/chart.umd.min.js",
+      ]) {
+        expect((await request(defaultApp).get(url)).status, url).toBe(404);
+      }
 
-    const index = await request(app).get("/prototypes/index.html");
-    expect(index.status).toBe(200);
-    expect(index.text).toContain("Chart.js Dashboard Prototypes");
+      const enabledApp = createApp({
+        store: new MemoryAnalyticsStore(),
+        enablePrototypes: true,
+      });
 
-    const studentHtml = await request(app).get("/prototypes/student-dashboard.html");
-    expect(studentHtml.status).toBe(200);
+      const index = await request(enabledApp).get("/prototypes/index.html");
+      expect(index.status).toBe(200);
+      expect(index.text).toContain("Synthetic data");
 
-    const teacherHtml = await request(app).get("/prototypes/teacher-dashboard.html");
-    expect(teacherHtml.status).toBe(200);
+      const studentHtml = await request(enabledApp).get("/prototypes/student-dashboard.html");
+      expect(studentHtml.status).toBe(200);
+      expect(studentHtml.text).toContain("Synthetic data");
 
-    const chartVendor = await request(app).get("/prototypes/vendor/chart.umd.min.js");
-    expect(chartVendor.status).toBe(200);
+      const teacherHtml = await request(enabledApp).get("/prototypes/teacher-dashboard.html");
+      expect(teacherHtml.status).toBe(200);
+      expect(teacherHtml.text).toContain("Synthetic data");
+
+      const studentFixture = await request(enabledApp).get("/prototypes/fixtures/student.json");
+      expect(studentFixture.status).toBe(200);
+      expect(studentFixture.body.synthetic_data).toBe(true);
+
+      const teacherFixture = await request(enabledApp).get("/prototypes/fixtures/teacher.json");
+      expect(teacherFixture.status).toBe(200);
+      expect(teacherFixture.body.synthetic_data).toBe(true);
+
+      const chartVendor = await request(enabledApp).get("/prototypes/vendor/chart.umd.min.js");
+      expect(chartVendor.status).toBe(200);
+    } finally {
+      if (original === undefined) {
+        delete process.env.ANALYTICS_PROTOTYPES;
+      } else {
+        process.env.ANALYTICS_PROTOTYPES = original;
+      }
+    }
+  });
+
+  it("prototype scripts read static JSON fixtures and escape dynamic HTML values", () => {
+    for (const [file, fixturePath] of [
+      ["student-dashboard.js", "./fixtures/student.json"],
+      ["teacher-dashboard.js", "./fixtures/teacher.json"],
+    ] as const) {
+      const src = readFileSync(path.join(prototypesDir, file), "utf8");
+      expect(src).toContain(`fetch("${fixturePath}")`);
+      expect(src).not.toContain("/v1/analytics/dashboards/");
+      expect(src).toContain("function escapeHtml(");
+      expect(src).toContain(".replaceAll(\"<\", \"&lt;\")");
+      expect(src).toContain(".replaceAll(\">\", \"&gt;\")");
+      expect(src).toContain(".replaceAll('\"', \"&quot;\")");
+      expect(src).toContain(".replaceAll(\"'\", \"&#39;\")");
+
+      // Execute escapeHtml in isolation to verify its output on untrusted text.
+      const match = src.match(/function escapeHtml\(value\)\s*\{[\s\S]*?\n {2}\}/);
+      expect(match).not.toBeNull();
+      const fn = new Function(`${match![0]}; return escapeHtml;`)() as (v: unknown) => string;
+      expect(fn(`<img src=x onerror="alert('1')">&`)).toBe(
+        "&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;",
+      );
+    }
   });
 });

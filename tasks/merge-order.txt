@@ -1,0 +1,59 @@
+# Merge order of the 36 open pull requests, 28 December 2026.
+# Read by: node scripts/ai/prs.mjs --train
+# One number per line, then the reason. Explanation: documentation/state/pull-requests.md
+
+# Independent of the platform core, no known defect
+62 # one sentence in the AI log, approved
+35 # stage 2 backlog, documentation only
+38 # offline code similarity study, needs only main
+44 # offline AI-text study, needs only main
+
+# Platform core
+31 # every service, the scorer and the gateway build on it
+69 # login limits of the core stop a class behind one address
+
+# Web client, a stack; runs only against the core
+63 # project, login, token refresh
+64 # quiz taking, built on 63
+65 # risk review, built on 64, must show the evidence of 42
+66 # accessibility and states, built on 65
+
+# Courses, access and the finished scorer parts, needed for the M4 scenario
+43 # courses service, source of membership for all later services
+48 # text reuse worker; its first two commits are also inside 50; worker stays off until 57
+70 # goes into the branch of 50 first, so answers do not wait for courses
+50 # course checks in quizzes and grading, base of 56, 58 and 54
+40 # scorer metrics, needs only the core
+42 # per-question evidence, base of 52 and 53
+
+# Teacher grades and review of plagiarism signals
+56 # teacher grades, built on 50
+57 # review of plagiarism signals, built on 56, consumes events of 48
+
+# Files and assignments
+71 # goes into the branch of 58 first, replaces archived MinIO by Garage
+58 # files service, reaches main together with 71
+59 # assignments, built on 58
+
+# Services that read what the others publish
+49 # client events, needs course_id from 50
+54 # notifications, needs events of 56 and 59
+67 # analytics consumer, needs 31; merged without open endpoints
+68 # dashboards, built on 67
+
+# Scorer, parts that need work
+52 # partial attempts, built on 42
+53 # reference per quiz, built on 52
+
+# Offline studies and documents
+41 # replay and load test of the core, measured on staging
+36 # MinHash study, its numbers are cited by 37 and its threshold is used by 48
+37 # thesis chapters, cite 36
+46 # Moodle converter, independent
+51 # score gain study, contains both commits of 47
+47 # behaviour groups, arrives with 51
+55 # model cards, cite 36, 38, 51 and 53
+
+# Hold: do not merge in the present form
+45 # face presence draft, accuracy not measured
+39 # uncalibrated rules, to be rebuilt on 53 with a proven threshold

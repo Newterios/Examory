@@ -1,12 +1,13 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { EventProcessor } from "../consumer/processor.js";
 import { createApp } from "../http/app.js";
 import { MemoryAnalyticsStore } from "../store/memoryStore.js";
 
-describe("Analytics HTTP API (LMS-15)", () => {
-  it("serves /healthz, /readyz, and /v1/analytics/status", async () => {
+describe("Analytics HTTP API (T-024 Part 1)", () => {
+  it("serves /healthz, /readyz, and /v1/analytics/status (counts only)", async () => {
     const store = new MemoryAnalyticsStore();
+    await store.recordTopicStat("lms.quizzes", "processed", "2026-12-20T10:00:00.000Z");
+
     const app = createApp({ store, isConsumerReady: () => true });
 
     const health = await request(app).get("/healthz");
@@ -17,106 +18,84 @@ describe("Analytics HTTP API (LMS-15)", () => {
     expect(ready.status).toBe(200);
     expect(ready.body.status).toBe("ready");
 
-    const degradedApp = createApp({ store, isConsumerReady: () => false });
-    const degraded = await request(degradedApp).get("/readyz");
-    expect(degraded.status).toBe(503);
+    const degradedConsumerApp = createApp({ store, isConsumerReady: () => false });
+    const degradedConsumer = await request(degradedConsumerApp).get("/readyz");
+    expect(degradedConsumer.status).toBe(503);
+    expect(degradedConsumer.body.dependencies.kafka_consumer).toBe("stopped");
+
+    const degradedStore = new MemoryAnalyticsStore();
+    degradedStore.ping = async () => false;
+    const degradedDbApp = createApp({ store: degradedStore, isConsumerReady: () => true });
+    const degradedDb = await request(degradedDbApp).get("/readyz");
+    expect(degradedDb.status).toBe(503);
+    expect(degradedDb.body.dependencies.store).toBe("unavailable");
 
     const status = await request(app).get("/v1/analytics/status");
     expect(status.status).toBe(200);
-    expect(status.body.timezone).toBe("Asia/Almaty");
-  });
-
-  it("aggregates student and group summaries with [from, to) period bounds", async () => {
-    const store = new MemoryAnalyticsStore();
-    const processor = new EventProcessor(store);
-
-    await processor.processRawMessage(
-      "lms.quizzes",
-      JSON.stringify({
-        event_id: "evt-q1",
-        event_type: "quiz.submitted",
-        version: 1,
-        occurred_at: "2026-12-10T10:00:00.000Z",
-        producer: "quizzes",
-        actor: { user_id: "stu-1", role: "student" },
-        context: { course_id: "c_10", group_id: "g_1", session_id: null },
-        payload: {
-          attempt_id: "att-1",
-          quiz_id: "quiz-1",
-          variant_id: "var-1",
-          score: 8,
-          max_score: 10,
-          duration_ms: 100_000,
+    expect(status.body).toEqual({
+      topics: [
+        {
+          topic: "lms.quizzes",
+          processed_count: 1,
+          duplicate_count: 0,
+          rejected_count: 0,
+          last_processed_at: "2026-12-20T10:00:00.000Z",
         },
-      }),
-    );
-
-    await processor.processRawMessage(
-      "lms.submissions",
-      JSON.stringify({
-        event_id: "evt-s1",
-        event_type: "submission.created",
-        version: 1,
-        occurred_at: "2026-12-15T12:00:00.000Z",
-        producer: "assignments",
-        actor: { user_id: "stu-1", role: "student" },
-        context: { course_id: "c_10", group_id: "g_1", session_id: null },
-        payload: {
-          submission_id: "sub-1",
-          assignment_id: "a_1",
-          attempt: 1,
-          kind: "file",
-          submitted_at: "2026-12-15T12:00:00.000Z",
-          deadline_at: "2026-12-15T10:00:00.000Z",
-        },
-      }),
-    );
-
-    const app = createApp({ store });
-
-    const studentRes = await request(app).get(
-      "/v1/analytics/students/stu-1/summary?course_id=c_10&from=2026-12-01T00:00:00Z&to=2026-12-20T00:00:00Z",
-    );
-    expect(studentRes.status).toBe(200);
-    expect(studentRes.body.counts).toMatchObject({
-      quiz_attempts_submitted: 1,
-      submissions_total: 1,
-      submissions_late: 1,
-    });
-
-    const excludedRes = await request(app).get(
-      "/v1/analytics/students/stu-1/summary?from=2026-12-20T00:00:00Z",
-    );
-    expect(excludedRes.status).toBe(200);
-    expect(excludedRes.body.counts.quiz_attempts_submitted).toBe(0);
-
-    const groupRes = await request(app).get(
-      "/v1/analytics/groups/g_1/summary?course_id=c_10",
-    );
-    expect(groupRes.status).toBe(200);
-    expect(groupRes.body.counts).toMatchObject({
-      active_students: 1,
-      quiz_attempts_submitted: 1,
-      submissions_late: 1,
+      ],
+      timezone: "Asia/Almaty",
     });
   });
 
-  it("returns RFC 9457 400 on invalid query parameters and 404 on unknown routes", async () => {
+  it("returns 404 for removed student and group summary routes and unknown paths", async () => {
     const app = createApp({ store: new MemoryAnalyticsStore() });
 
-    const badDate = await request(app).get(
-      "/v1/analytics/students/stu-1/summary?from=not-a-date",
-    );
-    expect(badDate.status).toBe(400);
-    expect(badDate.headers["content-type"]).toContain("application/problem+json");
-    expect(badDate.body.code).toBe("invalid_parameter");
+    for (const path of [
+      "/v1/analytics/students/stu-1/summary",
+      "/v1/analytics/students/stu-1/summary?course_id=c_10",
+      "/v1/analytics/groups/g_1/summary",
+      "/v1/analytics/groups/g_1/summary?course_id=c_10",
+      "/v1/analytics/nope",
+    ]) {
+      const res = await request(app).get(path);
+      expect(res.status, path).toBe(404);
+      expect(res.headers["content-type"]).toContain("application/problem+json");
+      expect(res.body.code).toBe("not_found");
+    }
+  });
 
-    const badRange = await request(app).get(
-      "/v1/analytics/groups/g_1/summary?from=2026-12-20T00:00:00Z&to=2026-12-10T00:00:00Z",
-    );
-    expect(badRange.status).toBe(400);
+  it("returns RFC 9457 400 on malformed JSON bodies", async () => {
+    const app = createApp({ store: new MemoryAnalyticsStore() });
 
-    const missing = await request(app).get("/v1/analytics/nope");
-    expect(missing.status).toBe(404);
+    const res = await request(app)
+      .post("/v1/analytics/status")
+      .set("Content-Type", "application/json")
+      .send("{not valid json");
+
+    expect(res.status).toBe(400);
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({
+      type: "urn:examory:problem:invalid_json",
+      status: 400,
+      code: "invalid_json",
+    });
+  });
+
+  it("returns RFC 9457 500 on unexpected errors without leaking details", async () => {
+    const store = new MemoryAnalyticsStore();
+    store.getTopicStatuses = async () => {
+      throw new Error("secret mongo uri leaked");
+    };
+    const app = createApp({ store });
+
+    const res = await request(app).get("/v1/analytics/status");
+
+    expect(res.status).toBe(500);
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toEqual({
+      type: "urn:examory:problem:internal_error",
+      title: "Internal Server Error",
+      status: 500,
+      code: "internal_error",
+    });
   });
 });

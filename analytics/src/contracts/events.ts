@@ -1,19 +1,24 @@
 import { z } from "zod";
 
-const isoTimestampSchema = z
-  .string()
-  .min(1)
-  .refine((val) => !Number.isNaN(Date.parse(val)), {
-    message: "must be a valid ISO-8601 timestamp",
-  });
+const UUID_V7_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const SHA256_HEX_REGEX = /^[0-9a-f]{64}$/;
+
+const rfc3339TimestampSchema = z.iso.datetime({
+  offset: true,
+  message: "must be a valid RFC 3339 timestamp with timezone offset (Z or ±HH:MM)",
+});
+
+const uuidV7Schema = z.string().regex(UUID_V7_REGEX, "must be a valid UUIDv7");
 
 export const actorRoleSchema = z.enum(["student", "teacher", "admin", "system"]);
 
 export const eventEnvelopeSchema = z.object({
-  event_id: z.string().min(1).max(128),
+  event_id: uuidV7Schema,
   event_type: z.string().min(1).max(128),
-  version: z.number().int().positive(),
-  occurred_at: isoTimestampSchema,
+  version: z.literal(1),
+  occurred_at: rfc3339TimestampSchema,
   producer: z.string().min(1).max(128),
   actor: z.object({
     user_id: z.string().min(1).max(128),
@@ -24,40 +29,42 @@ export const eventEnvelopeSchema = z.object({
     group_id: z.string().min(1).max(128).nullable(),
     session_id: z.string().min(1).max(128).nullable(),
   }),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 
 export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>;
 
 // ---- Inbound payload schemas (docs/03_architecture/events.md v0.2) ----
+// Aligned with PR #31 JSON Schemas (origin/LMS-38-m4-quiz-core:docs/03_architecture/schemas/).
 
 export const quizStartedPayloadSchema = z.object({
-  attempt_id: z.string().min(1),
-  quiz_id: z.string().min(1),
-  variant_id: z.string().min(1),
-  question_count: z.number().int().positive(),
-  time_limit_sec: z.number().int().positive(),
-  exam_session_id: z.string().min(1).nullable().optional(),
+  attempt_id: z.string().min(1).max(64),
+  quiz_id: z.string().min(1).max(64),
+  variant_id: z.string().min(1).max(64),
+  question_count: z.number().int().min(1).max(200),
+  time_limit_sec: z.number().int().min(1).max(86400),
+  exam_session_id: z.string().min(1).max(64).nullable(),
 });
 
 export const quizAnsweredPayloadSchema = z.object({
-  attempt_id: z.string().min(1),
-  question_id: z.string().min(1),
-  question_index: z.number().int().nonnegative(),
-  answer_hash: z.string().min(1),
+  attempt_id: z.string().min(1).max(64),
+  question_id: z.string().min(1).max(64),
+  question_index: z.number().int().min(0).max(199),
+  answer_hash: z.string().regex(SHA256_HEX_REGEX, "must be a 64-character lowercase SHA-256 hex digest"),
   is_change: z.boolean(),
-  time_since_shown_ms: z.number().nonnegative(),
-  time_since_attempt_start_ms: z.number().nonnegative(),
+  time_since_shown_ms: z.number().int().nonnegative(),
+  time_since_attempt_start_ms: z.number().int().nonnegative(),
 });
 
 export const quizSubmittedPayloadSchema = z.object({
-  attempt_id: z.string().min(1),
-  quiz_id: z.string().min(1),
-  variant_id: z.string().min(1),
-  score: z.number().nonnegative(),
-  max_score: z.number().nonnegative(),
-  duration_ms: z.number().nonnegative(),
-  answers_changed: z.number().int().nonnegative().optional(),
+  attempt_id: z.string().min(1).max(64),
+  quiz_id: z.string().min(1).max(64),
+  variant_id: z.string().min(1).max(64),
+  score: z.number().int().nonnegative(),
+  max_score: z.number().int().positive(),
+  duration_ms: z.number().int().nonnegative(),
+  answers_changed: z.number().int().nonnegative(),
+  reason: z.enum(["submitted", "timed_out"]).optional(),
   scoring_version: z.number().int().positive().optional(),
 });
 
@@ -76,18 +83,8 @@ export const submissionCreatedPayloadSchema = z.object({
   language: z.string().min(1).optional(),
   text_ref: z.string().min(1).nullable().optional(),
   files: z.array(submissionFileSchema).optional(),
-  submitted_at: isoTimestampSchema,
-  deadline_at: isoTimestampSchema,
-});
-
-export const submissionUpdatedPayloadSchema = submissionCreatedPayloadSchema.partial({
-  attempt: true,
-  kind: true,
-  submitted_at: true,
-  deadline_at: true,
-}).extend({
-  submission_id: z.string().min(1),
-  assignment_id: z.string().min(1),
+  submitted_at: rfc3339TimestampSchema,
+  deadline_at: rfc3339TimestampSchema,
 });
 
 export const fileUploadedPayloadSchema = z.object({
@@ -111,22 +108,21 @@ export const gradeAssignedPayloadSchema = z.object({
   rubric_version: z.number().int().positive().optional(),
   rubric_scores: z.array(rubricScoreSchema).optional(),
   graded_by: z.string().min(1),
-  student_id: z.string().min(1).optional(),
 });
 
 export const riskReviewedPayloadSchema = z.object({
-  risk_id: z.string().min(1),
-  target_type: z.string().min(1),
-  target_id: z.string().min(1),
+  risk_id: z.string().min(1).max(64),
+  target_type: z.enum(["submission", "attempt", "exam_session", "variant"]),
+  target_id: z.string().min(1).max(64),
   decision: z.enum(["confirmed", "dismissed"]),
-  reviewed_by: z.string().min(1),
-  comment: z.string(),
+  reviewed_by: z.string().min(1).max(64),
+  comment: z.string().max(2000),
 });
 
 export const materialViewedPayloadSchema = z.object({
   material_id: z.string().min(1),
   module_id: z.string().min(1),
-  view_duration_ms: z.number().nonnegative(),
+  view_duration_ms: z.number().int().nonnegative(),
   completed: z.boolean(),
 });
 
@@ -138,15 +134,14 @@ export const courseEventPayloadSchema = z.object({
 export const assignmentPublishedPayloadSchema = z.object({
   assignment_id: z.string().min(1),
   title: z.string().min(1).optional(),
-  deadline_at: isoTimestampSchema.optional(),
+  deadline_at: rfc3339TimestampSchema.optional(),
 });
 
-export const INBOUND_PAYLOAD_SCHEMAS: Record<string, z.ZodTypeAny> = {
+export const INBOUND_PAYLOAD_SCHEMAS: Record<string, z.ZodType> = {
   "quiz.started": quizStartedPayloadSchema,
   "quiz.answered": quizAnsweredPayloadSchema,
   "quiz.submitted": quizSubmittedPayloadSchema,
   "submission.created": submissionCreatedPayloadSchema,
-  "submission.updated": submissionUpdatedPayloadSchema,
   "file.uploaded": fileUploadedPayloadSchema,
   "grade.assigned": gradeAssignedPayloadSchema,
   "risk.reviewed": riskReviewedPayloadSchema,

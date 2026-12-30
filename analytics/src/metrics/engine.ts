@@ -1,9 +1,49 @@
+import { createHash } from "node:crypto";
 import type {
   AnalyticsEventPayload,
   GroupRiskItem,
   VariantLeakRiskPayload,
 } from "../contracts/events.js";
 import type { QuizAttemptRecord, SummaryFilter } from "../store/types.js";
+
+// Matches RISK_NAMESPACE in ml/service/scoring.py (origin/LMS-38-m4-quiz-core).
+export const RISK_NAMESPACE = "6f1c2d3e-4b5a-5c6d-8e7f-90a1b2c3d4e5";
+export const VARIANT_LEAK_MODEL_NAME = "variant-rate-delta-v1";
+export const VARIANT_LEAK_MODEL_VERSION = "1.0.0";
+
+function uuidToBytes(uuid: string): Buffer {
+  const hex = uuid.replace(/-/g, "").toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(hex)) {
+    throw new RangeError(`Invalid UUID namespace: ${uuid}`);
+  }
+  return Buffer.from(hex, "hex");
+}
+
+function uuidV5(namespaceUuid: string, name: string): string {
+  const nsBytes = uuidToBytes(namespaceUuid);
+  const hash = createHash("sha1")
+    .update(nsBytes)
+    .update(name, "utf8")
+    .digest();
+  const bytes = Buffer.from(hash.subarray(0, 16));
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+export function deterministicVariantLeakRiskId(
+  quizId: string,
+  variantId: string,
+  scoringVersion: number,
+  windowStart: string,
+  modelVersion: string = VARIANT_LEAK_MODEL_VERSION,
+): string {
+  return uuidV5(
+    RISK_NAMESPACE,
+    `risk.variant_leak:${quizId}:${variantId}:${scoringVersion}:${windowStart}:${modelVersion}`,
+  );
+}
 
 export interface MaterialProgressResult {
   completed_count: number;
@@ -189,7 +229,15 @@ export function computeTopicMastery(
   // Latest eligible scored response per distinct question.
   const latestByQuestion = new Map<string, ScoredQuestionResponse>();
   for (const resp of responses) {
-    if (resp.available_points <= 0 || resp.awarded_points < 0) continue;
+    if (
+      !Number.isFinite(resp.available_points) ||
+      !Number.isFinite(resp.awarded_points) ||
+      resp.available_points <= 0 ||
+      resp.awarded_points < 0 ||
+      resp.awarded_points > resp.available_points
+    ) {
+      continue;
+    }
     const prev = latestByQuestion.get(resp.question_id);
     if (!prev || Date.parse(resp.scored_at) >= Date.parse(prev.scored_at)) {
       latestByQuestion.set(resp.question_id, resp);
@@ -295,8 +343,8 @@ export interface VariantComparisonOptions {
   quiz_id: string;
   variant_id: string;
   as_of: string;
-  pass_threshold: number;
-  scoring_version: number;
+  pass_threshold_pct?: number | null;
+  scoring_version?: number | null;
   recent_days?: number;
   baseline_days?: number;
   min_students?: number;
@@ -307,8 +355,9 @@ export interface VariantComparisonResult {
   quiz_id: string;
   variant_id: string;
   status: "candidate" | "no_signal" | "insufficient_comparable_evidence";
-  pass_threshold: number;
-  scoring_version: number;
+  pass_threshold_pct: number | null;
+  pass_threshold: number | null;
+  scoring_version: number | null;
   recent_window: {
     from: string;
     to: string;
@@ -330,6 +379,23 @@ export interface VariantComparisonResult {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+function isValidIntegerScore(score: number | null, maxScore: number | null): score is number {
+  return (
+    score !== null &&
+    maxScore !== null &&
+    Number.isSafeInteger(score) &&
+    Number.isSafeInteger(maxScore) &&
+    maxScore > 0 &&
+    score >= 0 &&
+    score <= maxScore
+  );
+}
+
+function meetsPassThreshold(score: number, maxScore: number, passThresholdPct: number): boolean {
+  // Exact integer comparison avoids float drift such as 0.55 * 100 > 55.
+  return BigInt(score) * 100n >= BigInt(passThresholdPct) * BigInt(maxScore);
+}
+
 export function computeVariantComparison(
   attempts: QuizAttemptRecord[],
   options: VariantComparisonOptions,
@@ -338,6 +404,10 @@ export function computeVariantComparison(
   const baselineDays = options.baseline_days ?? 30;
   const minStudents = options.min_students ?? 10;
   const minDeltaPp = options.min_delta_pp ?? 20;
+
+  if (!Number.isInteger(minDeltaPp) || minDeltaPp < 1 || minDeltaPp > 100) {
+    throw new RangeError("min_delta_pp must be an integer between 1 and 100");
+  }
 
   const toMs = Date.parse(options.as_of);
   const recentFromMs = toMs - recentDays * DAY_MS;
@@ -348,8 +418,52 @@ export function computeVariantComparison(
   const baselineFrom = new Date(baselineFromMs).toISOString();
   const baselineTo = recentFrom;
 
-  const latestRecent = new Map<string, { attempt: QuizAttemptRecord; pct: number }>();
-  const latestBaseline = new Map<string, { attempt: QuizAttemptRecord; pct: number }>();
+  const passThresholdPct = options.pass_threshold_pct ?? null;
+  const scoringVersion = options.scoring_version ?? null;
+
+  if (passThresholdPct !== null && (!Number.isInteger(passThresholdPct) || passThresholdPct < 1 || passThresholdPct > 100)) {
+    throw new RangeError("pass_threshold_pct must be an integer between 1 and 100");
+  }
+
+  const passThresholdRatio = passThresholdPct !== null ? round2(passThresholdPct / 100) : null;
+
+  if (passThresholdPct === null || scoringVersion === null || !Number.isInteger(scoringVersion) || scoringVersion < 1) {
+    const missing: string[] = [];
+    if (scoringVersion === null || !Number.isInteger(scoringVersion) || scoringVersion < 1) {
+      missing.push("scoring_version");
+    }
+    if (passThresholdPct === null) {
+      missing.push("pass_threshold_pct");
+    }
+    return {
+      quiz_id: options.quiz_id,
+      variant_id: options.variant_id,
+      status: "insufficient_comparable_evidence",
+      pass_threshold_pct: passThresholdPct,
+      pass_threshold: passThresholdRatio,
+      scoring_version: scoringVersion,
+      recent_window: {
+        from: recentFrom,
+        to: recentTo,
+        students: 0,
+        pass_rate: null,
+      },
+      baseline_window: {
+        from: baselineFrom,
+        to: baselineTo,
+        students: 0,
+        pass_rate: null,
+      },
+      excluded_overlap_students: 0,
+      excluded_incompatible_attempts: 0,
+      delta_pp: null,
+      explanation: `Insufficient comparable evidence: missing required comparable parameter(s): ${missing.join(", ")}.`,
+      risk_event: null,
+    };
+  }
+
+  const latestRecent = new Map<string, { attempt: QuizAttemptRecord; score: number; maxScore: number }>();
+  const latestBaseline = new Map<string, { attempt: QuizAttemptRecord; score: number; maxScore: number }>();
   let excludedIncompatible = 0;
 
   for (const attempt of attempts) {
@@ -365,21 +479,21 @@ export function computeVariantComparison(
     const inBaseline = submittedMs >= baselineFromMs && submittedMs < recentFromMs;
     if (!inRecent && !inBaseline) continue;
 
-    if (attempt.scoring_version !== options.scoring_version) {
+    if (attempt.scoring_version !== scoringVersion) {
       excludedIncompatible += 1;
       continue;
     }
 
-    const pct = normalizeQuizScore(attempt.score, attempt.max_score);
-    if (pct === null) {
+    if (!isValidIntegerScore(attempt.score, attempt.max_score)) {
       excludedIncompatible += 1;
       continue;
     }
 
+    const maxScore = attempt.max_score as number;
     const targetMap = inRecent ? latestRecent : latestBaseline;
     const prev = targetMap.get(attempt.student_id);
     if (!prev || submittedMs > Date.parse(prev.attempt.submitted_at ?? "")) {
-      targetMap.set(attempt.student_id, { attempt, pct });
+      targetMap.set(attempt.student_id, { attempt, score: attempt.score, maxScore });
     }
   }
 
@@ -392,33 +506,31 @@ export function computeVariantComparison(
     }
   }
 
-  const thresholdPct = options.pass_threshold * 100;
-  const passRateOf = (map: Map<string, { pct: number }>): number | null => {
-    if (map.size === 0) return null;
+  const countPassed = (map: Map<string, { score: number; maxScore: number }>): number => {
     let passed = 0;
     for (const entry of map.values()) {
-      if (entry.pct >= thresholdPct) passed += 1;
+      if (meetsPassThreshold(entry.score, entry.maxScore, passThresholdPct)) {
+        passed += 1;
+      }
     }
-    return round2(passed / map.size);
+    return passed;
   };
 
   const recentStudents = latestRecent.size;
   const baselineStudents = latestBaseline.size;
-  const recentPassRate = passRateOf(latestRecent);
-  const baselinePassRate = passRateOf(latestBaseline);
+  const recentPassed = countPassed(latestRecent);
+  const baselinePassed = countPassed(latestBaseline);
+  const recentPassRate = recentStudents > 0 ? round2(recentPassed / recentStudents) : null;
+  const baselinePassRate = baselineStudents > 0 ? round2(baselinePassed / baselineStudents) : null;
 
-  if (
-    recentStudents < minStudents ||
-    baselineStudents < minStudents ||
-    recentPassRate === null ||
-    baselinePassRate === null
-  ) {
+  if (recentStudents < minStudents || baselineStudents < minStudents) {
     return {
       quiz_id: options.quiz_id,
       variant_id: options.variant_id,
       status: "insufficient_comparable_evidence",
-      pass_threshold: options.pass_threshold,
-      scoring_version: options.scoring_version,
+      pass_threshold_pct: passThresholdPct,
+      pass_threshold: passThresholdRatio,
+      scoring_version: scoringVersion,
       recent_window: {
         from: recentFrom,
         to: recentTo,
@@ -439,21 +551,41 @@ export function computeVariantComparison(
     };
   }
 
-  const deltaPp = round2((recentPassRate - baselinePassRate) * 100);
-  const isCandidate = deltaPp >= minDeltaPp;
+  // Exact integer decision without pre-rounding rates:
+  // 100 * (recentPassed * baselineStudents - baselinePassed * recentStudents) >= minDeltaPp * recentStudents * baselineStudents
+  // For minDeltaPp = 20 this simplifies to 5 * (recentPassed * baselineStudents - baselinePassed * recentStudents) >= recentStudents * baselineStudents.
+  const crossNumerator =
+    BigInt(recentPassed) * BigInt(baselineStudents) -
+    BigInt(baselinePassed) * BigInt(recentStudents);
+  const crossDenominator = BigInt(recentStudents) * BigInt(baselineStudents);
+  const isCandidate = 100n * crossNumerator >= BigInt(minDeltaPp) * crossDenominator;
+  const isHigh = 100n * crossNumerator >= 35n * crossDenominator;
+
+  const exactDeltaRatio =
+    (recentPassed * baselineStudents - baselinePassed * recentStudents) /
+    (recentStudents * baselineStudents);
+  const deltaPp = round2(exactDeltaRatio * 100);
+  const displayRecentRate = recentPassRate as number;
+  const displayBaselineRate = baselinePassRate as number;
 
   const explanation = isCandidate
-    ? `Pass rate rose by ${deltaPp} percentage points (${Math.round(baselinePassRate * 100)}% baseline, n=${baselineStudents}, to ${Math.round(recentPassRate * 100)}% recent, n=${recentStudents}) under scoring v${options.scoring_version}. Population-level hypothesis for teacher review only.`
-    : `Pass rate change is ${deltaPp} percentage points (${Math.round(baselinePassRate * 100)}% baseline, n=${baselineStudents}, to ${Math.round(recentPassRate * 100)}% recent, n=${recentStudents}), below the ${minDeltaPp} pp review threshold.`;
+    ? `Pass rate rose by ${deltaPp} percentage points (${Math.round(displayBaselineRate * 100)}% baseline, n=${baselineStudents}, to ${Math.round(displayRecentRate * 100)}% recent, n=${recentStudents}) under scoring v${scoringVersion}. Population-level hypothesis for teacher review only.`
+    : `Pass rate change is ${deltaPp} percentage points (${Math.round(displayBaselineRate * 100)}% baseline, n=${baselineStudents}, to ${Math.round(displayRecentRate * 100)}% recent, n=${recentStudents}), below the ${minDeltaPp} pp review threshold.`;
 
   const riskEvent: VariantLeakRiskPayload | null = isCandidate
     ? {
-        risk_id: `risk_vleak_${options.quiz_id}_${options.variant_id}`,
+        risk_id: deterministicVariantLeakRiskId(
+          options.quiz_id,
+          options.variant_id,
+          scoringVersion,
+          recentFrom,
+          VARIANT_LEAK_MODEL_VERSION,
+        ),
         target_type: "variant",
         target_id: options.variant_id,
-        score: Math.min(1, round2(Math.max(0, deltaPp / 100))),
-        level: deltaPp >= 35 ? "high" : "medium",
-        model: { name: "variant-rate-delta-v1", version: "1.0.0" },
+        score: Math.min(1, round2(Math.max(0, exactDeltaRatio))),
+        level: isHigh ? "high" : "medium",
+        model: { name: VARIANT_LEAK_MODEL_NAME, version: VARIANT_LEAK_MODEL_VERSION },
         explanation,
         evidence: {
           quiz_id: options.quiz_id,
@@ -462,16 +594,16 @@ export function computeVariantComparison(
             from: recentFrom,
             to: recentTo,
             students: recentStudents,
-            pass_rate: recentPassRate,
+            pass_rate: displayRecentRate,
           },
           baseline_window: {
             from: baselineFrom,
             to: baselineTo,
             students: baselineStudents,
-            pass_rate: baselinePassRate,
+            pass_rate: displayBaselineRate,
           },
-          pass_threshold: options.pass_threshold,
-          scoring_version: options.scoring_version,
+          pass_threshold: passThresholdRatio as number,
+          scoring_version: scoringVersion,
         },
       }
     : null;
@@ -480,19 +612,20 @@ export function computeVariantComparison(
     quiz_id: options.quiz_id,
     variant_id: options.variant_id,
     status: isCandidate ? "candidate" : "no_signal",
-    pass_threshold: options.pass_threshold,
-    scoring_version: options.scoring_version,
+    pass_threshold_pct: passThresholdPct,
+    pass_threshold: passThresholdRatio,
+    scoring_version: scoringVersion,
     recent_window: {
       from: recentFrom,
       to: recentTo,
       students: recentStudents,
-      pass_rate: recentPassRate,
+      pass_rate: displayRecentRate,
     },
     baseline_window: {
       from: baselineFrom,
       to: baselineTo,
       students: baselineStudents,
-      pass_rate: baselinePassRate,
+      pass_rate: displayBaselineRate,
     },
     excluded_overlap_students: excludedOverlap,
     excluded_incompatible_attempts: excludedIncompatible,

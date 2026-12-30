@@ -5,6 +5,15 @@
   let charts = [];
   let cachedData = null;
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
   function destroyCharts() {
     charts.forEach((c) => c.destroy());
     charts = [];
@@ -28,7 +37,7 @@
 
   async function loadFixture() {
     if (cachedData) return cachedData;
-    const res = await fetch("/v1/analytics/dashboards/student/stu-demo?course_id=c_se101&fixture=1");
+    const res = await fetch("./fixtures/student.json");
     if (!res.ok) throw new Error("Failed to load student fixture");
     cachedData = await res.json();
     return cachedData;
@@ -42,7 +51,7 @@
       bannerEl.className = "banner banner-warning";
       bannerEl.setAttribute("role", "alert");
       bannerEl.textContent =
-        "Data may be stale: event stream is delayed. Showing last available aggregate through " +
+        "Synthetic data — stale preview: event stream is delayed. Showing last available aggregate through " +
         formatAlmaty(data.freshness.data_coverage_end) +
         ".";
     } else {
@@ -50,22 +59,27 @@
       bannerEl.className = "banner banner-info";
       bannerEl.setAttribute("role", "status");
       bannerEl.textContent =
-        "Synthetic fixture data for prototype review only. Timing alone never marks an answer incorrect.";
+        "Synthetic data for prototype review only. Timing alone never marks an answer incorrect.";
     }
+
+    const latestScore =
+      data.score_trend.length > 0
+        ? `${escapeHtml(data.score_trend[data.score_trend.length - 1].percentage)}%`
+        : "—";
 
     contentEl.innerHTML = `
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Material progress</div>
-          <div class="kpi-value">${data.progress.percentage.toFixed(1)}% (${data.progress.completed_count}/${data.progress.eligible_count})</div>
+          <div class="kpi-value">${escapeHtml(Number(data.progress.percentage).toFixed(1))}% (${escapeHtml(data.progress.completed_count)}/${escapeHtml(data.progress.eligible_count)})</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Latest quiz score</div>
-          <div class="kpi-value">${data.score_trend[data.score_trend.length - 1].percentage}%</div>
+          <div class="kpi-value">${latestScore}</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Weak topics</div>
-          <div class="kpi-value">${data.weak_topics.filter((t) => t.status === "weak").length}</div>
+          <div class="kpi-value">${escapeHtml(data.weak_topics.filter((t) => t.status === "weak").length)}</div>
         </div>
       </div>
 
@@ -83,7 +97,7 @@
                 ${data.progress.by_module
                   .map(
                     (m) =>
-                      `<tr><td>${m.title}</td><td>${m.completed}/${m.eligible}</td><td>${m.percentage}%</td></tr>`,
+                      `<tr><td>${escapeHtml(m.title)}</td><td>${escapeHtml(m.completed)}/${escapeHtml(m.eligible)}</td><td>${escapeHtml(m.percentage)}%</td></tr>`,
                   )
                   .join("")}
               </tbody>
@@ -104,7 +118,7 @@
                 ${data.score_trend
                   .map(
                     (p) =>
-                      `<tr><td>${p.label}</td><td>${formatAlmaty(p.occurred_at)}</td><td>${p.percentage}%</td></tr>`,
+                      `<tr><td>${escapeHtml(p.label)}</td><td>${escapeHtml(formatAlmaty(p.occurred_at))}</td><td>${escapeHtml(p.percentage)}%</td></tr>`,
                   )
                   .join("")}
               </tbody>
@@ -119,13 +133,13 @@
               .map(
                 (t) => `
                 <li>
-                  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                    <strong>${t.topic_name}</strong>
+                  <div class="row-between">
+                    <strong>${escapeHtml(t.topic_name)}</strong>
                     <span class="badge ${t.status === "weak" ? "badge-warn" : ""}">
                       ${t.status === "weak" ? "Needs review" : "Insufficient data"}
                     </span>
                   </div>
-                  <div class="meta" style="margin-top:4px">${t.explanation}</div>
+                  <div class="meta" style="margin-top:4px">${escapeHtml(t.explanation)}</div>
                 </li>`,
               )
               .join("")}
@@ -138,20 +152,20 @@
             ${data.recommendations
               .map(
                 (r) =>
-                  `<li><strong>${r.title}</strong><div class="meta">${r.reason}</div></li>`,
+                  `<li><strong>${escapeHtml(r.title)}</strong><div class="meta">${escapeHtml(r.reason)}</div></li>`,
               )
               .join("")}
             ${data.deadlines
               .map(
                 (d) => `
                 <li>
-                  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                    <strong>${d.title}</strong>
+                  <div class="row-between">
+                    <strong>${escapeHtml(d.title)}</strong>
                     <span class="badge ${d.state === "overdue" ? "badge-warn" : "badge-accent"}">
                       ${d.state === "overdue" ? "Overdue" : "Upcoming"}
                     </span>
                   </div>
-                  <div class="meta">${formatAlmaty(d.deadline_at)}</div>
+                  <div class="meta">${escapeHtml(formatAlmaty(d.deadline_at))}</div>
                 </li>`,
               )
               .join("")}

@@ -17,12 +17,15 @@
       </div>
     </header>
     <main class="container">
-      <h1>Chart.js Dashboard Prototypes</h1>
+      <div class="page-head">
+        <h1>Chart.js Dashboard Prototypes</h1>
+        <span class="badge badge-warn">Synthetic data</span>
+      </div>
       <p class="subtitle">
-        Synthetic fixture-backed prototypes for <strong>LMS-16</strong> following
-        <code>docs/04_uml/prototypes/dashboards_spec.md</code>. All charts include accessible
-        HTML table alternatives (<code>NFR-14</code>) and explicit UI state toggles
-        (<code>NFR-15</code>).
+        Static JSON fixture prototypes for <strong>LMS-16</strong> following
+        <code>docs/04_uml/prototypes/dashboards_spec.md</code>. Served only when
+        <code>ANALYTICS_PROTOTYPES=enabled</code>. All charts include accessible HTML table
+        alternatives (<code>NFR-14</code>) and explicit UI state toggles (<code>NFR-15</code>).
       </p>
       <div class="grid grid-2">
         <section class="card">
@@ -30,7 +33,7 @@
           <p class="subtitle">
             Module progress bar chart, normalized quiz score trend, weak topics with
             insufficient-data state, recommended materials, and deadlines in
-            <code>Asia/Almaty</code>.
+            <code>Asia/Almaty</code>. Reads <code>fixtures/student.json</code>.
           </p>
           <p style="margin-top: 16px">
             <a class="nav-link active" href="./student-dashboard.html">Open student prototype</a>
@@ -41,6 +44,7 @@
           <p class="subtitle">
             Score distribution histogram, group trend, learning-support candidates (kept
             separate from misconduct), and variant comparison (7 d vs 30 d baseline).
+            Reads <code>fixtures/teacher.json</code>.
           </p>
           <p style="margin-top: 16px">
             <a class="nav-link active" href="./teacher-dashboard.html">Open teacher prototype</a>

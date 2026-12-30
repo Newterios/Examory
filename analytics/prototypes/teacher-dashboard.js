@@ -5,6 +5,15 @@
   let charts = [];
   let cachedData = null;
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
   function destroyCharts() {
     charts.forEach((c) => c.destroy());
     charts = [];
@@ -28,7 +37,7 @@
 
   async function loadFixture() {
     if (cachedData) return cachedData;
-    const res = await fetch("/v1/analytics/dashboards/teacher/SE-2424?course_id=c_se101&fixture=1");
+    const res = await fetch("./fixtures/teacher.json");
     if (!res.ok) throw new Error("Failed to load teacher fixture");
     cachedData = await res.json();
     return cachedData;
@@ -42,7 +51,7 @@
       bannerEl.className = "banner banner-warning";
       bannerEl.setAttribute("role", "alert");
       bannerEl.textContent =
-        "Data may be stale: event stream is delayed. Showing last available aggregate through " +
+        "Synthetic data — stale preview: event stream is delayed. Showing last available aggregate through " +
         formatAlmaty(data.freshness.data_coverage_end) +
         ".";
     } else {
@@ -50,7 +59,7 @@
       bannerEl.className = "banner banner-info";
       bannerEl.setAttribute("role", "status");
       bannerEl.textContent =
-        "Synthetic fixture data. Variant comparison is a population-level hypothesis, never an individual accusation.";
+        "Synthetic data. Variant comparison is a population-level hypothesis, never an individual accusation.";
     }
 
     const vc =
@@ -65,16 +74,16 @@
       <div class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">Group quiz average</div>
-          <div class="kpi-value">${data.group_performance.average_pct}%</div>
-          <div class="meta">${data.group_performance.scored_students}/${data.group_performance.roster_size} students scored</div>
+          <div class="kpi-value">${escapeHtml(data.group_performance.average_pct)}%</div>
+          <div class="meta">${escapeHtml(data.group_performance.scored_students)}/${escapeHtml(data.group_performance.roster_size)} students scored</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Material completion</div>
-          <div class="kpi-value">${data.group_performance.material_completion_pct}%</div>
+          <div class="kpi-value">${escapeHtml(data.group_performance.material_completion_pct)}%</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Late submissions</div>
-          <div class="kpi-value">${data.group_performance.late_submissions}</div>
+          <div class="kpi-value">${escapeHtml(data.group_performance.late_submissions)}</div>
         </div>
       </div>
 
@@ -90,7 +99,7 @@
               <thead><tr><th>Bucket</th><th>Students</th></tr></thead>
               <tbody>
                 ${data.group_performance.distribution
-                  .map((b) => `<tr><td>${b.bucket}</td><td>${b.students}</td></tr>`)
+                  .map((b) => `<tr><td>${escapeHtml(b.bucket)}</td><td>${escapeHtml(b.students)}</td></tr>`)
                   .join("")}
               </tbody>
             </table>
@@ -108,7 +117,7 @@
               <thead><tr><th>Period</th><th>Average %</th></tr></thead>
               <tbody>
                 ${data.group_performance.trend
-                  .map((t) => `<tr><td>${t.label}</td><td>${t.average_pct}%</td></tr>`)
+                  .map((t) => `<tr><td>${escapeHtml(t.label)}</td><td>${escapeHtml(t.average_pct)}%</td></tr>`)
                   .join("")}
               </tbody>
             </table>
@@ -116,13 +125,13 @@
         </section>
 
         <section class="card card-wide">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <h2 style="margin:0">Variant comparison (${vc.quiz_id} · ${vc.variant_id})</h2>
+          <div class="row-between" style="margin-bottom:8px">
+            <h2 style="margin:0">Variant comparison (${escapeHtml(vc.quiz_id)} · ${escapeHtml(vc.variant_id)})</h2>
             <span class="badge ${vc.status === "candidate" ? "badge-warn" : ""}">
-              ${vc.status === "candidate" ? `Review candidate (+${vc.delta_pp} pp)` : "Insufficient comparable evidence"}
+              ${vc.status === "candidate" ? `Review candidate (+${escapeHtml(vc.delta_pp)} pp)` : "Insufficient comparable evidence"}
             </span>
           </div>
-          <p class="meta" style="margin:0 0 12px">${vc.explanation}</p>
+          <p class="meta" style="margin:0 0 12px">${escapeHtml(vc.explanation)}</p>
           <div class="chart-wrap">
             <canvas id="variant-chart" role="img" aria-label="Grouped bar chart comparing baseline and recent variant pass rates"></canvas>
           </div>
@@ -131,8 +140,8 @@
               <caption>Accessible table alternative: variant pass-rate comparison</caption>
               <thead><tr><th>Window</th><th>Distinct students</th><th>Pass rate</th></tr></thead>
               <tbody>
-                <tr><td>Baseline (30 d)</td><td>${vc.baseline_window.students}</td><td>${baselinePct}%</td></tr>
-                <tr><td>Recent (7 d)</td><td>${vc.recent_window.students}</td><td>${recentPct}%</td></tr>
+                <tr><td>Baseline (30 d)</td><td>${escapeHtml(vc.baseline_window.students)}</td><td>${escapeHtml(baselinePct)}%</td></tr>
+                <tr><td>Recent (7 d)</td><td>${escapeHtml(vc.recent_window.students)}</td><td>${escapeHtml(recentPct)}%</td></tr>
               </tbody>
             </table>
           </div>
@@ -148,12 +157,12 @@
               .map(
                 (item) => `
                 <li>
-                  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                    <strong>${item.student_id}</strong>
+                  <div class="row-between">
+                    <strong>${escapeHtml(item.student_id)}</strong>
                     <span class="badge badge-accent">Learning support</span>
                   </div>
                   <div class="meta" style="margin-top:4px">
-                    Reason: ${item.reason} · Quiz avg: ${item.quiz_average}% (${item.scored_quizzes} quizzes) · Overdue required: ${item.overdue_required}
+                    Reason: ${escapeHtml(item.reason)} · Quiz avg: ${escapeHtml(item.quiz_average)}% (${escapeHtml(item.scored_quizzes)} quizzes) · Overdue required: ${escapeHtml(item.overdue_required)}
                   </div>
                 </li>`,
               )

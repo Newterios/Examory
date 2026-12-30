@@ -19,26 +19,38 @@ async function main(): Promise<void> {
       })
     : null;
 
-  if (consumer) {
-    await consumer.start();
-  }
-
   const app = createApp({
     store,
-    isConsumerReady: () => (consumer ? consumer.isRunning() : true),
+    isConsumerReady: () => (consumer ? consumer.isReady() : true),
+    enablePrototypes: config.prototypesEnabled,
   });
 
-  const server = app.listen(config.port, () => {
+  const server = app.listen(config.port, config.httpHost, () => {
     console.info(
       JSON.stringify({
         level: "info",
         msg: "analytics service listening",
+        host: config.httpHost,
         port: config.port,
         kafka_enabled: config.kafkaEnabled,
         topics: config.kafkaTopics,
       }),
     );
   });
+
+  // Connect the Kafka consumer after HTTP is listening so /readyz reports 503
+  // until the consumer actually joins its group.
+  if (consumer) {
+    void consumer.start().catch((err) => {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          msg: "kafka consumer startup failed",
+          error: String(err),
+        }),
+      );
+    });
+  }
 
   const shutdown = async () => {
     server.close();

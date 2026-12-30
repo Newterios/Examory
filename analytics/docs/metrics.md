@@ -1,23 +1,27 @@
-# Analytics Metric Definitions & MongoDB Aggregation Pipelines (`LMS-16`)
+# Analytics Metric Definitions (`LMS-16`)
 
-Implements the metric definitions from [`docs/04_uml/prototypes/dashboards_spec.md`](../../docs/04_uml/prototypes/dashboards_spec.md) §5 and outbound event contracts from [`docs/03_architecture/events.md`](../../docs/03_architecture/events.md) §4.
+Metric definitions from [`docs/04_uml/prototypes/dashboards_spec.md`](../../docs/04_uml/prototypes/dashboards_spec.md) §5 and outbound payload types from [`docs/03_architecture/events.md`](../../docs/03_architecture/events.md) §4.
 
-All intervals are start-inclusive, end-exclusive (`[from, to)`). All timestamps are stored in UTC and displayed in **`Asia/Almaty`**.
+All intervals are start-inclusive, end-exclusive (`[from, to)`). Timestamps are stored in UTC and displayed in `Asia/Almaty`.
 
-## 1. Metric Formulas & Boundary Conditions
+Nothing is published to Kafka yet. `analytics.group_risk` and `risk.variant_leak` exist only as TypeScript types and pure metric-engine outputs. There is no Kafka producer in this service.
+
+## 1. Metric Formulas and Boundary Conditions
 
 | Metric | Formula | Edge / boundary rule |
 |---|---|---|
-| Material progress | `100 × |completed ∩ eligible| / |eligible|` | Returns `percentage: null, status: "not_applicable"` when `|eligible| === 0`. Repeated `material.viewed` completions count once. |
-| Normalized quiz result | `100 × score / max_score` | Requires `max_score > 0` and `0 ≤ score ≤ max_score`. Invalid records are excluded and counted in `excluded_invalid_count`. |
+| Material progress | `100 × \|completed ∩ eligible\| / \|eligible\|` | Returns `percentage: null, status: "not_applicable"` when `\|eligible\| === 0`. Repeated `material.viewed` completions count once. |
+| Normalized quiz result | `100 × score / max_score` | Requires finite `max_score > 0` and `0 ≤ score ≤ max_score`. Invalid records are excluded and counted in `excluded_invalid_count`. |
 | Group quiz average | Mean over students of each student's mean latest eligible attempt per quiz | Uses latest submitted attempt per `(student_id, quiz_id)` inside `[from, to)`. Reports both `scored_students` and `roster_size`. |
-| Grade percentage | `100 × grade / max_grade` | Kept strictly separate from quiz scores; requires `max_grade > 0`. |
-| Topic mastery | `100 × Σ awarded / Σ available` over latest scored response per distinct question | Uses authoritative scored responses from `quizzes`, never timing alone. `< 3` distinct questions → `"insufficient_evidence"`. `< 60%` with `≥ 3` → `"weak"`. |
+| Grade percentage | `100 × grade / max_grade` | Kept separate from quiz scores. Requires finite `max_grade > 0` and `0 ≤ grade ≤ max_grade`. |
+| Topic mastery | `100 × Σ awarded / Σ available` over latest scored response per distinct question | Excludes non-finite values, `available_points <= 0`, `awarded_points < 0`, and `awarded_points > available_points`. Fewer than 3 distinct questions gives `"insufficient_evidence"`. Below 60% with at least 3 gives `"weak"`. |
 | Submission lateness | `submitted_at > deadline_at` | Equality (`===`) is on time. |
-| Learning-risk candidate (`analytics.group_risk`) | `quiz_average < 60` across `≥ 3` quizzes OR `overdue_required ≥ 2` | Non-misconduct learning-support classification (`student_id: null`, group from `context.group_id`). |
-| Variant comparison (`risk.variant_leak`) | `delta_pp = 100 × (recent_pass_rate − baseline_pass_rate)` | Contiguous non-overlapping windows: recent 7 d vs preceding 30 d. Recent-window students excluded from baseline (`excluded_overlap_students`). Requires `≥ 10` distinct students in **both** windows and matching `scoring_version` & `pass_threshold`. Emits `risk.variant_leak` only when `delta_pp ≥ 20`. |
+| Learning-risk candidate (`analytics.group_risk` shape, not emitted) | `quiz_average < 60` across `≥ 3` quizzes OR `overdue_required ≥ 2` | Learning-support indicator only (`student_id: null`, group from `context.group_id`). Never mixed with academic-integrity signals. |
+| Variant comparison (`risk.variant_leak` shape, not emitted) | Exact integer test: `100 * (recentPass * baseN - basePass * recentN) >= minDeltaPp * recentN * baseN` (for 20 pp: `5 * (recentPass * baseN - basePass * recentN) >= recentN * baseN`) | Contiguous non-overlapping windows: recent 7 d vs preceding 30 d. Recent-window students are excluded from baseline (`excluded_overlap_students`). Requires `≥ 10` distinct students in both windows, matching `scoring_version`, and explicit integer `pass_threshold_pct` in `1..100` tested as `score * 100 >= pass_threshold_pct * max_score`. Missing `scoring_version` or `pass_threshold_pct` returns `insufficient_comparable_evidence` with `risk_event: null`. Rounding happens only for display. Candidate `risk_id` is a deterministic UUIDv5 matching `RISK_NAMESPACE` in `ml/service/scoring.py`. |
 
 ## 2. Reference MongoDB Aggregation Pipelines
+
+MongoDB is the temporary store until ClickHouse replaces it in `T-110` (`ADR-009`).
 
 ### Group Quiz Average (latest submitted attempt per student per quiz)
 
@@ -43,9 +47,10 @@ db.material_completions.aggregate([
 
 ## 3. Chart.js Dashboard Prototypes
 
-Served offline directly from the analytics Express service:
-- `/prototypes/` — prototype index
-- `/prototypes/student-dashboard.html` — Student Dashboard (module progress bar chart, normalized quiz score trend line chart, HTML table alternatives, weak topics, recommendations, deadlines, state switcher)
-- `/prototypes/teacher-dashboard.html` — Teacher Dashboard (score distribution histogram, group trend line chart, variant comparison grouped bar chart, HTML table alternatives, learning-support candidates, state switcher)
+Disabled by default. Served only when `ANALYTICS_PROTOTYPES=enabled`:
 
-All visualizations include accessible HTML `<table>` alternatives (`NFR-14`) and explicit state toggles (`Populated`, `Insufficient samples`, `Empty`, `Loading`, `Stale`, `Error`).
+- `/prototypes/` — prototype index
+- `/prototypes/student-dashboard.html` — reads static `prototypes/fixtures/student.json` (labeled synthetic data)
+- `/prototypes/teacher-dashboard.html` — reads static `prototypes/fixtures/teacher.json` (labeled synthetic data)
+
+Both pages include accessible HTML table alternatives (`NFR-14`), explicit UI state toggles (`NFR-15`), HTML escaping for dynamic text, and responsive CSS for 360 px viewports.
