@@ -63,7 +63,7 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-047](cards/T-047-personal-data-file.md) | Questions to the university and rules for personal data are ready before real data is used | Syrym | todo | T-003 | M |
 | [T-048](cards/T-048-exam-preparation.md) | Service exam prepares attempts and encrypted papers before the start | Aitbek | todo | T-031, T-039 | L |
 | [T-049](cards/T-049-exam-answer-log.md) | The server accepts a repeatable log of answers from an unreliable client | Aitbek | todo | T-048 | L |
-| [T-155](cards/T-155-skills-for-remaining-tools.md) | Skills for the remaining tools are found, read and pinned, or the reason for none is written | Aitbek | todo | T-001 | M |
+| [T-155](cards/T-155-skills-for-remaining-tools.md) | Skills for the remaining tools are found, read and pinned, or the reason for none is written | Aitbek | done | T-001 | M |
 
 ## Phase 2. Academic domain
 
