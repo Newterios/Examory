@@ -1,5 +1,7 @@
 # Stage 2 backlog: ML modules and supporting services
 
+Replaced on 28 December 2026 by the task board in [`tasks/BOARD.md`](../../tasks/BOARD.md). This page stays as the record of how stage 2 was planned.
+
 Owner: Akhanov Yerdaulet. Prepared by the team lead on 22 November 2026 against `main` and the open pull request #31 (`LMS-38-m4-quiz-core`). Milestones and the M4 scenario are defined in [project_management.md](project_management.md) §3 and §3a; hypotheses H1–H3 in [verification_plan.md](../08_verification/verification_plan.md) §0.
 
 The backlog is deliberately larger than what one person finishes before M4. Tasks are taken in the order of §2; whatever is not started stays here for stage 3. The cards carry temporary numbers `E-NN` until YouTrack IDs are assigned; a branch is pushed only under its `LMS-NN-slug` name.
