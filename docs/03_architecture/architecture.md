@@ -62,7 +62,7 @@ Students, Teachers, Administrators
 | `assignments` | Assignments, submissions (text, files, code), deadlines, versions | PostgreSQL + MinIO | `assignment.published`, `submission.created`, `submission.updated` |
 | `quizzes` | Question bank, test variants, attempts, per-question answers with timing | PostgreSQL | `quiz.started`, `quiz.answered`, `quiz.submitted` |
 | `grading` | Rubrics, grades, weighted grade engine, teacher decisions on risk signals | PostgreSQL | `grade.assigned`, `risk.reviewed` |
-| `notifications` | E-mail / in-app notifications, consumer of many topics | MongoDB | — |
+| `notifications` | E-mail / in-app notifications, consumer of many topics | PostgreSQL | — |
 | `files` | Upload/download through MinIO, presigned URLs, antivirus hook | MinIO | `file.uploaded` |
 | `exam-sessions` | Exam session lifecycle, student consent, link between quiz attempt, webcam stream and client agent telemetry | PostgreSQL + MinIO (video) | `exam.started`, `exam.ended`, `exam.agent_signal` |
 | `event-collector` | Thin HTTP/gRPC endpoint for the web client and the exam agent to push client-side events (focus lost, tab switched, paste) | — | `client.*` |
@@ -91,7 +91,7 @@ Consumes `quiz.*`, `submission.*`, `grade.*`, `material.viewed`. Aggregates per 
 
 Each module scores in its own Python service. A separate Rust/ONNX inference service is a *could* option with fixed trigger figures (technology_comparison.md D5).
 
-Each module is evaluated on synthetic and open datasets with precision, recall and false-positive rate before integration. A detector states its measured false-positive rate or answers "not enough data" ([ADR-019](../../documentation/architecture/decisions/ADR-019-ml-calibrated.md)).
+Each module is evaluated on synthetic and open datasets with precision, recall and false-positive rate before integration. In the target a detector states its measured false-positive rate or answers "not enough data"; the scorer in open pull request #31 is not calibrated ([ADR-019](../../documentation/architecture/decisions/ADR-019-ml-calibrated.md)).
 
 ## 4. Data flow example: assignment submission
 

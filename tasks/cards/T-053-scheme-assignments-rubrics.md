@@ -36,6 +36,7 @@ A run has one grading scheme with weights that sum up. A teacher drafts, edits a
 - A student sees criteria with points, the defence part, own deadline, attempts and late rule in one answer before the first submission.
 - A teacher corrects a mistyped deadline of a published assignment and the student's next read shows it.
 - After `FreezeRubric` an edit gives version 2, and an earlier submission still shows version 1.
+- A project with two parts keeps a deadline for each part, and a late first part does not change the state of the second (FR-420).
 - An override of the maximum points for one group is refused.
 - The data move run twice changes nothing, and the counts of submissions before and after are equal.
 

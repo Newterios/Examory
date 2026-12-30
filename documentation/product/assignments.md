@@ -27,7 +27,7 @@ The student sees all four parts before starting: the criteria with points, the p
 
 ## Assignment kinds
 
-The list of kinds and question types was accepted on 30 December 2026 together with the [decision records](../architecture/decisions/README.md). The phase is the phase of the [board](../../tasks/BOARD.md) in which a teacher and a student can first use the kind completely. FR-105 asks for the same rules for deadlines, criteria, defence and excuse in every kind.
+The team lead accepted the list of kinds and question types on 30 December 2026 together with the [decision records](../architecture/decisions/README.md). The phase is the phase of the [board](../../tasks/BOARD.md) in which a teacher and a student can first use the kind completely. The other two members review the list in the pull request of T-003. FR-105 asks for the same rules for deadlines, criteria, defence and excuse in every kind.
 
 | Kind | The student hands in | Score comes from | Requirement | Phase and card | State |
 |---|---|---|---|---|---|
@@ -35,11 +35,12 @@ The list of kinds and question types was accepted on 30 December 2026 together w
 | `file` | PDF, DOCX, archive and other allowed types | rubric beside the page, notes on the PDF | FR-7 to FR-9, FR-105 | 3, T-078 | text files in #59; the rest planned, see [files.md](../architecture/files.md) |
 | `code` | source files | rubric; test results as a suggestion | FR-105, FR-209, FR-221 | 3, T-078 and T-091 | upload in #59; tests planned |
 | `live_code` | code or SQL written in the browser | hidden tests give a suggested score for one criterion | FR-195 to FR-225 | 3, T-091 to T-093 | planned, see [live-coding.md](live-coding.md) |
-| `quiz` | answers in a timed attempt | automatic score, released by the teacher | FR-11 to FR-15, FR-253 to FR-281 | 0 with choice questions, 3 complete | in #31 without release; see [exams.md](exams.md) |
+| `quiz` | answers in a timed attempt | automatic score, released by the teacher | FR-11 to FR-15, FR-253 to FR-281 | 0 with choice questions, T-010; 3 complete, T-087 and T-088 | in #31 without release; see [exams.md](exams.md) |
 | `uml` | a diagram drawn in the page | rubric | FR-125 | 3, T-085 | planned |
 | `project` | parts with separate deadlines, usually by a team | rubric per part | FR-420, FR-124 | 3, T-053 and T-078 | planned |
-| `offline` | nothing; oral answer, presentation or work on paper | rubric filled in by the teacher | FR-114 | 2, T-053 and T-064 | planned |
-| Git repository, notebook, scanned paper, external LTI tool, peer review as feedback without points | | | FR-277 for scans; the others are ideas without a requirement | 7, T-153 | planned, after the diploma |
+| `offline` | nothing; oral answer, presentation or work on paper | rubric filled in by the teacher | FR-114 | 3, T-053, T-064 and T-082 | planned |
+| Git repository, external LTI tool | a fixed commit, a result of a tool | rubric | FR-105, could | 7, T-153 | planned, after the diploma |
+| Notebook, scanned paper, peer review as feedback without points | | | FR-105 for the notebook, FR-277 for scans, none for peer review | no card | idea, after the diploma |
 
 No kind changes a grade by itself. A quiz score, a test result and a risk signal reach the teacher as information, and the teacher publishes the grade (FR-26, FR-221, FR-290).
 
@@ -56,10 +57,10 @@ A type is one package with a JSON Schema, a scorer, a view, an editor and a filt
 | Matching, ordering, gaps, table | automatic, partial credit; usable by keyboard | FR-253, FR-255 | 3, T-087, T-088 | planned |
 | Parsons problem: put code blocks in order, with false blocks | automatic | FR-253 | 3, T-085 | planned |
 | Code tracing: predict the output or a value | automatic | FR-253 | 3, T-085 | planned |
-| Code question | hidden tests, see [live-coding.md](live-coding.md) | FR-253, FR-207 | 3, T-091, T-093 | planned |
+| Code question inside a quiz | hidden tests, see [live-coding.md](live-coding.md) | FR-253, FR-207 | no card, see [ideas.md](ideas.md) | planned; a code task is its own kind `live_code` |
 | Free answer, "explain this code", file answer | rubric, by the teacher; the result stays "partly checked" until all points are saved | FR-253, FR-256 | 3, T-154 | planned |
 | Question with parameters | variants are generated and frozen before publication | FR-259 | no card, see [ideas.md](ideas.md) | planned |
-| Place on a picture, formula, audio answer | picture and formula automatic, audio by the teacher | FR-253 | no card, see [ideas.md](ideas.md) | planned |
+| Place on a picture, diagram, formula, audio answer | picture and formula automatic, diagram and audio by the teacher | FR-253 | no card, see [ideas.md](ideas.md) | planned |
 
 The anomaly scorer was measured only on choice questions. For every other type it reports "not assessed" until its error rate is measured on that type, see [serving.md](../ml/serving.md).
 

@@ -187,7 +187,7 @@ NFR-1 to NFR-16 stay the condition for acceptance: 100 concurrent users and 20 a
 | Subject | Approved value | Target value | ID |
 |---|---|---|---|
 | Load | 100 concurrent users, 20 events/s | exam start of 3,000 students within 30 s | NFR-17 |
-| Opening an attempt | none | 1 s at p99, at most 0.1 % errors | NFR-17 |
+| Opening an attempt | 500 ms at p95 with 100 users (NFR-1) | 1 s at p99 and at most 0.1 % errors with 3,000 openings in 30 s | NFR-17 |
 | Saving an answer | 500 ms at p95 (NFR-1) | 200 ms at p95 and 500 ms at p99 at 450 saves per second, measured at the service | NFR-18 |
 | Ordinary API operations | 500 ms at p95 (NFR-1) | 300 ms at p95 under the design load | NFR-19 |
 | Availability | 99 % per month (NFR-11) | 99.95 % of requests in announced exam windows, 99.9 % per month for the rest | NFR-20 |

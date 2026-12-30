@@ -78,7 +78,7 @@ The formal scope is `docs/01_proposal/proposal.md`, section 6, and the technical
 | Courses | modules, materials, groups | syllabus versions, calendar, timetable, week list, differences per group, change sets, news |
 | Assignments | instructions, deadline, files, attempts, rubric | more types, points for work and defence, late policy, teams, drafts |
 | Attendance | none | marks, percentage, excuse, order, admission |
-| Defence | none; the project plan names it as a risk to the scope | days, draw, live queue, choosing again, office hours |
+| Defence | none | days, draw, live queue, choosing again, office hours |
 | Quizzes and exams | variants, timer, proctoring with consent | more question types, pools, work without a network, corrections, supervised exams |
 | Code | files with code | editor in the browser, hidden tests, safe runner |
 | Files | PDF, TXT, ZIP up to 20 MB | Office and pictures, viewer, comments, text recognition |

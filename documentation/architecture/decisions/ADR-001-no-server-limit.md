@@ -3,7 +3,7 @@
 Read this when you plan capacity, choose an infrastructure component, or need to explain why the target design differs from the approved documents.
 
 Status: accepted on 28 December 2026. The owner proposed it and reported on the same day that the supervisor agrees, see row 6 of the [feedback log](../../../docs/10_supervisor_feedback.md).
-Implementation: planned. Main holds no service and no deployment files; open pull request #31 starts everything with Docker Compose.
+Implementation: planned. Main holds no service; its Compose file starts only databases, Kafka and object storage; open pull request #31 starts everything with Docker Compose.
 
 ## Context
 
