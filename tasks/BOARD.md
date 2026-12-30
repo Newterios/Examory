@@ -10,7 +10,7 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 |---|---|---|---|---|---|
 | [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | done | nothing | M |
 | [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | todo | T-001 | M |
-| [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | review | T-001 | M |
+| [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | done | T-001 | M |
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | todo | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
 | [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | todo | T-001 | L |
@@ -37,6 +37,7 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-027](cards/T-027-pr-36-37-reuse-study-chapter.md) | #36 and #37: the text reuse study and the ML chapter tell the real reason for zero recall | Yerdaulet | todo | T-002 | M |
 | [T-028](cards/T-028-pr-46-moodle-converter.md) | #46: Moodle exports convert into files that the frozen pipeline accepts | Yerdaulet | todo | T-002 | M |
 | [T-029](cards/T-029-pr-47-51-55-behaviour-studies.md) | #51 (contains #47) and #55: behaviour studies use 20 seeds and the model cards match them | Yerdaulet | todo | T-005, T-027 | L |
+| [T-157](cards/T-157-git-history-cleanup.md) | The git history is cleaned by the plan of T-003 | Aitbek | doing | T-003 | M |
 
 ## Phase 1. Foundations
 
