@@ -1,4 +1,5 @@
 export interface AnalyticsConfig {
+  httpHost: string;
   port: number;
   mongoUrl: string;
   mongoDb: string;
@@ -30,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AnalyticsConfi
     level === "debug" || level === "warn" || level === "error" ? level : "info";
 
   return {
+    httpHost: env.ANALYTICS_HTTP_HOST?.trim() || "127.0.0.1",
     port: parseIntEnv(env.PORT, 8090),
     mongoUrl: env.MONGO_URL ?? "mongodb://localhost:27017",
     mongoDb: env.MONGO_DB ?? "examory_analytics",

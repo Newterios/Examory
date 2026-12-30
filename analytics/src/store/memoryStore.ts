@@ -2,7 +2,6 @@ import type {
   AnalyticsStore,
   GradeRecord,
   MaterialCompletionRecord,
-  QuizAnswerRecord,
   QuizAttemptRecord,
   RejectedEventRecord,
   RiskReviewRecord,
@@ -31,12 +30,11 @@ function inPeriod(iso: string | null, filter: SummaryFilter): boolean {
 export class MemoryAnalyticsStore implements AnalyticsStore {
   private readonly processed = new Set<string>();
   private readonly attempts = new Map<string, QuizAttemptRecord>();
-  private readonly answers: QuizAnswerRecord[] = [];
   private readonly submissions = new Map<string, SubmissionRecord>();
   private readonly completions = new Map<string, MaterialCompletionRecord>();
   private readonly grades = new Map<string, GradeRecord>();
   private readonly reviews = new Map<string, RiskReviewRecord>();
-  private readonly rejected: RejectedEventRecord[] = [];
+  private readonly rejected = new Map<string, RejectedEventRecord>();
   private readonly topicStats = new Map<string, TopicStatusRecord>();
 
   async ping(): Promise<boolean> {
@@ -88,8 +86,13 @@ export class MemoryAnalyticsStore implements AnalyticsStore {
     this.topicStats.set(topic, current);
   }
 
-  async recordRejectedEvent(record: RejectedEventRecord): Promise<void> {
-    this.rejected.push(record);
+  async recordRejectedEvent(record: RejectedEventRecord): Promise<boolean> {
+    const key = `${record.topic}:${record.partition}:${record.offset}`;
+    if (this.rejected.has(key)) {
+      return false;
+    }
+    this.rejected.set(key, record);
+    return true;
   }
 
   async upsertQuizAttemptStarted(record: {
@@ -128,7 +131,7 @@ export class MemoryAnalyticsStore implements AnalyticsStore {
       max_score: null,
       duration_ms: null,
       answers_changed: existing?.answers_changed ?? 0,
-      scoring_version: existing?.scoring_version ?? 1,
+      scoring_version: existing?.scoring_version ?? null,
       started_at: record.started_at,
       submitted_at: null,
       updated_at: record.started_at,
@@ -146,7 +149,7 @@ export class MemoryAnalyticsStore implements AnalyticsStore {
     max_score: number;
     duration_ms: number;
     answers_changed: number;
-    scoring_version: number;
+    scoring_version: number | null;
     submitted_at: string;
   }): Promise<void> {
     const existing = this.attempts.get(record.attempt_id);
@@ -169,10 +172,6 @@ export class MemoryAnalyticsStore implements AnalyticsStore {
       submitted_at: record.submitted_at,
       updated_at: record.submitted_at,
     });
-  }
-
-  async recordQuizAnswer(record: QuizAnswerRecord): Promise<void> {
-    this.answers.push(record);
   }
 
   async upsertSubmission(record: SubmissionRecord): Promise<void> {
@@ -265,6 +264,6 @@ export class MemoryAnalyticsStore implements AnalyticsStore {
   }
 
   async getRejectedEvents(limit = 50): Promise<RejectedEventRecord[]> {
-    return this.rejected.slice(-limit);
+    return Array.from(this.rejected.values()).slice(-limit);
   }
 }

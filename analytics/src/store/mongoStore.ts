@@ -3,7 +3,6 @@ import type {
   AnalyticsStore,
   GradeRecord,
   MaterialCompletionRecord,
-  QuizAnswerRecord,
   QuizAttemptRecord,
   RejectedEventRecord,
   RiskReviewRecord,
@@ -62,7 +61,6 @@ export class MongoAnalyticsStore implements AnalyticsStore {
       db.collection("quiz_attempts").createIndex({ attempt_id: 1 }, { unique: true }),
       db.collection("quiz_attempts").createIndex({ student_id: 1, course_id: 1, submitted_at: -1 }),
       db.collection("quiz_attempts").createIndex({ group_id: 1, course_id: 1, submitted_at: -1 }),
-      db.collection("quiz_answers").createIndex({ event_id: 1 }, { unique: true }),
       db.collection("submissions").createIndex({ submission_id: 1 }, { unique: true }),
       db.collection("submissions").createIndex({ student_id: 1, course_id: 1, submitted_at: -1 }),
       db
@@ -73,6 +71,9 @@ export class MongoAnalyticsStore implements AnalyticsStore {
         .createIndex({ target_type: 1, target_id: 1 }, { unique: true }),
       db.collection("risk_reviews").createIndex({ risk_id: 1 }, { unique: true }),
       db.collection("topic_statuses").createIndex({ topic: 1 }, { unique: true }),
+      db
+        .collection("rejected_events")
+        .createIndex({ topic: 1, partition: 1, offset: 1 }, { unique: true }),
     ]);
   }
 
@@ -138,8 +139,16 @@ export class MongoAnalyticsStore implements AnalyticsStore {
       .updateOne({ topic }, update, { upsert: true });
   }
 
-  async recordRejectedEvent(record: RejectedEventRecord): Promise<void> {
-    await this.getDb().collection<RejectedEventRecord>("rejected_events").insertOne(record);
+  async recordRejectedEvent(record: RejectedEventRecord): Promise<boolean> {
+    try {
+      await this.getDb().collection<RejectedEventRecord>("rejected_events").insertOne(record);
+      return true;
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        return false;
+      }
+      throw err;
+    }
   }
 
   async upsertQuizAttemptStarted(record: {
@@ -175,7 +184,7 @@ export class MongoAnalyticsStore implements AnalyticsStore {
             max_score: null,
             duration_ms: null,
             answers_changed: 0,
-            scoring_version: 1,
+            scoring_version: null,
             submitted_at: null,
             updated_at: record.started_at,
           },
@@ -195,7 +204,7 @@ export class MongoAnalyticsStore implements AnalyticsStore {
     max_score: number;
     duration_ms: number;
     answers_changed: number;
-    scoring_version: number;
+    scoring_version: number | null;
     submitted_at: string;
   }): Promise<void> {
     await this.getDb()
@@ -221,16 +230,6 @@ export class MongoAnalyticsStore implements AnalyticsStore {
         },
         { upsert: true },
       );
-  }
-
-  async recordQuizAnswer(record: QuizAnswerRecord): Promise<void> {
-    try {
-      await this.getDb().collection<QuizAnswerRecord>("quiz_answers").insertOne(record);
-    } catch (err) {
-      if (!isDuplicateKeyError(err)) {
-        throw err;
-      }
-    }
   }
 
   async upsertSubmission(record: SubmissionRecord): Promise<void> {

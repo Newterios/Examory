@@ -1,3 +1,16 @@
+export class StoreError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "StoreError";
+  }
+}
+
+export interface MessageMetadata {
+  partition: number;
+  offset: string;
+  key: string | null;
+}
+
 export interface QuizAttemptRecord {
   attempt_id: string;
   quiz_id: string;
@@ -12,25 +25,10 @@ export interface QuizAttemptRecord {
   max_score: number | null;
   duration_ms: number | null;
   answers_changed: number;
-  scoring_version: number;
+  scoring_version: number | null;
   started_at: string | null;
   submitted_at: string | null;
   updated_at: string;
-}
-
-export interface QuizAnswerRecord {
-  event_id: string;
-  attempt_id: string;
-  question_id: string;
-  question_index: number;
-  answer_hash: string;
-  is_change: boolean;
-  time_since_shown_ms: number;
-  time_since_attempt_start_ms: number;
-  student_id: string;
-  course_id: string | null;
-  group_id: string | null;
-  occurred_at: string;
 }
 
 export interface SubmissionRecord {
@@ -76,7 +74,6 @@ export interface RiskReviewRecord {
   target_id: string;
   decision: "confirmed" | "dismissed";
   reviewed_by: string;
-  comment: string;
   course_id: string | null;
   group_id: string | null;
   occurred_at: string;
@@ -84,8 +81,12 @@ export interface RiskReviewRecord {
 
 export interface RejectedEventRecord {
   topic: string;
+  partition: number;
+  offset: string;
+  key: string | null;
+  event_id: string | null;
   reason: string;
-  excerpt: string;
+  raw_value: string;
   rejected_at: string;
 }
 
@@ -108,7 +109,7 @@ export interface AnalyticsStore {
   hasProcessedEvent(eventId: string): Promise<boolean>;
   markEventProcessed(eventId: string, eventType: string, topic: string, occurredAt: string): Promise<boolean>;
   recordTopicStat(topic: string, outcome: "processed" | "duplicate" | "rejected", at: string): Promise<void>;
-  recordRejectedEvent(record: RejectedEventRecord): Promise<void>;
+  recordRejectedEvent(record: RejectedEventRecord): Promise<boolean>;
 
   upsertQuizAttemptStarted(record: {
     attempt_id: string;
@@ -133,11 +134,10 @@ export interface AnalyticsStore {
     max_score: number;
     duration_ms: number;
     answers_changed: number;
-    scoring_version: number;
+    scoring_version: number | null;
     submitted_at: string;
   }): Promise<void>;
 
-  recordQuizAnswer(record: QuizAnswerRecord): Promise<void>;
   upsertSubmission(record: SubmissionRecord): Promise<void>;
   recordMaterialCompletion(record: MaterialCompletionRecord): Promise<void>;
   upsertGrade(record: GradeRecord): Promise<void>;

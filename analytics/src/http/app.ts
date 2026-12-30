@@ -1,5 +1,10 @@
-import express, { type Express, type Request, type Response } from "express";
-import type { AnalyticsStore, SummaryFilter } from "../store/types.js";
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
+import type { AnalyticsStore } from "../store/types.js";
 
 export interface AppDependencies {
   store: AnalyticsStore;
@@ -21,35 +26,8 @@ function sendProblem(
       title,
       status,
       code,
-      detail,
+      ...(detail !== undefined ? { detail } : {}),
     });
-}
-
-function parseSummaryFilter(req: Request): SummaryFilter | { error: string } {
-  const courseId =
-    typeof req.query.course_id === "string" && req.query.course_id.trim()
-      ? req.query.course_id.trim()
-      : undefined;
-  const from =
-    typeof req.query.from === "string" && req.query.from.trim()
-      ? req.query.from.trim()
-      : undefined;
-  const to =
-    typeof req.query.to === "string" && req.query.to.trim()
-      ? req.query.to.trim()
-      : undefined;
-
-  if (from && Number.isNaN(Date.parse(from))) {
-    return { error: "Query parameter 'from' must be a valid ISO-8601 timestamp." };
-  }
-  if (to && Number.isNaN(Date.parse(to))) {
-    return { error: "Query parameter 'to' must be a valid ISO-8601 timestamp." };
-  }
-  if (from && to && Date.parse(from) >= Date.parse(to)) {
-    return { error: "'from' must be earlier than 'to' (start-inclusive, end-exclusive)." };
-  }
-
-  return { course_id: courseId, from, to };
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -82,91 +60,43 @@ export function createApp(deps: AppDependencies): Express {
     });
   });
 
-  app.get("/v1/analytics/students/:studentId/summary", async (req, res) => {
-    const filter = parseSummaryFilter(req);
-    if ("error" in filter) {
-      sendProblem(res, 400, "invalid_parameter", "Invalid query parameter", filter.error);
-      return;
-    }
-
-    const studentId = req.params.studentId;
-    const [attempts, submissions, completions, grades, topicStatuses] =
-      await Promise.all([
-        deps.store.getQuizAttempts({ ...filter, student_id: studentId }),
-        deps.store.getSubmissions({ ...filter, student_id: studentId }),
-        deps.store.getMaterialCompletions({
-          student_id: studentId,
-          course_id: filter.course_id,
-        }),
-        deps.store.getGrades({ ...filter, student_id: studentId }),
-        deps.store.getTopicStatuses(),
-      ]);
-
-    const submittedAttempts = attempts.filter((a) => a.status === "submitted");
-    const lateSubmissions = submissions.filter((s) => s.is_late);
-
-    res.status(200).json({
-      student_id: studentId,
-      course_id: filter.course_id ?? null,
-      period: { from: filter.from ?? null, to: filter.to ?? null },
-      timezone: "Asia/Almaty",
-      counts: {
-        quiz_attempts_started: attempts.length,
-        quiz_attempts_submitted: submittedAttempts.length,
-        submissions_total: submissions.length,
-        submissions_late: lateSubmissions.length,
-        materials_completed: completions.length,
-        grades_assigned: grades.length,
-      },
-      quiz_attempts: submittedAttempts,
-      submissions,
-      completed_materials: completions,
-      grades,
-      last_processed_at: topicStatuses
-        .map((t) => t.last_processed_at)
-        .filter((v): v is string => Boolean(v))
-        .sort()
-        .at(-1) ?? null,
-    });
-  });
-
-  app.get("/v1/analytics/groups/:groupId/summary", async (req, res) => {
-    const filter = parseSummaryFilter(req);
-    if ("error" in filter) {
-      sendProblem(res, 400, "invalid_parameter", "Invalid query parameter", filter.error);
-      return;
-    }
-
-    const groupId = req.params.groupId;
-    const [attempts, submissions, grades] = await Promise.all([
-      deps.store.getQuizAttempts({ ...filter, group_id: groupId }),
-      deps.store.getSubmissions({ ...filter, group_id: groupId }),
-      deps.store.getGrades({ ...filter, group_id: groupId }),
-    ]);
-
-    const submittedAttempts = attempts.filter((a) => a.status === "submitted");
-    const distinctStudents = new Set([
-      ...attempts.map((a) => a.student_id),
-      ...submissions.map((s) => s.student_id),
-    ]);
-
-    res.status(200).json({
-      group_id: groupId,
-      course_id: filter.course_id ?? null,
-      period: { from: filter.from ?? null, to: filter.to ?? null },
-      timezone: "Asia/Almaty",
-      counts: {
-        active_students: distinctStudents.size,
-        quiz_attempts_submitted: submittedAttempts.length,
-        submissions_total: submissions.length,
-        submissions_late: submissions.filter((s) => s.is_late).length,
-        grades_assigned: grades.length,
-      },
-    });
-  });
-
   app.use((_req, res) => {
     sendProblem(res, 404, "not_found", "Not Found");
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) {
+      return;
+    }
+    const status =
+      typeof err === "object" && err !== null && "status" in err
+        ? Number((err as { status: unknown }).status)
+        : 500;
+    const type =
+      typeof err === "object" && err !== null && "type" in err
+        ? String((err as { type: unknown }).type)
+        : "";
+    if (err instanceof SyntaxError && status === 400 && type === "entity.parse.failed") {
+      sendProblem(
+        res,
+        400,
+        "invalid_json",
+        "Invalid JSON",
+        "Request body is not valid JSON.",
+      );
+      return;
+    }
+    if (status === 413 && type === "entity.too.large") {
+      sendProblem(
+        res,
+        413,
+        "payload_too_large",
+        "Payload Too Large",
+        "Request body exceeds the 256kb limit.",
+      );
+      return;
+    }
+    sendProblem(res, 500, "internal_error", "Internal Server Error");
   });
 
   return app;
