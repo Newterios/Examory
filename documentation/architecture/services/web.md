@@ -61,7 +61,7 @@ On branch `LMS-48-web-a11y-states` (#66, including #63–#65):
 - All requests still pass through the Next.js server in local dev; `gateway/nginx.conf` `location /` and the Compose `web` service wait on `T-008` so the gateway sees real client addresses in shared environments.
 - `listQuizzes` on the server is still oldest-first without a `server_time` field, so the client fetches all pages and falls back to browser `Date.now()` for badge sorting when `server_time` is absent.
 - Matched text excerpts for `risk.plagiarism` wait on `T-022`.
-- Manual browser QA (360 px, 1440 px, 200% zoom, keyboard-only walkthrough, screen reader check, Kazakh-glyph visual check) and live `make m4` runs are not done yet.
+- Chrome `159.0.8154.113` headless CDP QA passed for 360 px, 1440 px, 200% zoom, keyboard-only walkthrough, and Kazakh-glyph rendering in Geist against the standalone production build + temporary local mock gateway (`web/docs/accessibility-checklist.md`); the screen-reader smoke check and live `make m4` runs are not done yet.
 - No CI job installs, checks or builds `web`.
 - Security findings of the review are not listed here. They are in `documentation/security/private/` (local files, ask Aitbek; `T-009.md` is not present locally).
 

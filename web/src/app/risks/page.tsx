@@ -63,7 +63,7 @@ export default function RisksPage() {
             </p>
             <Link
               href="/dashboard"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Back to dashboard</span>

@@ -271,7 +271,7 @@ export function RiskReviewDetail({
             type="button"
             onClick={() => onReload()}
             disabled={isReloading}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border-control bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
           >
             <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{isReloading ? "Reloading..." : "Reload signal"}</span>
@@ -708,7 +708,7 @@ export function RiskReviewDetail({
                       type="button"
                       onClick={() => void handleReview("dismissed")}
                       disabled={isSubmitting}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[15px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[15px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
                     >
                       {submittingDecision === "dismissed" ? (
                         <Loader2
