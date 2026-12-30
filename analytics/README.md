@@ -64,9 +64,46 @@ The HTTP server starts before the Kafka consumer connects, so `/readyz` returns 
 - `docs/03_architecture/schemas/` is not on `main` yet (it arrives with `T-008`, PR #31). Contract tests currently validate examples matching `docs/03_architecture/events.md` v0.2 and the schemas inspected on `origin/LMS-38-m4-quiz-core`; automated cross-validation against JSON Schema files on `main` waits on `T-008`.
 - This service has no Compose entry, no gateway route, and no Kafka producer.
 
+## Integration Tests (Docker)
+
+`src/__tests__/integration.test.ts` is skipped during normal `npm test` unless `ANALYTICS_INTEGRATION=1` is set. To run it against real MongoDB 7 and Kafka 3.8.0 containers:
+
+```bash
+docker run -d --name examory-p1-mongo -p 27018:27017 mongo:7
+docker run -d --name examory-p1-kafka -p 19092:9092 \
+  -e KAFKA_NODE_ID=1 \
+  -e KAFKA_PROCESS_ROLES=broker,controller \
+  -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
+  -e KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093 \
+  -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://127.0.0.1:19092 \
+  -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT \
+  -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+  -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+  -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 \
+  -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
+  -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=true \
+  apache/kafka:3.8.0
+
+ANALYTICS_INTEGRATION=1 MONGO_URL=mongodb://127.0.0.1:27018 KAFKA_BROKERS=127.0.0.1:19092 npm run test:integration
+
+docker rm -f examory-p1-mongo examory-p1-kafka
+```
+
+On Windows PowerShell 5.1:
+
+```powershell
+$env:ANALYTICS_INTEGRATION = "1"
+$env:MONGO_URL = "mongodb://127.0.0.1:27018"
+$env:KAFKA_BROKERS = "127.0.0.1:19092"
+npm.cmd run test:integration
+```
+
+The suite verifies 50-event historical replay (`fromBeginning: true`), duplicate `event_id` idempotency, full malformed payload persistence in `rejected_events` with the `(topic, partition, offset)` unique index, `topic_statuses` zero/null field initialization, `NFR-9` privacy (`quiz_answers` absent, `risk_reviews.comment` omitted), and the `/readyz` `503 -> 200 -> 503` lifecycle.
+
 ## Scripts
 
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run lint` — ESLint
-- `npm test` — Vitest unit and Supertest HTTP tests
+- `npm test` — Vitest unit and Supertest HTTP tests (skips live Docker integration suite unless `ANALYTICS_INTEGRATION=1`)
+- `npm run test:integration` — Vitest live Kafka + MongoDB integration suite (requires `ANALYTICS_INTEGRATION=1`)
 - `npm run build` — compile TypeScript to `dist/`

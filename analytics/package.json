@@ -10,7 +10,8 @@
     "start": "node --env-file=.env dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run src/__tests__/integration.test.ts"
   },
   "engines": {
     "node": ">=22.24.0"

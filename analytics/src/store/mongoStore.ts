@@ -127,9 +127,20 @@ export class MongoAnalyticsStore implements AnalyticsStore {
         : outcome === "duplicate"
           ? "duplicate_count"
           : "rejected_count";
+    const setOnInsert: Record<string, unknown> = { topic };
+    if (outcome !== "processed") {
+      setOnInsert.processed_count = 0;
+      setOnInsert.last_processed_at = null;
+    }
+    if (outcome !== "duplicate") {
+      setOnInsert.duplicate_count = 0;
+    }
+    if (outcome !== "rejected") {
+      setOnInsert.rejected_count = 0;
+    }
     const update: Record<string, unknown> = {
       $inc: { [incField]: 1 },
-      $setOnInsert: { topic },
+      $setOnInsert: setOnInsert,
     };
     if (outcome === "processed") {
       update.$max = { last_processed_at: at };
@@ -294,11 +305,18 @@ export class MongoAnalyticsStore implements AnalyticsStore {
   }
 
   async getTopicStatuses(): Promise<TopicStatusRecord[]> {
-    return this.getDb()
-      .collection<TopicStatusRecord>("topic_statuses")
+    const docs = await this.getDb()
+      .collection<Partial<TopicStatusRecord> & { topic: string }>("topic_statuses")
       .find({}, { projection: { _id: 0 } })
       .sort({ topic: 1 })
       .toArray();
+    return docs.map((doc) => ({
+      topic: doc.topic,
+      processed_count: doc.processed_count ?? 0,
+      duplicate_count: doc.duplicate_count ?? 0,
+      rejected_count: doc.rejected_count ?? 0,
+      last_processed_at: doc.last_processed_at ?? null,
+    }));
   }
 
   async getQuizAttempts(
