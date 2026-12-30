@@ -18,11 +18,78 @@ type Actor struct {
 	IP     string
 }
 
+// requireAdmin is the cheap first refusal by the role in the access token. The
+// token may be older than a change of the account, so it never permits
+// anything by itself: see authorizeRead and authorizeChange.
 func (a Actor) requireAdmin() error {
 	if a.Role != domain.RoleAdmin {
 		return domain.ErrForbidden
 	}
 	return nil
+}
+
+// activeAdmin checks the acting account as it is stored now.
+func activeAdmin(u *domain.User, err error) error {
+	if errors.Is(err, domain.ErrNotFound) {
+		return domain.ErrForbidden
+	}
+	if err != nil {
+		return err
+	}
+	if u.Role != domain.RoleAdmin || !u.Active() {
+		return domain.ErrForbidden
+	}
+	return nil
+}
+
+// authorizeRead permits an admin read if the acting account is an active
+// admin at this moment.
+func (s *Service) authorizeRead(ctx context.Context, a Actor) error {
+	if err := a.requireAdmin(); err != nil {
+		return err
+	}
+	return activeAdmin(s.Store.UserByID(ctx, a.UserID))
+}
+
+// adminChange names an admin change for the audit log.
+type adminChange struct {
+	action, targetType, targetID string
+	// lockAccounts is needed when the change locks another account row or
+	// counts admins.
+	lockAccounts bool
+}
+
+// change runs fn in a transaction in which the acting account is, and until
+// the end stays, an active admin. A refused change is audited as denied.
+func (s *Service) change(ctx context.Context, a Actor, c adminChange, fn func(Tx) error) error {
+	if err := a.requireAdmin(); err != nil {
+		return err
+	}
+	err := s.Store.InTx(ctx, func(tx Tx) error {
+		if c.lockAccounts {
+			if err := tx.LockAccounts(ctx); err != nil {
+				return err
+			}
+		}
+		if err := activeAdmin(tx.UserByIDForShare(ctx, a.UserID)); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+	if errors.Is(err, domain.ErrForbidden) {
+		s.auditDenied(ctx, a, c)
+	}
+	return err
+}
+
+func (s *Service) auditDenied(ctx context.Context, a Actor, c adminChange) {
+	err := s.Store.InTx(ctx, func(tx Tx) error {
+		return tx.Audit(ctx, AuditEntry{At: s.Clock.Now(), ActorID: a.UserID, Action: c.action, TargetType: c.targetType, TargetID: c.targetID,
+			Outcome: OutcomeDenied, IP: a.IP, Detail: map[string]string{"reason": "not_active_admin"}})
+	})
+	if err != nil {
+		s.Logger.ErrorContext(ctx, "audit write failed", slog.String("action", c.action), slog.String("error", err.Error()))
+	}
 }
 
 // CreateUserInput is an admin request to provision an account.
@@ -47,7 +114,12 @@ func validateNewUser(in *CreateUserInput) error {
 
 // CreateUser provisions an account (FR-2) and publishes user.created.
 func (s *Service) CreateUser(ctx context.Context, actor Actor, in CreateUserInput) (*domain.User, error) {
-	if err := actor.requireAdmin(); err != nil {
+	c := adminChange{action: "admin.user_create", targetType: "user"}
+	// Checked here as well, so a refused caller costs no password hash.
+	if err := s.authorizeRead(ctx, actor); err != nil {
+		if actor.Role == domain.RoleAdmin && errors.Is(err, domain.ErrForbidden) {
+			s.auditDenied(ctx, actor, c)
+		}
 		return nil, err
 	}
 	if err := validateNewUser(&in); err != nil {
@@ -60,11 +132,11 @@ func (s *Service) CreateUser(ctx context.Context, actor Actor, in CreateUserInpu
 	now := s.Clock.Now()
 	u := domain.User{ID: ids.NewV7At(now), Email: in.Email, DisplayName: in.DisplayName, Role: in.Role,
 		Status: domain.StatusActive, PasswordHash: hash, CreatedAt: now, UpdatedAt: now}
-	err = s.Store.InTx(ctx, func(tx Tx) error {
+	err = s.change(ctx, actor, c, func(tx Tx) error {
 		if err := tx.InsertUser(ctx, u); err != nil {
 			return err
 		}
-		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: "admin.user_create", TargetType: "user", TargetID: u.ID,
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: c.action, TargetType: "user", TargetID: u.ID,
 			Outcome: OutcomeSuccess, IP: actor.IP, Detail: map[string]string{"role": string(u.Role)}}); err != nil {
 			return err
 		}
@@ -77,8 +149,10 @@ func (s *Service) CreateUser(ctx context.Context, actor Actor, in CreateUserInpu
 	return &u, nil
 }
 
-// EnsureBootstrapAdmin creates the first admin from configuration when no
-// active admin exists. It is safe to call from several replicas at once.
+// EnsureBootstrapAdmin makes sure that an active admin exists. Without one it
+// creates the account from configuration; if the address is registered
+// already, that account becomes an active admin and keeps its password
+// (created is false then). It is safe to call from several replicas at once.
 func (s *Service) EnsureBootstrapAdmin(ctx context.Context, email, password string) (created bool, err error) {
 	in := CreateUserInput{Email: email, DisplayName: "Administrator", Role: domain.RoleAdmin, Password: password}
 	if err := validateNewUser(&in); err != nil {
@@ -89,12 +163,20 @@ func (s *Service) EnsureBootstrapAdmin(ctx context.Context, email, password stri
 		return false, err
 	}
 	now := s.Clock.Now()
+	restored := ""
 	err = s.Store.InTx(ctx, func(tx Tx) error {
 		if err := tx.LockAccounts(ctx); err != nil {
 			return err
 		}
 		n, err := tx.CountActiveAdmins(ctx)
 		if err != nil || n > 0 {
+			return err
+		}
+		switch old, err := tx.UserByEmailForUpdate(ctx, in.Email); {
+		case err == nil:
+			restored = old.ID
+			return s.restoreAdmin(ctx, tx, *old, now)
+		case !errors.Is(err, domain.ErrNotFound):
 			return err
 		}
 		u := domain.User{ID: ids.NewV7At(now), Email: in.Email, DisplayName: in.DisplayName, Role: domain.RoleAdmin,
@@ -109,7 +191,41 @@ func (s *Service) EnsureBootstrapAdmin(ctx context.Context, email, password stri
 		return s.publish(ctx, tx, events.TypeUserCreated, events.Actor{UserID: u.ID, Role: string(domain.RoleAdmin)}, events.Context{},
 			events.UserCreated{UserID: u.ID, Role: string(domain.RoleAdmin), CreatedBy: u.ID}, u.ID, now)
 	})
-	return created, err
+	if err != nil {
+		return false, err
+	}
+	if restored != "" {
+		s.Logger.WarnContext(ctx, "no active admin was left: the registered account with the bootstrap address is an active admin now and keeps its password",
+			slog.String("user_id", restored))
+	}
+	return created, nil
+}
+
+// restoreAdmin turns a registered account into an active admin.
+func (s *Service) restoreAdmin(ctx context.Context, tx Tx, u domain.User, now time.Time) error {
+	if u.GroupID != "" {
+		if err := s.leaveGroup(ctx, tx, events.Actor{UserID: u.ID, Role: string(domain.RoleAdmin)}, u, now); err != nil {
+			return err
+		}
+	}
+	if err := tx.UpdateUser(ctx, u.ID, domain.RoleAdmin, domain.StatusActive, now); err != nil {
+		return err
+	}
+	return tx.Audit(ctx, AuditEntry{At: now, ActorID: u.ID, Action: "admin.bootstrap_restored", TargetType: "user", TargetID: u.ID, Outcome: OutcomeSuccess,
+		Detail: map[string]string{"old_role": string(u.Role), "old_status": string(u.Status)}})
+}
+
+// leaveGroup removes u from its group, which only students may be in, and
+// publishes group.updated.
+func (s *Service) leaveGroup(ctx context.Context, tx Tx, actor events.Actor, u domain.User, now time.Time) error {
+	g, err := tx.GroupByIDForUpdate(ctx, u.GroupID)
+	if err != nil {
+		return err
+	}
+	if err := tx.RemoveMembership(ctx, u.ID); err != nil {
+		return err
+	}
+	return s.groupEvent(ctx, tx, actor, *g, events.GroupMemberRemoved, u.ID, now)
 }
 
 // UpdateUserInput changes role and/or status; nil fields are unchanged.
@@ -118,8 +234,8 @@ type UpdateUserInput struct {
 	Status *domain.Status
 }
 
-// UpdateUser changes a user's role or status (FR-2). Deactivation revokes
-// all sessions; leaving the student role removes group membership.
+// UpdateUser changes a user's role or status (FR-2). One active
+// admin always remains. Deactivation revokes all sessions; leaving the student role removes group membership.
 func (s *Service) UpdateUser(ctx context.Context, actor Actor, id string, in UpdateUserInput) (*domain.User, error) {
 	if err := actor.requireAdmin(); err != nil {
 		return nil, err
@@ -140,7 +256,8 @@ func (s *Service) UpdateUser(ctx context.Context, actor Actor, id string, in Upd
 	now := s.Clock.Now()
 	var out domain.User
 	deactivated := false
-	err := s.Store.InTx(ctx, func(tx Tx) error {
+	c := adminChange{action: "admin.user_update", targetType: "user", targetID: id, lockAccounts: true}
+	err := s.change(ctx, actor, c, func(tx Tx) error {
 		u, err := tx.UserByIDForUpdate(ctx, id)
 		if err != nil {
 			return err
@@ -172,14 +289,7 @@ func (s *Service) UpdateUser(ctx context.Context, actor Actor, id string, in Upd
 		}
 		adminActor := events.Actor{UserID: actor.UserID, Role: string(actor.Role)}
 		if u.GroupID != "" && (newRole != domain.RoleStudent) {
-			g, err := tx.GroupByIDForUpdate(ctx, u.GroupID)
-			if err != nil {
-				return err
-			}
-			if err := tx.RemoveMembership(ctx, u.ID); err != nil {
-				return err
-			}
-			if err := s.groupEvent(ctx, tx, adminActor, *g, events.GroupMemberRemoved, u.ID, now); err != nil {
+			if err := s.leaveGroup(ctx, tx, adminActor, *u, now); err != nil {
 				return err
 			}
 			u.GroupID, u.GroupCourseID = "", ""
@@ -188,7 +298,7 @@ func (s *Service) UpdateUser(ctx context.Context, actor Actor, id string, in Upd
 			return err
 		}
 		detail := map[string]string{"old_role": string(u.Role), "new_role": string(newRole), "old_status": string(u.Status), "new_status": string(newStatus)}
-		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: "admin.user_update", TargetType: "user", TargetID: u.ID,
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: c.action, TargetType: "user", TargetID: u.ID,
 			Outcome: OutcomeSuccess, IP: actor.IP, Detail: detail}); err != nil {
 			return err
 		}
@@ -217,7 +327,7 @@ func (s *Service) UpdateUser(ctx context.Context, actor Actor, id string, in Upd
 
 // GetUser returns any user (admin).
 func (s *Service) GetUser(ctx context.Context, actor Actor, id string) (*domain.User, error) {
-	if err := actor.requireAdmin(); err != nil {
+	if err := s.authorizeRead(ctx, actor); err != nil {
 		return nil, err
 	}
 	return s.Store.UserByID(ctx, id)
@@ -225,7 +335,7 @@ func (s *Service) GetUser(ctx context.Context, actor Actor, id string) (*domain.
 
 // ListUsers pages through users by id (admin).
 func (s *Service) ListUsers(ctx context.Context, actor Actor, limit int, after string) ([]domain.User, error) {
-	if err := actor.requireAdmin(); err != nil {
+	if err := s.authorizeRead(ctx, actor); err != nil {
 		return nil, err
 	}
 	return s.Store.ListUsers(ctx, limit, after)
@@ -250,11 +360,12 @@ func (s *Service) CreateGroup(ctx context.Context, actor Actor, in CreateGroupIn
 	}
 	now := s.Clock.Now()
 	g := domain.Group{ID: ids.NewV7At(now), Name: in.Name, CourseID: in.CourseID, CreatedBy: actor.UserID, CreatedAt: now}
-	err := s.Store.InTx(ctx, func(tx Tx) error {
+	c := adminChange{action: "admin.group_create", targetType: "group"}
+	err := s.change(ctx, actor, c, func(tx Tx) error {
 		if err := tx.InsertGroup(ctx, g); err != nil {
 			return err
 		}
-		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: "admin.group_create", TargetType: "group", TargetID: g.ID, Outcome: OutcomeSuccess, IP: actor.IP}); err != nil {
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: c.action, TargetType: "group", TargetID: g.ID, Outcome: OutcomeSuccess, IP: actor.IP}); err != nil {
 			return err
 		}
 		return s.groupEvent(ctx, tx, events.Actor{UserID: actor.UserID, Role: string(actor.Role)}, g, events.GroupCreated, "", now)
@@ -273,7 +384,7 @@ type GroupWithMembers struct {
 
 // GetGroup returns a group with its members (admin).
 func (s *Service) GetGroup(ctx context.Context, actor Actor, id string) (*GroupWithMembers, error) {
-	if err := actor.requireAdmin(); err != nil {
+	if err := s.authorizeRead(ctx, actor); err != nil {
 		return nil, err
 	}
 	g, err := s.Store.GroupByID(ctx, id)
@@ -289,7 +400,7 @@ func (s *Service) GetGroup(ctx context.Context, actor Actor, id string) (*GroupW
 
 // ListGroups pages through groups (admin).
 func (s *Service) ListGroups(ctx context.Context, actor Actor, limit int, after string) ([]domain.Group, error) {
-	if err := actor.requireAdmin(); err != nil {
+	if err := s.authorizeRead(ctx, actor); err != nil {
 		return nil, err
 	}
 	return s.Store.ListGroups(ctx, limit, after)
@@ -298,12 +409,10 @@ func (s *Service) ListGroups(ctx context.Context, actor Actor, limit int, after 
 // AddMember puts an active student into a group, moving them out of any
 // previous group (FR-2/FR-3 minimal). Re-adding is a no-op.
 func (s *Service) AddMember(ctx context.Context, actor Actor, groupID, userID string) (*domain.Group, error) {
-	if err := actor.requireAdmin(); err != nil {
-		return nil, err
-	}
 	now := s.Clock.Now()
 	var out domain.Group
-	err := s.Store.InTx(ctx, func(tx Tx) error {
+	c := adminChange{action: "admin.group_member_add", targetType: "user", targetID: userID, lockAccounts: true}
+	err := s.change(ctx, actor, c, func(tx Tx) error {
 		u, err := tx.UserByIDForUpdate(ctx, userID)
 		if err != nil {
 			return err
@@ -343,7 +452,7 @@ func (s *Service) AddMember(ctx context.Context, actor Actor, groupID, userID st
 				return err
 			}
 		}
-		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: "admin.group_member_add", TargetType: "user", TargetID: u.ID,
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: c.action, TargetType: "user", TargetID: u.ID,
 			Outcome: OutcomeSuccess, IP: actor.IP, Detail: map[string]string{"group_id": groupID, "previous_group_id": u.GroupID}}); err != nil {
 			return err
 		}
@@ -366,11 +475,9 @@ func (s *Service) AddMember(ctx context.Context, actor Actor, groupID, userID st
 
 // RemoveMember removes a user from a group.
 func (s *Service) RemoveMember(ctx context.Context, actor Actor, groupID, userID string) error {
-	if err := actor.requireAdmin(); err != nil {
-		return err
-	}
 	now := s.Clock.Now()
-	return s.Store.InTx(ctx, func(tx Tx) error {
+	c := adminChange{action: "admin.group_member_remove", targetType: "user", targetID: userID, lockAccounts: true}
+	return s.change(ctx, actor, c, func(tx Tx) error {
 		u, err := tx.UserByIDForUpdate(ctx, userID)
 		if err != nil {
 			return err
@@ -385,7 +492,7 @@ func (s *Service) RemoveMember(ctx context.Context, actor Actor, groupID, userID
 		if err := tx.RemoveMembership(ctx, u.ID); err != nil {
 			return err
 		}
-		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: "admin.group_member_remove", TargetType: "user", TargetID: u.ID,
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: actor.UserID, Action: c.action, TargetType: "user", TargetID: u.ID,
 			Outcome: OutcomeSuccess, IP: actor.IP, Detail: map[string]string{"group_id": groupID}}); err != nil {
 			return err
 		}

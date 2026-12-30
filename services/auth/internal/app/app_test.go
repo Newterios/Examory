@@ -71,6 +71,17 @@ func (f *fixture) mkUser(t *testing.T, email string, role domain.Role) domain.Us
 	return *u
 }
 
+// mkUserAs stores an account directly, without an acting admin.
+func (f *fixture) mkUserAs(t *testing.T, email string, role domain.Role) domain.User {
+	t.Helper()
+	u := domain.User{ID: ids.NewV7(), Email: email, DisplayName: email, Role: role, Status: domain.StatusActive,
+		CreatedAt: f.clk.Now(), UpdatedAt: f.clk.Now()}
+	if err := f.store.InsertUser(context.Background(), u); err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
 func TestLoginSuccessAndEvent(t *testing.T) {
 	f := newFixture(t)
 	u := f.mkUser(t, "Student@Example.kz", domain.RoleStudent)
@@ -411,6 +422,53 @@ func TestBootstrapIdempotent(t *testing.T) {
 	if _, err := f.svc.EnsureBootstrapAdmin(context.Background(), "x@y.kz", "short"); err == nil {
 		t.Fatal("weak bootstrap password accepted")
 	}
+}
+
+func TestBootstrapRestoresARegisteredAccount(t *testing.T) {
+	const email = "admin@examory.local"
+	ctx := context.Background()
+	check := func(t *testing.T, f *fixture, id, hash string) {
+		t.Helper()
+		created, err := f.svc.EnsureBootstrapAdmin(ctx, email, "another long password 42")
+		if err != nil || created {
+			t.Fatalf("bootstrap: created=%v err=%v", created, err)
+		}
+		u, err := f.store.UserByID(ctx, id)
+		if err != nil || u.Role != domain.RoleAdmin || !u.Active() || u.GroupID != "" || u.PasswordHash != hash {
+			t.Fatalf("restored account: %+v %v", u, err)
+		}
+		if n, _ := f.store.CountActiveAdmins(ctx); n != 1 {
+			t.Fatalf("active admins: %d", n)
+		}
+		if n := f.store.AuditActions()["admin.bootstrap_restored:success"]; n != 1 {
+			t.Fatalf("audit rows: %d", n)
+		}
+	}
+	t.Run("deactivated admin", func(t *testing.T) {
+		f := newFixture(t)
+		_ = f.store.UpdateUser(ctx, f.admin.ID, domain.RoleAdmin, domain.StatusDeactivated, f.clk.Now())
+		check(t, f, f.admin.ID, f.admin.PasswordHash)
+	})
+	t.Run("student in a group", func(t *testing.T) {
+		f := newFixture(t)
+		_ = f.store.UpdateUser(ctx, f.admin.ID, domain.RoleStudent, domain.StatusActive, f.clk.Now())
+		other := f.mkUserAs(t, "a2@x.kz", domain.RoleAdmin)
+		a2 := Actor{UserID: other.ID, Role: domain.RoleAdmin}
+		g, err := f.svc.CreateGroup(ctx, a2, CreateGroupInput{Name: "SE-2424"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.svc.AddMember(ctx, a2, g.ID, f.admin.ID); err != nil {
+			t.Fatal(err)
+		}
+		_ = f.store.UpdateUser(ctx, other.ID, domain.RoleAdmin, domain.StatusDeactivated, f.clk.Now())
+		check(t, f, f.admin.ID, f.admin.PasswordHash)
+		ev := f.store.EventsOfType(events.TypeGroupUpdated)
+		var p events.GroupUpdated
+		if err := json.Unmarshal(ev[len(ev)-1].Env.Payload, &p); err != nil || p.Change != events.GroupMemberRemoved || p.MemberCount != 0 {
+			t.Fatalf("group.updated: %+v %v", p, err)
+		}
+	})
 }
 
 // TestEventsMatchSchemas is the contract test: every event the use cases
