@@ -446,8 +446,15 @@ func TestBootstrapRestoresARegisteredAccount(t *testing.T) {
 	}
 	t.Run("deactivated admin", func(t *testing.T) {
 		f := newFixture(t)
+		s, err := f.svc.Login(ctx, email, pw+"-admin", "")
+		if err != nil {
+			t.Fatal(err)
+		}
 		_ = f.store.UpdateUser(ctx, f.admin.ID, domain.RoleAdmin, domain.StatusDeactivated, f.clk.Now())
 		check(t, f, f.admin.ID, f.admin.PasswordHash)
+		if _, err := f.svc.Refresh(ctx, s.RefreshToken, ""); !errors.Is(err, domain.ErrInvalidSession) {
+			t.Fatalf("a session from before the restore must end: %v", err)
+		}
 	})
 	t.Run("student in a group", func(t *testing.T) {
 		f := newFixture(t)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	. "github.com/Newterios/Examory/services/auth/internal/app"
 	"github.com/Newterios/Examory/services/auth/internal/domain"
@@ -67,5 +68,34 @@ func TestRefreshOfInactiveUserRevokesTheFamily(t *testing.T) {
 	r, err := f.sess.Lookup(ctx, DigestToken(s.RefreshToken))
 	if err != nil || r.Outcome != RefreshRevoked {
 		t.Fatalf("family of an inactive user: %+v %v", r, err)
+	}
+}
+
+// hangUp ends the request as soon as Rotate has answered.
+type hangUp struct {
+	RefreshStore
+	cancel context.CancelFunc
+}
+
+func (h hangUp) Rotate(ctx context.Context, old, next string, now time.Time) (RefreshResult, error) {
+	defer h.cancel()
+	return h.RefreshStore.Rotate(ctx, old, next, now)
+}
+
+func TestSecurityAuditSurvivesTheEndOfTheRequest(t *testing.T) {
+	f := newFixture(t)
+	f.mkUser(t, "s@x.kz", domain.RoleStudent)
+	s, _ := f.svc.Login(context.Background(), "s@x.kz", pw, "")
+	if _, err := f.svc.Refresh(context.Background(), s.RefreshToken, ""); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	f.svc.Sessions = hangUp{f.sess, cancel}
+	_, _ = f.svc.Refresh(ctx, s.RefreshToken, "")
+	if n := f.store.AuditActions()["auth.token_reuse:denied"]; n != 1 {
+		t.Errorf("token reuse audit rows: %d, want 1", n)
+	}
+	if n := len(f.store.EventsOfType(events.TypeUserLoggedOut)); n != 1 {
+		t.Errorf("logged_out events: %d, want 1", n)
 	}
 }

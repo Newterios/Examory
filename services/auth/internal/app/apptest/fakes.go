@@ -61,6 +61,9 @@ func (s *Store) FailUserByID(n int) {
 
 // acquire takes the only connection of the fake pool.
 func (s *Store) acquire(ctx context.Context) (release func(), err error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	t := time.NewTimer(2 * time.Second)
 	defer t.Stop()
 	select {

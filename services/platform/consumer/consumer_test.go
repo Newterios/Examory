@@ -164,6 +164,7 @@ func TestWhichErrorsRejectAnEvent(t *testing.T) {
 		{"constraint", pg("23514"), 10},
 		{"trigger", pg("P0001"), 10},
 		{"nested too deep", pg("54001"), 10},
+		{"handler held the transaction too long", pg("25P03"), 10},
 		{"serialization", pg("40001"), 0},
 		{"too many connections", pg("53300"), 0},
 		{"shutdown", pg("57P01"), 0},
@@ -183,6 +184,21 @@ func TestWhichErrorsRejectAnEvent(t *testing.T) {
 				t.Fatalf("rejected after %d attempts, want %d", rejectedAt, c.want)
 			}
 		})
+	}
+}
+
+func TestAPanickingHandlerRejectsTheEvent(t *testing.T) {
+	calls, rejected := 0, 0
+	r := newRig(t, Config{Rejected: func(context.Context, RejectedRecord) error { rejected++; return nil }},
+		func(*clock.Fake) error {
+			if calls++; calls == 1 {
+				panic("nil pointer")
+			}
+			return nil
+		}, event(t), event(t))
+	r.run(t)
+	if calls != 2 || rejected != 1 || !slices.Equal(r.client.committed, []int64{0, 1}) {
+		t.Fatalf("calls=%d rejected=%d committed=%v", calls, rejected, r.client.committed)
 	}
 }
 
