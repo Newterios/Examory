@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
 
 const gatewayUrl = (
-  process.env.EXAMORY_GATEWAY_URL ?? "http://localhost:8080"
+  process.env.EXAMORY_GATEWAY_URL ?? "http://localhost:8000"
 ).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {

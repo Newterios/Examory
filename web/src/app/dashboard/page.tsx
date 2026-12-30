@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, LogOut } from "lucide-react";
+import { AlertCircle, GraduationCap, LogOut } from "lucide-react";
+import { AuthApiError } from "@/lib/auth/api";
 import { useAuth } from "@/lib/auth/context";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -14,23 +15,78 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, isInitializing, signOut } = useAuth();
+  const {
+    user,
+    isInitializing,
+    connectionError,
+    bootstrapError,
+    signOut,
+    retrySession,
+  } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
-    if (!isInitializing && !user) {
+    if (!isInitializing && !user && !bootstrapError) {
       router.replace("/login");
     }
-  }, [isInitializing, user, router]);
+  }, [isInitializing, user, bootstrapError, router]);
 
   async function handleSignOut() {
     if (isSigningOut) return;
+    setSignOutError(null);
     setIsSigningOut(true);
     try {
       await signOut();
-    } finally {
       router.replace("/login");
+    } catch (err) {
+      setSignOutError(
+        err instanceof AuthApiError
+          ? err.message
+          : "Could not sign out right now. Please check your connection and try again.",
+      );
+      setIsSigningOut(false);
     }
+  }
+
+  async function handleRetryConnection() {
+    if (isRetrying) return;
+    setIsRetrying(true);
+    try {
+      await retrySession();
+    } finally {
+      setIsRetrying(false);
+    }
+  }
+
+  if (bootstrapError && !user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
+        <div className="w-full max-w-[420px] space-y-4 rounded-[8px] border border-border bg-surface p-6 sm:p-8">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2.5 rounded-[6px] border border-error-border bg-error-bg px-3 py-2.5 text-[13px] leading-5 text-error-text"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <span>{bootstrapError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetryConnection}
+            disabled={isRetrying}
+            className="flex h-[44px] w-full items-center justify-center rounded-[6px] bg-accent px-4 text-[15px] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+          >
+            {isRetrying ? "Retrying..." : "Retry"}
+          </button>
+        </div>
+      </main>
+    );
   }
 
   if (isInitializing || !user) {
@@ -65,6 +121,56 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6">
+        {connectionError && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-4 py-3 text-[13px] leading-5 text-error-text"
+          >
+            <span className="flex items-start gap-2">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{connectionError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleRetryConnection}
+              disabled={isRetrying}
+              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+            >
+              {isRetrying ? "Retrying..." : "Retry"}
+            </button>
+          </div>
+        )}
+
+        {signOutError && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-error-border bg-error-bg px-4 py-3 text-[13px] leading-5 text-error-text"
+          >
+            <span className="flex items-start gap-2">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>Sign-out failed: {signOutError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+            >
+              {isSigningOut ? "Retrying..." : "Retry"}
+            </button>
+          </div>
+        )}
+
         <div className="space-y-1">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">
             Welcome, {user.display_name}

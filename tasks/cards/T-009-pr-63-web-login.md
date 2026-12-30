@@ -48,3 +48,12 @@ Pull request #63, branch `LMS-45-web-login`, base `main`. First bring `origin/ma
 - Do not build the cookie session with a server side here. T-038 replaces this client logic.
 - Do not ask auth for a grace period, and do not weaken reuse detection.
 - Do not add dashboards or quiz screens. They belong to #64 and later.
+
+## Status note (2026-12-30)
+
+Status: **blocked**. All client-side fixes and tests on `LMS-45-web-login` are implemented locally (gateway default `http://localhost:8000` with `localhost` host-name CSRF note; refresh resilience with exponential backoff and `Retry-After` honouring; bootstrap `"Cannot reach the server"` state with Retry; single-refresh + 5 s cooldown on always-401 services; stable `user` reference; `navigator.locks.request("examory-refresh", ...)` two-tab serialization with single-tab fallback warning; confirmed sign-out on `204`/`401` with Retry on failure and token-free `BroadcastChannel("examory-auth")` cross-tab sign-out; login form reset after sign-in and removal of `cacheComponents`/`partialPrefetching`; `output: "standalone"` + non-root multi-stage `web/Dockerfile` and `web/.dockerignore`; Node `>=22.22.2` `engines`; `npx next typegen` README instruction; Geist `latin`, `cyrillic`, and `cyrillic-ext` subsets; removed unused template SVGs and `getMe()`; updated auth tests).
+
+Blocked on:
+- **T-008** (`origin/LMS-38-m4-quiz-core`, PR #31) is not merged into `main`, so `gateway/nginx.conf` (adding `location /` with its own security headers), Compose service `web`, and the live `make m4` login/refresh/sign-out + client-IP audit check cannot be completed here.
+- **Missing local file:** `documentation/security/private/T-009.md` does not exist in this workspace (parts A and B referenced by steps 6, 7 and 10 must be checked with Aitbek before merge).
+- **Pull request / merge:** PR #63 text update, review, and merge wait on T-008, the private note review, and user approval (no push performed).
