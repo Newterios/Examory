@@ -20,9 +20,9 @@ The supervisor's agreement with the wider scope is on record. Records ADR-001 to
 
 The owner reported on 28 December 2026 that the supervisor agrees with the wider scope, Kubernetes and the defence queue included. No note is needed. The privacy part (steps 6 to 8) can go first.
 
-The owner reported on 30 December 2026 that the supervisor leaves the technical decisions to the professional judgement of the team. This answers step 3 and the second half of step 1. The date of the conversation is still missing.
+The owner reported on 30 December 2026 that the supervisor leaves the technical decisions to the professional judgement of the team. This answers step 3 and the second half of step 1. On 31 December the owner remembered the date of the conversation as two weeks earlier, about 17 December 2026.
 
-Blocked since 31 December 2026: steps 1 to 8 are merged with #73 and #74. Only the date of the conversation is missing in row 6 of `docs/10_supervisor_feedback.md`. The owner answered "later" to the plan of step 8; T-157 holds that work. Tasks that depend on T-003 can start.
+Done on 31 December 2026: steps 1 to 8 are merged with #73 and #74. The owner answered yes to the plan of step 8; T-157 holds that work.
 
 1. Ask the owner for the date of the conversation and for anything the supervisor asked to change.
 2. Add one row to the feedback table in `docs/10_supervisor_feedback.md` with that date, a summary and the decision. Write only what the owner said. Relate it to his remark of 23 October 2026 about five runtimes and four stores on one small server.
