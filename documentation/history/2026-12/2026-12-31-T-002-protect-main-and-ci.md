@@ -1,6 +1,6 @@
 # 2026-12-31 T-002 Main protection and CI for web, analytics and supply chain
 
-Branch: `T-002-ci-and-protection`. Pull request: none yet (waits for owner approval). Author: Aitbek.
+Branch: `T-002-ci-and-protection`. The owner approved the pull request and its merge on 31 December 2026. Author: Aitbek.
 
 ## Result
 
@@ -47,7 +47,6 @@ Throwaway branch `T-002-verify-tmp` was deleted both locally and on `origin`.
 
 ## Left open
 
-- Owner confirmation to open the pull request from `T-002-ci-and-protection` to `main` and merge it.
-- Owner confirmation to apply `.github/rulesets/main.json` via `gh api --method POST repos/Newterios/Examory/rulesets --input .github/rulesets/main.json`.
+- After T-157: owner confirmation to apply `.github/rulesets/main.json`, which would refuse the force-push of T-157, via `gh api --method POST repos/Newterios/Examory/rulesets --input .github/rulesets/main.json`.
 - After the ruleset is active: verify direct push refusal to `main` (empty commit with local hooks off) and verify a PR with a broken web test cannot be merged.
 - Open PR finding to fix in T-009/T-011 (not touched here): PR #66 `web/package-lock.json` has `minimatch` (dev) `11.0.22` affected by `GHSA-p9q2-3w37-w9wr` (CVSS 5.9, fixed in `11.0.25`).
