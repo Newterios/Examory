@@ -72,8 +72,14 @@ function computeRetryDelayMs(error: unknown, attempt: number): number {
 }
 
 function toBootstrapMessage(error: unknown): string {
-  if (error instanceof AuthApiError && error.status === 429) {
-    return "Cannot reach the server right now. Too many requests; please wait a moment and try again.";
+  if (error instanceof AuthApiError) {
+    if (error.status === 429) {
+      return "Cannot reach the server right now. Too many requests; please wait a moment and try again.";
+    }
+    if (error.status === 0 || error.status >= 500) {
+      return "Cannot reach the server. Please check your connection and try again.";
+    }
+    return error.message;
   }
   return "Cannot reach the server. Please check your connection and try again.";
 }
@@ -99,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryAttemptRef = useRef(0);
   const refreshCooldownUntilRef = useRef(0);
+  const sessionEpochRef = useRef(0);
   const mountedRef = useRef(true);
   const authChannelRef = useRef<BroadcastChannel | null>(null);
   const refreshFnRef = useRef<() => Promise<AuthSession | null>>(async () => null);
@@ -111,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSession = useCallback(() => {
+    sessionEpochRef.current += 1;
     clearRefreshTimer();
     accessTokenRef.current = null;
     hasSessionRef.current = false;
@@ -159,15 +167,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = useCallback(async (): Promise<AuthSession | null> => {
+    const epoch = sessionEpochRef.current;
     try {
       const session = await refreshSession();
-      if (!mountedRef.current) {
+      if (!mountedRef.current || epoch !== sessionEpochRef.current) {
         return null;
       }
       applySession(session);
       return session;
     } catch (error) {
-      if (!mountedRef.current) {
+      if (!mountedRef.current || epoch !== sessionEpochRef.current) {
         return null;
       }
       if (error instanceof AuthApiError && error.status === 401) {
@@ -238,6 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const session = await apiLogin({ email, password });
+      sessionEpochRef.current += 1;
       refreshCooldownUntilRef.current = 0;
       applySession(session);
       return session;
@@ -270,6 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             : input.url;
       const isAuthEndpoint = urlString.includes("/api/auth/v1/auth/");
 
+      const epoch = sessionEpochRef.current;
       const response = await fetch(input, {
         ...init,
         credentials: init.credentials ?? "include",
@@ -280,13 +291,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return response;
       }
 
-      if (Date.now() < refreshCooldownUntilRef.current) {
+      if (epoch !== sessionEpochRef.current || Date.now() < refreshCooldownUntilRef.current) {
         return response;
       }
 
       const session = await refresh();
       if (!session) {
-        refreshCooldownUntilRef.current = Date.now() + REFRESH_COOLDOWN_MS;
+        if (epoch === sessionEpochRef.current) {
+          refreshCooldownUntilRef.current = Date.now() + REFRESH_COOLDOWN_MS;
+        }
         return response;
       }
 
@@ -296,7 +309,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: buildHeaders(session.access_token),
       });
 
-      if (retryResponse.status === 401) {
+      if (retryResponse.status === 401 && epoch === sessionEpochRef.current) {
         refreshCooldownUntilRef.current = Date.now() + REFRESH_COOLDOWN_MS;
       }
 
