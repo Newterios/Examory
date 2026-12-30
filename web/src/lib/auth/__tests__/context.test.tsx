@@ -536,4 +536,99 @@ describe("AuthProvider", () => {
     expect(serialized).not.toContain("token-initial");
     expect(serialized.toLowerCase()).not.toContain("token");
   });
+
+  it("ignores stale in-flight refresh resolving 200 after signOut", async () => {
+    let resolveStaleRefresh!: (value: Response) => void;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/v1/auth/logout") {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (!resolveStaleRefresh) {
+        resolveStaleRefresh = () => {};
+        return Promise.resolve(jsonResponse(initialSession));
+      }
+      return new Promise<Response>((resolve) => {
+        resolveStaleRefresh = resolve;
+      });
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    expect(result.current.user?.id).toBe(initialSession.user.id);
+
+    let pendingRefresh!: Promise<AuthSession | null>;
+    await act(async () => {
+      pendingRefresh = result.current.refresh();
+      await Promise.resolve();
+      await result.current.signOut();
+    });
+
+    expect(result.current.user).toBeNull();
+    expect(result.current.accessToken).toBeNull();
+
+    await act(async () => {
+      resolveStaleRefresh(jsonResponse(refreshedSession));
+      await pendingRefresh;
+    });
+
+    expect(result.current.user).toBeNull();
+    expect(result.current.accessToken).toBeNull();
+  });
+
+  it("ignores stale in-flight refresh failing 401 after signIn", async () => {
+    let resolveStaleBootstrap!: (value: Response) => void;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/v1/auth/login") {
+        return Promise.resolve(jsonResponse(refreshedSession));
+      }
+      return new Promise<Response>((resolve) => {
+        resolveStaleBootstrap = resolve;
+      });
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(resolveStaleBootstrap).toBeTypeOf("function"));
+
+    await act(async () => {
+      await result.current.signIn("student@astanait.edu.kz", "secret");
+    });
+    expect(result.current.accessToken).toBe("token-refreshed");
+
+    await act(async () => {
+      resolveStaleBootstrap(new Response(null, { status: 401 }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.user?.id).toBe(refreshedSession.user.id);
+    expect(result.current.accessToken).toBe("token-refreshed");
+  });
+
+  it("uses server message instead of outage copy for non-transient 403 bootstrap error", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          type: "urn:examory:problem:origin_forbidden",
+          title: "Forbidden",
+          status: 403,
+          code: "origin_forbidden",
+          detail: "cross-origin request rejected",
+        }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+
+    expect(result.current.bootstrapError).toBe("cross-origin request rejected");
+    expect(result.current.bootstrapError).not.toMatch(/cannot reach the server/i);
+  });
 });
