@@ -121,7 +121,7 @@ YouTrack: project [LMS](https://examory.youtrack.cloud/projects/LMS) · [Kanban 
 
 - One task = one card in `tasks/` = one branch (`T-012-pr-43-courses`) = one pull request into `main`.
 - Commit messages start with the task ID.
-- Every pull request is reviewed by another team member before merging.
+- Every pull request into `main` requires passing CI checks, resolved review threads and at least one approval from another team member (rules in `.github/rulesets/main.json`, applied after owner approval; contract changes in `docs/03_architecture/events.md` and `docs/03_architecture/schemas/` require all three members by team rule).
 - Diagrams are stored as PlantUML source plus exported PNG; documents are written in Markdown, DOCX/PDF are exported only for submission.
 
 ## How to run and test
