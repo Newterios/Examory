@@ -60,8 +60,8 @@ func (c *client) CommitRecords(_ context.Context, rs ...*kgo.Record) error {
 	}
 	return nil
 }
-func (c *client) AllowRebalance() {}
-func (c *client) Close()          {}
+func (c *client) AllowRebalance()         {}
+func (c *client) CloseAllowingRebalance() {}
 
 type rig struct {
 	*Consumer
@@ -163,6 +163,7 @@ func TestWhichErrorsRejectAnEvent(t *testing.T) {
 		{"data exception", pg("22P05"), 10},
 		{"constraint", pg("23514"), 10},
 		{"trigger", pg("P0001"), 10},
+		{"nested too deep", pg("54001"), 10},
 		{"serialization", pg("40001"), 0},
 		{"too many connections", pg("53300"), 0},
 		{"shutdown", pg("57P01"), 0},

@@ -113,10 +113,18 @@ func TestEventIsAppliedOnceWhenAStuckMemberLosesItsPartition(t *testing.T) {
 	down.Store(true)
 	event := publish()
 	first := start("first")
-	defer func() { stop(); <-first }()
+	stopped := func(done <-chan struct{}) {
+		stop()
+		select {
+		case <-done:
+		case <-time.After(15 * time.Second):
+			t.Error("the consumer did not stop")
+		}
+	}
+	defer stopped(first)
 	waitFor("the first member to get the event", func() bool { return tries.Load() > 0 })
 	second := start("second")
-	defer func() { stop(); <-second }()
+	defer stopped(second)
 	waitFor("the second member to apply the event", func() bool { return effects(event) != "" })
 
 	down.Store(false)
