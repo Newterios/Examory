@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -165,5 +166,27 @@ describe("risk pages access and reload safety", () => {
     expect(screen.getByLabelText(/Reason for decision/)).toHaveValue(
       "Draft reason preserved.",
     );
+  });
+
+  it("fetches evidence once and renders the signal under React StrictMode", async () => {
+    let getCalls = 0;
+    fetchWithAuthMock.mockImplementation(() => {
+      getCalls += 1;
+      return Promise.resolve(
+        new Response(JSON.stringify(sampleRisk), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ETag: '"v1"' },
+        }),
+      );
+    });
+
+    render(
+      <StrictMode>
+        <RiskDetailPage />
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText("Fast responses observed.")).toBeInTheDocument();
+    expect(getCalls).toBe(1);
   });
 });
