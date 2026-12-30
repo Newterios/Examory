@@ -53,6 +53,8 @@ export function LoginForm() {
       setIsSubmitting(false);
       router.replace("/dashboard");
     } catch (err) {
+      setPassword("");
+      setShowPassword(false);
       if (err instanceof AuthApiError) {
         setError(err.message);
         setErrorField(
