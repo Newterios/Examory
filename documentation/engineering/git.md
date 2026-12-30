@@ -24,7 +24,17 @@ Opened only after the user's yes. The text has four parts:
 3. What is not done or not verified.
 4. Task link, and for a contract change the list of affected consumers.
 
-At least one other member reviews it. Contract changes need all three. The author does not merge without that review. `main` is not protected on GitHub yet; a task on the [board](../../tasks/BOARD.md) changes that.
+At least one other member reviews a pull request before merge. Changes of `docs/03_architecture/events.md` and `docs/03_architecture/schemas/` need approval from all three members; GitHub cannot count a three-member review by path in this ruleset, so the team enforces it by rule. The author does not merge without the required reviews.
+
+## Protection of `main`
+
+The `main` branch ruleset is defined in [`.github/rulesets/main.json`](../../.github/rulesets/main.json) (prepared in T-002; activation on GitHub waits for the owner's confirmation). Its rules are:
+
+- Pull request required before merging into `main`; direct pushes are refused.
+- At least one approving review from another member; stale approvals are dismissed after a new push; the last pusher cannot approve alone.
+- All review conversations must be resolved.
+- Required GitHub Actions checks (by job name) must pass: `ci.yml`, `agent-workspace.yml`, `web.yml`, `analytics.yml` and `supply-chain.yml`. None of them uses a `paths` filter, so every check finishes green when `web/`, `analytics/` or SQL migrations are not present yet.
+- Force pushes and branch deletion are blocked, with no bypass actors.
 
 ## Order of merging
 
