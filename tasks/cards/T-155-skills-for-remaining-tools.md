@@ -50,7 +50,11 @@ An AI session that works with one of our planned tools finds a checked skill in 
 
 ## Result on 31 December 2026
 
-The table is in [ai-tools.md](../../documentation/engineering/ai-tools.md). Two skills wait for the owner. Nothing was added to the library.
+The table is in [ai-tools.md](../../documentation/engineering/ai-tools.md). Two skills were shown to the owner. `openfga` is in the library, `clickhouse-best-practices` is not.
+
+### Decision of the owner
+
+On 31 December 2026 the owner got the recommendation to add only `openfga` and answered "делай как лучше" (do what is best). The session that started this task passed the answer on. `clickhouse-best-practices` stays out: much of it repeats the official best practices, and two of its rules do not fit us (see the notes). T-110 uses the official documentation.
 
 ### Candidates
 
@@ -63,16 +67,16 @@ Both were read completely, with every reference. Neither contains scripts. The s
 | Licence | Apache-2.0 | Apache-2.0 |
 | Size | 39 files, 211 KB; 33 files, 72 KB after the cuts | 44 files, 217 KB; 41 files, 122 KB after the cuts |
 | Adds | how to model relations and inherited rights, tests in `.fga.yaml` with allowed and refused cases, commands of the `fga` tool | rules with a wrong and a right example for sort key, types, partitions, joins, batches, deletes and views; text search by server version |
-| Cut before adding | `AGENTS.md`, the five `sdk-*.md` | `AGENTS.md`, `README.md`, `rules/agent-connect-mcp.md` (ClickHouse Cloud and a hosted MCP server) |
+| Cut, or to cut | `AGENTS.md`, the five `sdk-*.md` | `AGENTS.md`, `README.md`, `rules/agent-connect-mcp.md` (ClickHouse Cloud and a hosted MCP server) |
 | Group | `security` | `backend` |
-| Recommendation | yes | yes, with less gain: much of it is also in the official best practices |
+| Decision | added to `.agents/library/security/openfga` | not added |
 
-Notes for Examory to write into the skills after the yes:
+Notes from the reading. The first one is also in the skill:
 
 - openfga: the Go page does not fit go-sdk 0.8.4. It passes pointers to slices where the SDK takes slices, and it leaves out the import of the package `client`. It never names the higher-consistency option that ADR-007 requires for grades, evidence and roles. Ignore the advice to use readable ids such as `user:anne-smith`: our ids carry no names. `roles-static-combo.md` assigns `can_*` rights directly, against the skill's own rule in `design-permissions.md`; follow the rule.
 - clickhouse-best-practices: it puts `DateTime64` under "avoid", but T-110 needs milliseconds. It uses 0 for "unknown", but a missing score is not 0, so scores stay `Nullable` or get their own flag. It says nothing about the Kafka Connect sink, backup or access rights per course.
 
-After the yes: `fetch` again, make the cuts, repair the links in `SKILL.md`, add the note, then `accept`, a line in `INDEX.md`, `verify` and `check`.
+The second fetch of `openfga` had the same hash as the files that were read. After the cuts the scan finds nothing.
 
 ### Refused
 
