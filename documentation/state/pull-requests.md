@@ -28,7 +28,7 @@ Snapshot of 28 December 2026: 36 pull requests are open. Nothing in the table is
 | #35 | stage 2 backlog, a document | ready | review; its order of work is outdated, the board replaces it | A | T-004 |
 | #38 | Java code similarity, offline study | ready | review | Y | T-005 |
 | #44 | indicators of AI text, offline study | ready | review | Y | T-005 |
-| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | fix first | false alarms at closing time, lost events, sessions end by a database error; contract review by all three | A, Y | T-006, T-007, T-008 |
+| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | fix first | false alarms at closing time; lost events and lost sessions are fixed on `T-006-core-fixes`, not merged into the branch yet; contract review by all three | A, Y | T-006, T-007, T-008 |
 | #69 | login limits for a shared campus address | fix first | #31; campus settings do not reach the container | A | T-008 |
 | #63 | web project, login, token refresh | fix first | #31; wrong gateway port, lost sessions, no CI for `web/` | S | T-009 |
 | #64 | quiz taking with timer and saving | fix first | #63; timer jumps back, failed saves are hidden | S | T-010 |
@@ -128,8 +128,6 @@ Only the most important ones. The web findings were reproduced in a browser with
 |---|---|---|
 | Core #31 | `ml/service/scoring.py` | When a class ends at one closing time, 393 of 400 ordinary attempts are flagged, against 16 with spread end times. Automatic submit in the browser causes the same |
 | Core #31 | `ml/service/watermark.py` | An event of another group closes the waiting time early, so a pair of attempts is seen from one side only |
-| Core #31 | `services/platform/consumer/consumer.go` | After about 51 s of database outage an event is skipped for good. All Go consumers inherit this |
-| Core #31 | `services/auth/internal/app/session.go` | A short database error ends a session |
 | Web #63 | `web/src/lib/auth/context.tsx`, `api.ts` | A failed refresh signs the student out during a quiz; two tabs that refresh together lose the session |
 | Web #63 | `web/src/components/auth/LoginForm.tsx` | After sign-out the sign-in form stays locked until the page is reloaded |
 | Web #64 | `web/src/components/quizzes/QuizRunner.tsx` | The timer returns to the full time after leaving the page; submit ignores failed saves; arrow keys and extra ticks count as changed answers and feed the risk model |
