@@ -1,5 +1,5 @@
 # Accepted advisories with an explicit reason and expiry date.
-# Re-evaluate before ignoreUntil or whenever the parent dependency changes.
+# Re-evaluate before effectiveUntil or whenever the parent dependency changes.
 
 [[IgnoredVulns]]
 id = "GHSA-rr9w-vmjp-9cg9"
