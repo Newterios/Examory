@@ -21,7 +21,7 @@ The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is 
 - All 20 proposed records are accepted, because the supervisor leaves technical decisions to the team. Those that depend on the university, a lawyer or a provider name what holds until the answer. Rejected: leaving them proposed, because the cards already build on them.
 - The approved values (100 users, 20 events/s, RPO 24 h, RTO 4 h) stay the pass mark. The values for 3,000 students are targets in a second column.
 - M4 keeps one staging server with Compose.
-- The history of git is not rewritten now. The owner decided on 31 December 2026 to do it after the open pull requests are closed: [T-157](../../../tasks/cards/T-157-git-history-cleanup.md).
+- The history of git was not rewritten in this task. The owner decided on 31 December 2026 to do it now and not after the open pull requests; the trial passed, the push is open: [T-157](../../../tasks/cards/T-157-git-history-cleanup.md).
 - The findings of the privacy search are only in the private note.
 
 ## Checks
@@ -37,7 +37,7 @@ The privacy part (steps 6 to 8) is on `main`. The second part (steps 1 to 5) is 
 
 ## Left open
 
-- The date of the conversation with the supervisor. Row 6 says that it is not recorded.
+- The date in row 6 is approximate: about 17 December 2026, from the owner's memory.
 - Syrym and Yerdaulet look at #74 after the merge. An objection becomes a new change.
 - `docs/04_uml/component.puml` and its picture still show Rust/ONNX and pandas. PlantUML is not installed here; `architecture.md` says that the picture is older.
 - A code question inside a quiz (FR-253, must) has no card.

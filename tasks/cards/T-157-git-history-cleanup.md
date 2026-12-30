@@ -1,6 +1,6 @@
-# T-157 Later: the git history is cleaned by the plan of T-003
+# T-157 The git history is cleaned by the plan of T-003
 
-Owner: Aitbek. Phase: 0. Depends on: T-004, T-018, T-023, T-024, T-025, T-026, T-028, T-029. Size: M.
+Owner: Aitbek. Phase: 0. Depends on: T-003. Size: M.
 
 ## Goal
 
@@ -13,19 +13,21 @@ The history on GitHub no longer holds the old versions that T-003 removed from t
 
 ## Do
 
-The owner decided on 31 December 2026 to do this later, after the open pull requests are merged or closed.
+The owner decided on 31 December 2026 to do this now and not after the open pull requests. A trial in a local copy passed on that day: every branch and tag gets new commit ids, the files of `main`, authors, dates and messages stay the same. The script lies beside the private note and is run again at the agreed moment.
 
-1. Check the start condition with `node scripts/ai/prs.mjs`. #39 and #45 belong to later phases: the owner decides whether they are closed and opened again after the clean-up.
-2. Check the facts of the plan again: branches, tags, forks, releases, commit ids in documents.
-3. Run the plan in a fresh copy and show the owner the result. Push nothing.
-4. Agree with all members on a moment without pushes. Tell the supervisor before a submission tag changes.
-5. Ask the owner for a yes for the push itself. Then follow the plan to its end, including the request to GitHub Support and new clones for everybody.
+1. Agree with Syrym and Yerdaulet on a moment without pushes. Everybody pushes the finished work first. Tell the supervisor that the tag `pre-defense-1` gets a new commit id with the same content except for the removed parts.
+2. Run the script as a trial once more and show the owner the result.
+3. The owner runs the push. Agents do not push to `main`, and this push replaces it.
+4. Check that the open pull requests show the same changes as before.
+5. Everybody makes a new clone and copies `documentation/security/private/` and `.env` files by hand. Old clones are deleted or never pushed from again.
+6. The owner writes to GitHub Support as the plan says. Old versions stay reachable through old pull requests until then.
+7. Correct commit ids in living documents with the id list of the script. The frozen results in `ml/experiments/` keep the old ids; write in `documentation/ml/results-today.md` how to translate them.
 
 ## Done when
 
-- The checks of the private note find none of the listed versions in a new clone with all branches and tags. They find them today.
+- The checks of the private note find none of the listed versions in a new clone with all branches and tags. They find them on 31 December 2026.
 - CI is green on the new `main`, and its files are the same as before the clean-up.
-- Every member has confirmed the new clone.
+- Every member has confirmed the new clone, and GitHub Support has answered.
 
 ## Do not
 
