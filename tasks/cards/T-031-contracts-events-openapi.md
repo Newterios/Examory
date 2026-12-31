@@ -45,6 +45,7 @@ Every event type has one schema with an owner, and CI refuses a change that woul
 - Adding a route without a description, or a description without a route, fails the test of that service.
 - The analytics test reads the deadline of an `assignment.published` event made by the real producer.
 - `grep -ri deepfake docs/03_architecture/events.md` finds only the changelog line.
+- The readers in Go, Python and TypeScript give the same answer for the shared fixtures of valid and invalid envelopes in `documentation/security/private/T-031.md` (local file, ask Aitbek when it is missing).
 - The pull request has three approvals.
 
 ## Do not

@@ -37,8 +37,14 @@ CREATE TABLE IF NOT EXISTS attempts (
     raw_score    double precision,
     level        text CHECK (level IN ('low', 'medium', 'high')),
     detail       text CHECK (char_length(detail) <= 2000),
-    scored_at    timestamptz
+    scored_at    timestamptz,
+    tries        integer     NOT NULL DEFAULT 0,
+    retry_at     timestamptz,
+    last_error   text CHECK (char_length(last_error) <= 500)
 );
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS tries integer NOT NULL DEFAULT 0;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS retry_at timestamptz;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS last_error text;
 CREATE INDEX IF NOT EXISTS attempts_cohort_idx ON attempts (group_id, quiz_id);
 CREATE INDEX IF NOT EXISTS attempts_pending_idx ON attempts (submitted_at) WHERE status = 'pending';
 CREATE TABLE IF NOT EXISTS risk_outbox (
@@ -62,6 +68,7 @@ class Pending:
     quiz_id: str
     submitted_at: datetime
     received_at: datetime
+    tries: int = 0
 
 
 @dataclass(frozen=True)
@@ -78,6 +85,7 @@ class Store(Protocol):
     def now(self) -> datetime: ...
     def pending(self, limit: int) -> list[Pending]: ...
     def cohort_events(self, group_id: str, quiz_id: str) -> dict[str, list[dict[str, Any]]]: ...
+    def defer(self, attempt_id: str, retry_at: datetime, last_error: str) -> None: ...
     def finish(self, attempt_id: str, status: str, raw_score: float | None, level: str | None,
                detail: str, outbox: OutboxRow | None, event_id: str | None) -> bool: ...
     def unpublished(self, limit: int) -> list[OutboxRow]: ...
@@ -134,9 +142,21 @@ class PostgresStore:
 
     def pending(self, limit: int) -> list[Pending]:
         with self._conn.transaction(), self._conn.cursor() as cur:
-            cur.execute("SELECT attempt_id, group_id, quiz_id, submitted_at, received_at FROM attempts "
-                        "WHERE status = 'pending' ORDER BY submitted_at LIMIT %s", (limit,))
+            cur.execute(
+                "SELECT attempt_id, group_id, quiz_id, submitted_at, received_at, tries FROM attempts "
+                "WHERE status = 'pending' AND (retry_at IS NULL OR retry_at <= now()) "
+                "ORDER BY submitted_at LIMIT %s",
+                (limit,),
+            )
             return [Pending(*row) for row in cur.fetchall()]
+
+    def defer(self, attempt_id: str, retry_at: datetime, last_error: str) -> None:
+        with self._conn.transaction(), self._conn.cursor() as cur:
+            cur.execute(
+                "UPDATE attempts SET tries = tries + 1, retry_at = %s, last_error = %s "
+                "WHERE attempt_id = %s AND status = 'pending'",
+                (retry_at, last_error[:500], attempt_id),
+            )
 
     def cohort_events(self, group_id: str, quiz_id: str) -> dict[str, list[dict[str, Any]]]:
         with self._conn.transaction(), self._conn.cursor() as cur:

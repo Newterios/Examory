@@ -14,7 +14,7 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | todo | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
 | [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | review | T-001 | L |
-| [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | todo | T-001 | L |
+| [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | review | T-001 | L |
 | [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | blocked | T-002, T-006, T-007 | M |
 | [T-009](cards/T-009-pr-63-web-login.md) | #63: web login keeps the session through network errors, two tabs and sign-out | Syrym | todo | T-008 | M |
 | [T-010](cards/T-010-pr-64-quiz-screen.md) | #64: the quiz screen shows the server time and never hides an unsaved answer | Syrym | todo | T-009 | L |
@@ -49,8 +49,9 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-033](cards/T-033-core-with-courses.md) | One Go service core with strict module walls runs courses | Aitbek | todo | T-012, T-014, T-030 | L |
 | [T-034](cards/T-034-core-assignments-notifications.md) | Assignments and notifications are modules of core | Yerdaulet | todo | T-022, T-023, T-033 | M |
 | [T-035](cards/T-035-split-gradebook-integrity-review.md) | Grades and risk signals live in two services | Yerdaulet | todo | T-020, T-030, T-032 | L |
+| [T-158](cards/T-158-sign-in-records-and-limits.md) | Sign-in follows written rules for records, sessions and keys | Aitbek | todo | T-008 | M |
 | [T-036](cards/T-036-keycloak-identity.md) | People sign in through Keycloak with passkeys and step-up | Aitbek | todo | T-030 | L |
-| [T-037](cards/T-037-people-module.md) | Module people holds accounts, roles with scope and groups, the old auth is retired | Aitbek | todo | T-033, T-036, T-038, T-039 | L |
+| [T-037](cards/T-037-people-module.md) | Module people holds accounts, roles with scope and groups, the old auth is retired | Aitbek | todo | T-033, T-036, T-038, T-039, T-158 | L |
 | [T-038](cards/T-038-web-session-server.md) | The browser holds one HttpOnly cookie and no token | Syrym | todo | T-011, T-036 | L |
 | [T-039](cards/T-039-internal-tokens-channels.md) | Every service refuses MCP, CLI, bot and Mini App tokens until a route opts in | Aitbek | todo | T-033, T-036 | L |
 | [T-040](cards/T-040-openfga-relations.md) | Access follows course, group, office and delegation relations | Aitbek | todo | T-035, T-037 | L |
