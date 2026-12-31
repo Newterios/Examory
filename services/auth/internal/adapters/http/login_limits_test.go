@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Newterios/Examory/services/auth/internal/app"
 	"github.com/Newterios/Examory/services/auth/internal/domain"
 	"github.com/Newterios/Examory/services/auth/internal/password"
 	"github.com/Newterios/Examory/services/platform/ids"
@@ -68,6 +69,22 @@ func (e *env) loginAtOnce(n int, request func(i int) (email, password, addr stri
 	return byCode
 }
 
+// addStudents stores s0@x.kz, s1@x.kz, ... with the password pw.
+func (e *env) addStudents(t *testing.T, h app.Hasher, n int) {
+	t.Helper()
+	phc, err := h.Hash(context.Background(), pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range n {
+		now := time.Now()
+		if err := e.store.InsertUser(context.Background(), domain.User{ID: ids.NewV7(), Email: fmt.Sprintf("s%d@x.kz", i), DisplayName: "S",
+			Role: domain.RoleStudent, Status: domain.StatusActive, PasswordHash: phc, CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestAddressLimitHoldsForLoginsAtTheSameMoment(t *testing.T) {
 	h := newCountingHasher()
 	e := newEnvWith(t, h)
@@ -110,17 +127,7 @@ func TestAccountLockoutHoldsForLoginsAtTheSameMoment(t *testing.T) {
 func TestClassSignsInAtTheSameMoment(t *testing.T) {
 	h := newCountingHasher()
 	e := newEnvWith(t, h)
-	phc, err := h.Hash(context.Background(), pw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i := range sameMoment {
-		now := time.Now()
-		if err := e.store.InsertUser(context.Background(), domain.User{ID: ids.NewV7(), Email: fmt.Sprintf("s%d@x.kz", i), DisplayName: "S",
-			Role: domain.RoleStudent, Status: domain.StatusActive, PasswordHash: phc, CreatedAt: now, UpdatedAt: now}); err != nil {
-			t.Fatal(err)
-		}
-	}
+	e.addStudents(t, h, sameMoment)
 	codes := e.loginAtOnce(sameMoment, func(i int) (string, string, string) {
 		return fmt.Sprintf("s%d@x.kz", i), pw, "192.0.2.1"
 	})
@@ -129,5 +136,23 @@ func TestClassSignsInAtTheSameMoment(t *testing.T) {
 	}
 	if got := e.failLogins(t, 11); got != 1 {
 		t.Fatalf("%d of 11 wrong logins refused afterwards, want 1: the budget of 10 must be unused", got)
+	}
+}
+
+// Correct logins of one account are bounded too, each one creates a session.
+// Other accounts at the same address do not notice it.
+func TestOneAccountHasABoundOfCorrectLogins(t *testing.T) {
+	const limit = 30
+	h := newCountingHasher()
+	e := newEnvWith(t, h)
+	e.addStudents(t, h, 2)
+	h.checks.Store(0)
+	codes := e.loginAtOnce(sameMoment, func(int) (string, string, string) { return "s0@x.kz", pw, "192.0.2.1" })
+	if n := h.checks.Load(); n < limit || n > limit+hashSlots-1 || int64(codes[200]) != n || codes[200]+codes[429] != sameMoment {
+		t.Errorf("answers %v for %d checks, want %d to %d", codes, n, limit, limit+hashSlots-1)
+	}
+	e.login(t, "s1@x.kz")
+	if got := e.failLogins(t, 11); got != 1 {
+		t.Errorf("%d of 11 wrong logins refused, want 1: the budget of the address must be unused", got)
 	}
 }

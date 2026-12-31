@@ -41,6 +41,7 @@ type Config struct {
 	LoginFailuresPerIP  int           // per LoginWindow (10)
 	CampusLoginFailures int           // the same for CampusNetworks (100)
 	CampusNetworks      []*net.IPNet  // shared university addresses
+	LoginsPerAccount    int           // correct logins per LoginWindow (30), each one creates a session
 	LoginWindow         time.Duration // (1m)
 	APIPerIP            int           // requests per IP per minute (3000)
 	APIPerSubject       int           // requests per user per minute (600)
@@ -61,6 +62,9 @@ func NewRouter(svc *app.Service, verifier *authn.Verifier, cfg Config) (*gin.Eng
 	}
 	if cfg.CampusLoginFailures <= 0 {
 		cfg.CampusLoginFailures = 100
+	}
+	if cfg.LoginsPerAccount <= 0 {
+		cfg.LoginsPerAccount = 30
 	}
 	if cfg.LoginWindow <= 0 {
 		cfg.LoginWindow = time.Minute
@@ -294,8 +298,8 @@ func (h *Handler) login(c *gin.Context) {
 	if !httpx.BindJSON(c, &req, maxAuthBody) {
 		return
 	}
-	addr := addressLimit{h: h, key: "login_fail:" + httpx.ByIP(c), limit: h.loginFailureLimit(c)}
-	s, err := h.svc.Login(c.Request.Context(), req.Email, req.Password, clientIP(c), addr)
+	limit := loginLimit{h: h, address: "login_fail:" + httpx.ByIP(c), failures: h.loginFailureLimit(c)}
+	s, err := h.svc.Login(c.Request.Context(), req.Email, req.Password, clientIP(c), limit)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -303,35 +307,48 @@ func (h *Handler) login(c *gin.Context) {
 	h.writeSession(c, s)
 }
 
-// addressLimit implements app.AddressLimit for the address of one request.
-// When the limiter does not answer, the login goes on without this limit;
-// main uses ratelimit.Fallback, which keeps counting in memory.
-type addressLimit struct {
-	h     *Handler
-	key   string
-	limit int
+// loginLimit implements app.LoginLimit for one request. When the limiter does
+// not answer, the login goes on without these limits; main uses
+// ratelimit.Fallback, which keeps counting in memory.
+type loginLimit struct {
+	h        *Handler
+	address  string // counter of failed logins
+	failures int
 }
 
-func (a addressLimit) Check(ctx context.Context) error {
-	d, err := a.h.cfg.Limiter.Peek(ctx, a.key, a.limit)
-	if err != nil {
-		a.warn(ctx, err)
-		return nil
-	}
-	if !d.Allowed {
-		return &domain.RateLimitedError{RetryAfter: d.RetryAfter}
+func correctLogins(account string) string { return "login_ok:" + account }
+
+func (l loginLimit) Check(ctx context.Context, account string) error {
+	for _, c := range []struct {
+		key   string
+		limit int
+	}{{l.address, l.failures}, {correctLogins(account), l.h.cfg.LoginsPerAccount}} {
+		d, err := l.h.cfg.Limiter.Peek(ctx, c.key, c.limit)
+		if err != nil {
+			l.warn(ctx, err)
+			continue
+		}
+		if !d.Allowed {
+			return &domain.RateLimitedError{RetryAfter: d.RetryAfter}
+		}
 	}
 	return nil
 }
 
-func (a addressLimit) Failed(ctx context.Context) {
-	if _, err := a.h.cfg.Limiter.Allow(ctx, a.key, a.limit, a.h.cfg.LoginWindow); err != nil {
-		a.warn(ctx, err)
+func (l loginLimit) Failed(ctx context.Context) { l.count(ctx, l.address, l.failures) }
+
+func (l loginLimit) Succeeded(ctx context.Context, account string) {
+	l.count(ctx, correctLogins(account), l.h.cfg.LoginsPerAccount)
+}
+
+func (l loginLimit) count(ctx context.Context, key string, limit int) {
+	if _, err := l.h.cfg.Limiter.Allow(ctx, key, limit, l.h.cfg.LoginWindow); err != nil {
+		l.warn(ctx, err)
 	}
 }
 
-func (a addressLimit) warn(ctx context.Context, err error) {
-	a.h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", err.Error()))
+func (l loginLimit) warn(ctx context.Context, err error) {
+	l.h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login"), slog.String("error", err.Error()))
 }
 
 func (h *Handler) loginFailureLimit(c *gin.Context) int {

@@ -215,13 +215,14 @@ func TestPerIPFailedLoginLimit(t *testing.T) {
 // A class, or the whole university, shares one public address: correct logins
 // must never use up the limit, also after a few typing errors.
 func TestClassBehindOneAddressCanLogIn(t *testing.T) {
-	e := newEnv(t)
-	e.createUser(t, "s@x.kz", "student")
+	cheap := password.New(password.Params{MemoryKiB: 64, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4)
+	e := newEnvWith(t, cheap)
+	e.addStudents(t, cheap, 200)
 	if got := e.failLogins(t, 9); got != 0 {
 		t.Fatalf("%d refused below the limit", got)
 	}
-	for i := 0; i < 200; i++ {
-		e.login(t, "s@x.kz")
+	for i := range 200 {
+		e.login(t, fmt.Sprintf("s%d@x.kz", i))
 	}
 }
 

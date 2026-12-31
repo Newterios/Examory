@@ -17,7 +17,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -234,9 +233,17 @@ func (l *Lockout) Failure(ctx context.Context, key string, window time.Duration)
 	return int(n), err
 }
 
-// Lock implements app.Lockout.
+var lockScript = redis.NewScript(`
+if redis.call('PTTL', KEYS[1]) < tonumber(ARGV[2]) then
+  redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+end
+return 0
+`)
+
+// Lock implements app.Lockout. Failures of the same moment lock in any order,
+// so the longer lock stays.
 func (l *Lockout) Lock(ctx context.Context, key string, d time.Duration) error {
-	return l.c.Set(ctx, l.prefix+"ll:"+key, strconv.FormatInt(time.Now().Add(d).Unix(), 10), d).Err()
+	return lockScript.Run(ctx, l.c, []string{l.prefix + "ll:" + key}, time.Now().Add(d).Unix(), ms(d)).Err()
 }
 
 // Reset implements app.Lockout.

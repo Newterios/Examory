@@ -12,14 +12,14 @@ import (
 	"github.com/Newterios/Examory/services/auth/internal/password"
 )
 
-// addressLimit refuses from check number refuseFrom on (0 = never).
-type addressLimit struct {
+// loginLimit refuses from check number refuseFrom on (0 = never).
+type loginLimit struct {
 	refuseFrom, checks, failed int
 	onCheck                    func(n int)
 	failedCtx                  error
 }
 
-func (a *addressLimit) Check(context.Context) error {
+func (a *loginLimit) Check(context.Context, string) error {
 	a.checks++
 	if a.onCheck != nil {
 		a.onCheck(a.checks)
@@ -30,14 +30,16 @@ func (a *addressLimit) Check(context.Context) error {
 	return nil
 }
 
-func (a *addressLimit) Failed(ctx context.Context) {
+func (a *loginLimit) Failed(ctx context.Context) {
 	a.failed++
 	a.failedCtx = ctx.Err()
 }
 
+func (a *loginLimit) Succeeded(context.Context, string) {}
+
 func TestBlockedAddressCostsNoHash(t *testing.T) {
 	f := newFixture(t)
-	addr := &addressLimit{refuseFrom: 1}
+	addr := &loginLimit{refuseFrom: 1}
 	before := f.hasher.Count()
 	_, err := f.svc.Login(context.Background(), "s@x.kz", pw, "", addr)
 	var re *domain.RateLimitedError
@@ -54,16 +56,16 @@ func TestLoginRefusedAtItsTurnIsNoFailure(t *testing.T) {
 	const email = "s@x.kz"
 	key := AccountKey(email)
 	for name, c := range map[string]struct {
-		addr func(f *fixture) *addressLimit
+		addr func(f *fixture) *loginLimit
 		is   func(err error) bool
 	}{
 		"address": {
-			addr: func(*fixture) *addressLimit { return &addressLimit{refuseFrom: 2} },
+			addr: func(*fixture) *loginLimit { return &loginLimit{refuseFrom: 2} },
 			is:   func(err error) bool { var e *domain.RateLimitedError; return errors.As(err, &e) },
 		},
 		"account": {
-			addr: func(f *fixture) *addressLimit {
-				return &addressLimit{onCheck: func(n int) {
+			addr: func(f *fixture) *loginLimit {
+				return &loginLimit{onCheck: func(n int) {
 					if n == 2 {
 						_ = f.lock.Lock(context.Background(), key, time.Minute)
 					}
@@ -93,7 +95,7 @@ func TestLoginRefusedAtItsTurnIsNoFailure(t *testing.T) {
 func TestFailureCountsAlsoWhenTheClientHasHungUp(t *testing.T) {
 	f := newFixture(t)
 	ctx, hangUp := context.WithCancel(context.Background())
-	addr := &addressLimit{onCheck: func(n int) {
+	addr := &loginLimit{onCheck: func(n int) {
 		if n == 2 {
 			hangUp()
 		}
@@ -120,7 +122,7 @@ func TestLoginLeavingTheQueueIsNoFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.svc.Hasher = h
-	addr := &addressLimit{onCheck: func(int) { hangUp() }}
+	addr := &loginLimit{onCheck: func(int) { hangUp() }}
 	_, _, err = h.VerifyGuarded(context.Background(), pw, phc, func() error {
 		_, lerr := f.svc.Login(ctx, "s@x.kz", "wrong-password-1", "", addr)
 		if !errors.Is(lerr, domain.ErrUnavailable) && !errors.Is(lerr, context.Canceled) {
@@ -139,7 +141,7 @@ func TestLoginLeavingTheQueueIsNoFailure(t *testing.T) {
 func TestDamagedHashIsAFailedLogin(t *testing.T) {
 	f := newFixture(t)
 	u := f.mkUserAs(t, "s@x.kz", domain.RoleStudent) // stored without a hash
-	addr := &addressLimit{}
+	addr := &loginLimit{}
 	if _, err := f.svc.Login(context.Background(), u.Email, pw, "", addr); !errors.Is(err, domain.ErrInvalidCredentials) {
 		t.Fatalf("got %v", err)
 	}
@@ -148,4 +150,4 @@ func TestDamagedHashIsAFailedLogin(t *testing.T) {
 	}
 }
 
-var _ AddressLimit = apptest.NoAddressLimit{}
+var _ LoginLimit = apptest.NoLoginLimit{}

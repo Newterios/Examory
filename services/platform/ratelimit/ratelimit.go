@@ -85,6 +85,11 @@ func (r *Redis) Peek(ctx context.Context, key string, limit int) (Decision, erro
 	if err != nil {
 		return Decision{}, err
 	}
+	if pttl.Val() <= 0 {
+		// The window ended between the two reads, or the key lost its expiry.
+		// Allow starts a new window in both cases.
+		return decide(1, limit, 0), nil
+	}
 	return decide(n+1, limit, pttl.Val()), nil
 }
 

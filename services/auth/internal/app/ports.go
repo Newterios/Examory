@@ -113,19 +113,22 @@ type Lockout interface {
 	LockedUntil(ctx context.Context, key string) (time.Time, error)
 	// Failure records one failure and returns the new failure count.
 	Failure(ctx context.Context, key string, window time.Duration) (int, error)
-	// Lock locks the key for d.
+	// Lock locks the key for d. It never shortens a lock.
 	Lock(ctx context.Context, key string, d time.Duration) error
 	// Reset clears failures and lock.
 	Reset(ctx context.Context, key string) error
 }
 
-// AddressLimit bounds the failed logins of one client address.
-type AddressLimit interface {
+// LoginLimit bounds the failed logins of one client address and the correct
+// logins of one account. account is an opaque key.
+type LoginLimit interface {
 	// Check returns *domain.RateLimitedError when the address has no failed
-	// login left. It counts nothing.
-	Check(ctx context.Context) error
-	// Failed counts one failed login.
+	// login left or the account no correct one. It counts nothing.
+	Check(ctx context.Context, account string) error
+	// Failed counts one failed login of the address.
 	Failed(ctx context.Context)
+	// Succeeded counts one correct login of the account.
+	Succeeded(ctx context.Context, account string)
 }
 
 // Hasher hashes passwords. Only a few checks run at once, the others wait.

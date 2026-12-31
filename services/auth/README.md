@@ -121,7 +121,7 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 | Threat | Mitigation |
 |---|---|
 | Online password guessing / credential stuffing | per-IP limit on **failed** logins (10 per minute; 100 for `AUTH_CAMPUS_CIDRS`; Redis with in-memory fallback), so students behind one campus address are not blocked by each other's successful logins, plus a gateway flood limit (see "Limits of failed logins"); per-account exponential lockout (5 failures → 30 s, doubling to 15 min, 24 h window) keyed by a hash of the e-mail, also for unknown e-mails; while locked the password is not checked |
-| User enumeration | identical 401 for unknown/deactivated/wrong password; dummy Argon2id verification for missing accounts (same cost); lockout applies to unknown e-mails |
+| User enumeration | for one attempt: identical 401 for unknown/deactivated/wrong password; dummy Argon2id verification for missing accounts (same cost); lockout applies to unknown e-mails |
 | Offline cracking after a DB leak | Argon2id with OWASP parameters, per-password salt; refresh tokens stored only as SHA-256 |
 | Hash-based DoS | 256-byte input cap, concurrency semaphore on hashing, capped stored parameters, body size caps |
 | Stolen refresh token | rotation on every use; replay of an old token revokes the whole family and is audited (`auth.token_reuse`) and published (`user.logged_out` reason `token_reuse`) |
@@ -137,20 +137,20 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 
 ### Limits of failed logins
 
-Two limits count failed logins: one for the client address, one for the account. A correct login uses up neither.
+Two limits count failed logins: one for the client address, one for the account. A correct login uses up neither. A third limit bounds correct logins to 30 per minute and account, because each one creates a session, an audit row and an event.
 
-- Both are checked when the request arrives, so a refused login costs no hash. They are checked again when the login gets one of the `AUTH_HASH_CONCURRENCY` hash slots, and a failure is counted before the slot is free. A login that is refused at its turn gets 429 with `Retry-After` and counts as no failure.
-- For logins at the same moment one process therefore checks at most limit + `AUTH_HASH_CONCURRENCY` - 1 wrong passwords: 13 for an address and 8 for an account with the defaults. Each further replica adds its own slots.
+- All are checked when the request arrives, so a refused login costs no hash. They are checked again when the login gets one of the `AUTH_HASH_CONCURRENCY` hash slots, and the result is counted before the slot is free. A login that is refused at its turn gets 429 with `Retry-After` and counts as no failure.
+- One burst of logins therefore gets at most limit + `AUTH_HASH_CONCURRENCY` - 1 wrong passwords checked in one process: 13 for an address and 8 for an account with the defaults. When a lock has ended, one more failure locks again, so a burst then gets at most 4. Each further replica adds its own slots.
 - A failure is counted and audited also when the client has hung up during the check. A client that leaves the queue before its turn counts as no failure.
 
 The address is the one that connects to the gateway: nginx sends `$remote_addr` as `X-Forwarded-For` and ignores what the client sent. When a load balancer or a CDN stands in front of nginx, all users have the address of that proxy and share one counter. Then nginx needs the [realip module](https://nginx.org/en/docs/http/ngx_http_realip_module.html) with exactly that proxy:
 
 ```nginx
-set_real_ip_from 192.0.2.10;       # only the address of the proxy, never a whole network of clients
+set_real_ip_from 192.0.2.10;       # only the address that nginx sees for the proxy, never a network of clients
 real_ip_header   X-Forwarded-For;  # the header that this proxy overwrites
 ```
 
-A wider `set_real_ip_from` lets a client choose its own address and so avoid the limits. The same holds for `AUTH_TRUSTED_PROXIES`, which names the gateway.
+Take the address from `remote_addr` in the access log of the gateway. With the Compose file of this repository, which publishes the gateway on `127.0.0.1` only, that is the gateway of the Docker network (for example `172.20.0.1`) and not the proxy's own address. A wider `set_real_ip_from` lets a client choose its own address and so avoid the limits. The same holds for `AUTH_TRUSTED_PROXIES`, which names the gateway.
 
 ## Dependencies
 

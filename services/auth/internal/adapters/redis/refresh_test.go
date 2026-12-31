@@ -187,3 +187,26 @@ func TestRepeatedRotationWithTheSameNewTokenIsNotReuse(t *testing.T) {
 		t.Fatalf("a revoked family stays revoked: %+v", r)
 	}
 }
+
+// Failures of the same moment set their locks in any order.
+func TestLockNeverGetsShorter(t *testing.T) {
+	mr := miniredis.RunT(t)
+	c := goredis.NewClient(&goredis.Options{Addr: mr.Addr()})
+	defer c.Close()
+	l := NewLockout(c, "auth:")
+	ctx := context.Background()
+	for _, d := range []time.Duration{4 * time.Minute, 30 * time.Second} {
+		if err := l.Lock(ctx, "a", d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if until, err := l.LockedUntil(ctx, "a"); err != nil || time.Until(until) < 3*time.Minute {
+		t.Fatalf("locked for %v, %v; want 4 minutes", time.Until(until), err)
+	}
+	if err := l.Lock(ctx, "a", 8*time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if until, _ := l.LockedUntil(ctx, "a"); time.Until(until) < 7*time.Minute {
+		t.Fatalf("a longer lock must replace a shorter one: %v", time.Until(until))
+	}
+}

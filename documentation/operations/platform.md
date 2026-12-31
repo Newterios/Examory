@@ -37,7 +37,7 @@ The demo of 31 January 2027 uses one server and Compose. The cluster is not a co
 | One public origin: `/api/` to the gateway, all other paths to the web client | a Next.js rewrite in front of the gateway gives all users one address, and all limits collapse into one |
 | An image for the web client | #63 to #66 contain none, and the gateway address is fixed at build time |
 | `AUTH_CAMPUS_CIDRS` with the public address of the university in `.env` | without it 10 wrong passwords in a minute stop new logins for everybody behind that address. Compose passes it and the two limits to `auth` (#69), and `auth` logs the active values at start |
-| `set_real_ip_from` in `gateway/nginx.conf` when a load balancer or CDN stands in front | the gateway uses the address of the direct connection. Without the setting all users share one counter. Name exactly that proxy, see [auth README](../../services/auth/README.md) |
+| `set_real_ip_from` in `gateway/nginx.conf` when a load balancer or CDN stands in front | the gateway uses the address of the direct connection. Without the setting all users share one counter. Name exactly the address that nginx logs for that proxy, see [auth README](../../services/auth/README.md) |
 | Start without the research overlay | `make m4` turns on the simulation clock and opens port 8001. Only the replay study needs that |
 | Own `.env` with mode 600, bootstrap admin password removed after the first login | staging never shares secrets with a laptop |
 | Newer base images, pinned by digest | Kafka 3.8.0 is no longer a [supported release](https://kafka.apache.org/community/downloads/), MinIO is archived (replaced in #71) |

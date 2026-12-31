@@ -103,18 +103,18 @@ func accountKey(email string) string {
 
 // Login authenticates by e-mail and password. Every credential failure
 // returns domain.ErrInvalidCredentials; a locked account returns
-// *domain.LockedError and a blocked address *domain.RateLimitedError, both
-// without verifying the password. A correct login never counts for addr.
+// *domain.LockedError and a used-up limit *domain.RateLimitedError, both
+// without verifying the password. A correct login never counts for the address.
 //
-// Both limits are read twice: at once, so that a refused login costs no
+// All limits are read twice: at once, so that a refused login costs no
 // hash, and again when it is this login's turn to hash, because others may
-// have failed while it waited. A failure is counted before the next one gets
+// have failed while it waited. The result is counted before the next one gets
 // its turn.
-func (s *Service) Login(ctx context.Context, email, password, ip string, addr AddressLimit) (*Session, error) {
+func (s *Service) Login(ctx context.Context, email, password, ip string, limit LoginLimit) (*Session, error) {
 	email = domain.NormalizeEmail(email)
 	key := accountKey(email)
 	allowed := func() error {
-		if err := addr.Check(ctx); err != nil {
+		if err := limit.Check(ctx, key); err != nil {
 			return err
 		}
 		until, err := s.Lockout.LockedUntil(ctx, key)
@@ -151,8 +151,10 @@ func (s *Service) Login(ctx context.Context, email, password, ip string, addr Ad
 	var failure loginFailure
 	_, rehash, err := s.Hasher.VerifyGuarded(ctx, pw, hash, allowed, func(match bool) {
 		checked, ok = true, match && valid
-		if !ok {
-			failure = s.countFailure(ctx, key, addr)
+		if ok {
+			limit.Succeeded(ctx, key)
+		} else {
+			failure = s.countFailure(ctx, key, limit)
 		}
 	})
 	if err != nil && !checked {
@@ -205,10 +207,10 @@ type loginFailure struct {
 
 // countFailure counts a failed login for the account and the address and
 // locks the account when it is time. It also counts when the client has hung up.
-func (s *Service) countFailure(ctx context.Context, key string, addr AddressLimit) loginFailure {
+func (s *Service) countFailure(ctx context.Context, key string, limit LoginLimit) loginFailure {
 	ctx, cancel := outliveRequest(ctx)
 	defer cancel()
-	addr.Failed(ctx)
+	limit.Failed(ctx)
 	n, err := s.Lockout.Failure(ctx, key, s.Policy.Window)
 	if err != nil {
 		s.Logger.WarnContext(ctx, "lockout failure counter error", slog.String("error", err.Error()))

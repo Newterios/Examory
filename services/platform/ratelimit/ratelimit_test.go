@@ -75,3 +75,25 @@ func TestFallback(t *testing.T) {
 		t.Fatal("fallback must still limit")
 	}
 }
+
+// A counter that lost its expiry must not refuse for ever: Allow gives it a
+// new window, so Peek has to let that call happen.
+func TestPeekAllowsACounterWithoutExpiry(t *testing.T) {
+	mr := miniredis.RunT(t)
+	c := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer c.Close()
+	l := NewRedis(c, "rl:")
+	ctx := context.Background()
+	if err := c.Set(ctx, "rl:k", 99, 0).Err(); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := l.Peek(ctx, "k", 3); err != nil || !d.Allowed {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if _, err := l.Allow(ctx, "k", 3, time.Minute); err != nil || mr.TTL("rl:k") != time.Minute {
+		t.Fatalf("ttl %v, %v", mr.TTL("rl:k"), err)
+	}
+	if d, err := l.Peek(ctx, "k", 3); err != nil || d.Allowed {
+		t.Fatalf("with an expiry the limit holds again: %+v %v", d, err)
+	}
+}
