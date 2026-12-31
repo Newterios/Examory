@@ -38,7 +38,7 @@ If students are affected:
 
 | What you see | Do |
 |---|---|
-| Many 429 from one address | The campus shares one address. Raise the campus limit, never switch limits off. Today: `AUTH_CAMPUS_CIDRS` of #69, after Compose passes it to the container |
+| Many 429 from one address | The campus shares one address. Raise the campus limit, never switch limits off. Today: `AUTH_CAMPUS_CIDRS` and `AUTH_CAMPUS_LOGIN_FAILURES` in `.env` (#69), then restart `auth` and read its first log line. When every user has the same address, a proxy in front of nginx is missing in `set_real_ip_from` |
 | Saves are slow | Shed load in this order: analytics and exports, MCP and bot, browsing, uploads. Answers are last |
 | The exam service is down | Students keep the page open. The planned client stores answers on the device. The web client of #64 keeps them only in memory, so nobody reloads |
 | Cloudflare is down | Two named people set the mode `direct` at the origin. Campus DNS leads to the direct listener. See [edge.md](edge.md) |

@@ -91,7 +91,7 @@ Payloads carry identifiers only — no e-mail or names (NFR-9). `context.group_i
 | `AUTH_SESSION_MAX_AGE` | `720h` | absolute lifetime of a session family regardless of rotation |
 | `AUTH_HASH_CONCURRENCY` | `4` | max simultaneous Argon2id computations (19 MiB each) |
 | `AUTH_LOGIN_FAILURES_PER_IP` | `10` | failed logins per IP per minute; successful logins do not count |
-| `AUTH_CAMPUS_CIDRS` | none | public addresses of the university network |
+| `AUTH_CAMPUS_CIDRS` | none | public addresses of the university network, comma-separated CIDRs. The service logs the active networks and limits at start |
 | `AUTH_CAMPUS_LOGIN_FAILURES` | `100` | the same limit for `AUTH_CAMPUS_CIDRS` |
 | `AUTH_RATE_LIMIT_PER_IP` | `3000` | all requests per IP per minute (flood guard) |
 | `AUTH_LOG_LEVEL` | `info` | |
@@ -120,7 +120,7 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 
 | Threat | Mitigation |
 |---|---|
-| Online password guessing / credential stuffing | per-IP limit on **failed** logins (10 per minute; 100 for `AUTH_CAMPUS_CIDRS`; Redis with in-memory fallback), so students behind one campus address are not blocked by each other's successful logins, plus a gateway flood limit; per-account exponential lockout (5 failures → 30 s, doubling to 15 min, 24 h window) keyed by a hash of the e-mail, also for unknown e-mails; while locked the password is not checked |
+| Online password guessing / credential stuffing | per-IP limit on **failed** logins (10 per minute; 100 for `AUTH_CAMPUS_CIDRS`; Redis with in-memory fallback), so students behind one campus address are not blocked by each other's successful logins, plus a gateway flood limit (see "Limits of failed logins"); per-account exponential lockout (5 failures → 30 s, doubling to 15 min, 24 h window) keyed by a hash of the e-mail, also for unknown e-mails; while locked the password is not checked |
 | User enumeration | identical 401 for unknown/deactivated/wrong password; dummy Argon2id verification for missing accounts (same cost); lockout applies to unknown e-mails |
 | Offline cracking after a DB leak | Argon2id with OWASP parameters, per-password salt; refresh tokens stored only as SHA-256 |
 | Hash-based DoS | 256-byte input cap, concurrency semaphore on hashing, capped stored parameters, body size caps |
@@ -134,6 +134,23 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 | Secrets in logs | slog redaction of sensitive keys; tokens, passwords and hashes are never logged; query strings not logged; audit details contain only ids and counters |
 | Tampering with the audit trail | `audit_log` is append-only (trigger rejects UPDATE/DELETE) |
 | Lost events | transactional outbox in the same transaction as the change; at-least-once relay |
+
+### Limits of failed logins
+
+Two limits count failed logins: one for the client address, one for the account. A correct login uses up neither.
+
+- Both are checked when the request arrives, so a refused login costs no hash. They are checked again when the login gets one of the `AUTH_HASH_CONCURRENCY` hash slots, and a failure is counted before the slot is free. A login that is refused at its turn gets 429 with `Retry-After` and counts as no failure.
+- For logins at the same moment one process therefore checks at most limit + `AUTH_HASH_CONCURRENCY` - 1 wrong passwords: 13 for an address and 8 for an account with the defaults. Each further replica adds its own slots.
+- A failure is counted and audited also when the client has hung up during the check. A client that leaves the queue before its turn counts as no failure.
+
+The address is the one that connects to the gateway: nginx sends `$remote_addr` as `X-Forwarded-For` and ignores what the client sent. When a load balancer or a CDN stands in front of nginx, all users have the address of that proxy and share one counter. Then nginx needs the [realip module](https://nginx.org/en/docs/http/ngx_http_realip_module.html) with exactly that proxy:
+
+```nginx
+set_real_ip_from 192.0.2.10;       # only the address of the proxy, never a whole network of clients
+real_ip_header   X-Forwarded-For;  # the header that this proxy overwrites
+```
+
+A wider `set_real_ip_from` lets a client choose its own address and so avoid the limits. The same holds for `AUTH_TRUSTED_PROXIES`, which names the gateway.
 
 ## Dependencies
 

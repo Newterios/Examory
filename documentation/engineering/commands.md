@@ -133,7 +133,7 @@ Each service listens on 8080 inside the Compose network, the scorer has 8081 for
 | `<SERVICE>_RATE_LIMIT_PER_IP`, `_PER_SUBJECT` | `quizzes`, `grading`: 600 and 300 per minute by default, #69 raises the first |
 | `AUTH_JWT_SIGNING_KEY`, `AUTH_JWT_EXTRA_PUBLIC_KEYS`, `AUTH_ACCESS_TTL` (10 min) | tokens |
 | `AUTH_BOOTSTRAP_ADMIN_EMAIL`, `AUTH_BOOTSTRAP_ADMIN_PASSWORD` | first administrator |
-| `AUTH_CAMPUS_CIDRS`, `AUTH_CAMPUS_LOGIN_FAILURES`, `AUTH_LOGIN_FAILURES_PER_IP` | #69, not yet passed by Compose |
+| `AUTH_CAMPUS_CIDRS`, `AUTH_CAMPUS_LOGIN_FAILURES`, `AUTH_LOGIN_FAILURES_PER_IP` | #69: failed logins per address, passed by Compose from `.env` |
 | `QUIZZES_SIM_CLOCK` | `disabled`, `enabled` only for replay |
 | `ANOMALY_MODEL_PATH`, `ANOMALY_MODEL_SHA256`, `ANOMALY_LATENESS_SECONDS` | scorer |
 | `COURSES_INTERNAL_URL`, `COURSES_INTERNAL_TOKEN`, `FILES_INTERNAL_TOKEN` | calls between services (#43, #58) |

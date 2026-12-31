@@ -160,6 +160,10 @@ services:
       AUTH_BOOTSTRAP_ADMIN_EMAIL: ${AUTH_BOOTSTRAP_ADMIN_EMAIL:-}
       AUTH_BOOTSTRAP_ADMIN_PASSWORD: ${AUTH_BOOTSTRAP_ADMIN_PASSWORD:-}
       AUTH_TRUSTED_PROXIES: 172.16.0.0/12
+      # Failed logins per address and minute. Defaults as in services/auth/cmd/auth/main.go.
+      AUTH_LOGIN_FAILURES_PER_IP: ${AUTH_LOGIN_FAILURES_PER_IP:-10}
+      AUTH_CAMPUS_CIDRS: ${AUTH_CAMPUS_CIDRS:-}
+      AUTH_CAMPUS_LOGIN_FAILURES: ${AUTH_CAMPUS_LOGIN_FAILURES:-100}
       AUTH_COOKIE_SECURE: "true"
     healthcheck:
       test: ["CMD", "/auth", "healthcheck"]

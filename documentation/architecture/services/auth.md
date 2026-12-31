@@ -64,7 +64,6 @@ Without #69 an address may send 20 logins in 5 minutes, which blocks a class beh
 ## Known defects
 
 - Two browser tabs that refresh with the same cookie end the session: there is no grace period.
-- The variables of #69 are read by the service but not passed in `docker-compose.yml`.
 - One role and one group per person. The university needs several.
 - An administrator cannot unlock an account.
 - Security findings of the review are not listed here. They are in `documentation/security/private/` (local files, ask Aitbek).

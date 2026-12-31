@@ -97,6 +97,19 @@ func load() (settings, error) {
 	return s, e.Err()
 }
 
+// logLoginLimits shows at start which limits are active, so that a missing
+// campus network is seen before a class cannot sign in.
+func logLoginLimits(log *slog.Logger, s settings) {
+	networks := make([]string, len(s.campusNetworks))
+	for i, n := range s.campusNetworks {
+		networks[i] = n.String()
+	}
+	log.Info("limits of failed logins per address",
+		slog.Int("failures_per_minute", s.loginFailures),
+		slog.Any("campus_networks", networks),
+		slog.Int("campus_failures_per_minute", s.campusLoginFailures))
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		if err := httpx.Probe(probeURL(os.Getenv("AUTH_HTTP_ADDR"))); err != nil {
@@ -158,6 +171,7 @@ func run() error {
 		return err
 	}
 	log := logging.New(os.Stdout, "auth", cfg.logLevel)
+	logLoginLimits(log, cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	clk := clock.System{}
