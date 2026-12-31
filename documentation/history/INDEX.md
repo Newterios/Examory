@@ -2,6 +2,7 @@
 
 Read this when you need to know what was done and why. Newest first, one line per session: `- YYYY-MM-DD [T-NNN title](YYYY-MM/file.md): result`. New entries from [TEMPLATE.md](TEMPLATE.md).
 
+- 2026-12-31 [T-006 Follow-up cards](2026-12/2026-12-31-T-006-follow-up-cards.md): T-158 is new and T-037 depends on it; some existing cards have more exact checks
 - 2026-12-31 [T-155 Skills for the remaining tools](2026-12/2026-12-31-T-155-skills-for-remaining-tools.md): each planned technology has a skill or its official documentation; `openfga` was added to the library, `clickhouse-best-practices` was not
 - 2026-12-31 [T-002 Main protection and CI](2026-12/2026-12-31-T-002-protect-main-and-ci.md): added web, analytics, supply-chain workflows, `scripts/ci/ml_tests.py`, pinned all Actions and prepared `.github/rulesets/main.json`; the ruleset is applied after T-157
 - 2026-12-30 [T-003 Architecture record and privacy](2026-12/2026-12-30-T-003-architecture-record-and-privacy.md): merged with #73 and #74; the decision records are accepted, `docs/` names the first step and the target; the clean-up of the git history moved to T-157
