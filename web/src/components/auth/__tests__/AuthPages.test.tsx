@@ -52,6 +52,12 @@ describe("auth pages outage and sign-out states", () => {
     mockAuthState.refresh.mockReset();
     mockAuthState.retrySession.mockReset();
     mockAuthState.fetchWithAuth.mockReset();
+    mockAuthState.fetchWithAuth.mockResolvedValue(
+      new Response(JSON.stringify({ items: [], next_cursor: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
   });
 
   it("shows Cannot reach the server with Retry instead of login form on bootstrap outage", async () => {

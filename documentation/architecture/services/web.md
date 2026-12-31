@@ -14,9 +14,9 @@ Read this when you want to know what the present web client can do and which ser
 | Route | For | Content | From |
 |---|---|---|---|
 | `/login` | everybody | sign-in form (or `"Cannot reach the server"` with Retry on bootstrap outage) | #63 |
-| `/dashboard` | signed-in users | account, connection/sign-out retry banners; quizzes for students; link to the review for staff | #63 to #65 |
-| `/quizzes/{quizId}` | student | window, start or resume | #64 |
-| `/attempts/{attemptId}` | student | questions, timer, saving, submit, result | #64 |
+| `/dashboard` | signed-in users | account, connection/sign-out retry banners; all assigned quizzes sorted open -> upcoming -> closed for students; link to the review for staff | #63 to #65 |
+| `/quizzes/{quizId}` | student | availability window, server-authoritative start or resume | #64 |
+| `/attempts/{attemptId}` | student | questions, server-synced timer, debounced saving, submit dialog with server-confirmed counts, result | #64 |
 | `/risks` | teacher | signals with filters | #65 |
 | `/risks/{riskId}` | teacher | explanation, evidence, confirm or dismiss | #65 |
 
@@ -29,20 +29,31 @@ During local development, the Next.js server proxies `/api/*` to the gateway (`n
 | Prefix | Service | Used for |
 |---|---|---|
 | `/api/auth` | [auth](auth.md) | sign-in, refresh, sign-out |
-| `/api/quizzes` | [quizzes](quizzes.md) | list, start, display time, answers, submit |
+| `/api/quizzes` | [quizzes](quizzes.md) | paginated list, start, display time, debounced answers, submit |
 | `/api/grading` | [grading](grading.md) | signals and review |
 
 The client neither publishes nor consumes events, and it does not call the [event-collector](event-collector.md).
 
 ## Session today
 
-On branch `LMS-45-web-login` (#63):
+On branch `LMS-46-web-quiz-taking` (#64, including #63):
 - The access token is kept strictly in React memory, never in browser storage or cross-tab messages. The refresh token is an `HttpOnly` cookie of `auth`.
 - Proactive refresh runs 60 s before `expires_in` elapses (minimum 10 s). Refresh calls are deduplicated in-tab and serialized across tabs with `navigator.locks.request("examory-refresh", ...)` (falling back to single-tab deduplication with a `console.warn` when Web Locks are unavailable).
 - Only a `401` from `/api/auth/v1/auth/refresh` ends a session. Network errors, `429` and `5xx` keep the signed-in user, retry with exponential backoff honouring `Retry-After`, and show a connection banner with Retry; initial bootstrap outages show `"Cannot reach the server"` with Retry instead of redirecting to `/login`.
-- `fetchWithAuth()` allows at most one refresh per request and records a 5 s cooldown when a retried request is still `401` or refresh fails, preventing refresh loops against always-401 services.
+- `fetchWithAuth()` allows at most one refresh per request and records a 5 s cooldown when a retried request is still `401` or refresh fails; `sessionEpochRef` drops stale in-flight refreshes across sign-in and sign-out.
 - `applySession()` preserves the previous `user` object reference when `id`, `email`, `display_name`, `role`, `status` and `group_id` are unchanged.
 - Sign-out clears the session only after `/api/auth/v1/auth/logout` responds `204` (or `401`); on failure the user stays signed in with an error and Retry. Confirmed sign-out broadcasts `{ type: "signed_out" }` (no tokens) over `BroadcastChannel("examory-auth")` so other tabs clear their in-memory session and navigate to `/login`.
+
+## Quiz screen today
+
+On branch `LMS-46-web-quiz-taking` (#64):
+- Countdown anchors strictly to fresh server `remaining_ms` via monotonic `performance.now()` (immune to system clock jumps) and refreshes from the server on `visibilitychange`, `pageshow`, `focus`, and `online`; prop updates on the same `attempt.id` update `remaining_ms`.
+- At zero the client asks the server first; if time remains it updates the timer and continues, otherwise it flushes pending answers, waits up to 1.5 s for running saves, and submits with a stable `Idempotency-Key`.
+- Choices debounce for ~800 ms (`"Not saved yet"`) and flush immediately on question change, opening the submit dialog, `pagehide`/`visibilitychange` hidden, and deadline zero. The last selected checkbox on multi-select questions stays selected with an accessible hint.
+- The submit dialog counts server-confirmed answers, flushes pending/retries failed saves on open, lists unconfirmed questions with jump links, and blocks submit until saved or `"Submit without these answers"` is checked. `AttemptResultView` names any unconfirmed questions instead of claiming all answers were recorded.
+- Background reloads on `/dashboard`, `/quizzes/{quizId}`, and `/attempts/{attemptId}` depend on `user?.id` and `user?.role` and keep loaded content, active question, and unsaved answers on screen with an inline error banner and Retry.
+- `/dashboard` loads all quiz pages via `listAllQuizzes()` (up to 20 pages / 1000 items, preserving partial items on error) and sorts open (newest first) -> upcoming -> closed.
+- `QuizStartCard` keeps `Start attempt` active regardless of browser clock, maps `quiz_not_open` and `quiz_closed`, and resets `isStarting` in `finally`.
 
 ## Configuration that matters
 
@@ -52,13 +63,8 @@ On branch `LMS-45-web-login` (#63):
 
 ## Known defects
 
-- The timer is wrong after leaving the attempt and coming back: a browser test of the review against a mock gateway showed 2:00 on the screen with 107 s left on the server.
-- The submit dialog counts answers on the screen. An answer that failed to save looks saved.
-- Every click is saved at once and the server counts it as a change, which feeds the anomaly model.
-- A failed reload after a token refresh removes the running quiz from the screen.
-- Clearing the last checkbox gets an error, because the server needs at least one option.
 - All requests still pass through the Next.js server in local dev; `gateway/nginx.conf` `location /` and the Compose `web` service wait on `T-008` so the gateway sees real client addresses in shared environments.
-- The quiz list shows the first 20 quizzes, oldest first, and ignores the rest.
+- `listQuizzes` on the server is still oldest-first without a `server_time` field, so the client fetches all pages and falls back to browser `Date.now()` for badge sorting when `server_time` is absent.
 - Evidence from #42 and #48 is not shown correctly.
 - The review pages also have a part for administrators, which the specification does not plan. T-011 removes it.
 - Every page has the browser title of the sign-in page; some text and borders miss the contrast target.

@@ -17,7 +17,7 @@ The team lead copies tasks to YouTrack; an existing YouTrack number is named in 
 | [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | todo | T-001 | L |
 | [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | todo | T-002, T-006, T-007 | M |
 | [T-009](cards/T-009-pr-63-web-login.md) | #63: web login keeps the session through network errors, two tabs and sign-out | Syrym | blocked | T-008 | M |
-| [T-010](cards/T-010-pr-64-quiz-screen.md) | #64: the quiz screen shows the server time and never hides an unsaved answer | Syrym | todo | T-009 | L |
+| [T-010](cards/T-010-pr-64-quiz-screen.md) | #64: the quiz screen shows the server time and never hides an unsaved answer | Syrym | blocked | T-009 | L |
 | [T-011](cards/T-011-pr-65-66-risk-review-a11y.md) | #65 and #66: risk review shows all evidence and the accessibility claims are true | Syrym | todo | T-010 | L |
 | [T-012](cards/T-012-pr-43-courses.md) | #43: courses service compiles on the new core and respects course status | Yerdaulet | todo | T-008 | M |
 | [T-013](cards/T-013-pr-48-text-overlap.md) | #48: text overlap never accuses the author and says what it did not check | Yerdaulet | todo | T-012 | L |

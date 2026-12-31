@@ -52,3 +52,20 @@ Pull request #64, branch `LMS-46-web-quiz-taking`, base `LMS-45-web-login`. Afte
 - Do not send `client.*` events here. The collector arrives with T-023.
 - Do not change how quizzes counts changes, and do not add a course page. T-016 adds it.
 - Do not let the browser decide that time is over without the server.
+
+## Status note (2026-12-30)
+
+Status: **blocked**. All client-side fixes, the `docs/03_architecture/events.md` debounce note, and unit tests are implemented locally on `LMS-46-web-quiz-taking` (merged `LMS-45-web-login` `569a17f` first):
+- Monotonic `performance.now()` timer anchored only to fresh server `remaining_ms` answers; reloads on `visibilitychange`, `pageshow`, `focus`, and `online`; prop updates on the same `attempt.id` adopt new `remaining_ms`; immune to system clock jumps.
+- Auto-submit at zero always queries the server first, continues if time remains, waits up to 1.5 s for running saves (and flushes waiting drafts) if time is over, and refuses to finalize unilaterally on network failure.
+- 800 ms settled-choice debounce with `"Not saved yet"` indicator, immediate flush on question navigation, opening submit dialog, `pagehide`/`visibilitychange` hidden, and deadline zero; `docs/03_architecture/events.md` updated to document that `time_since_shown_ms` includes this delay (pending team review on versioning).
+- Submit dialog counts server-confirmed answers, flushes pending/retries failed saves on open, lists unconfirmed questions with jump buttons, blocks submit until retried successfully or `"Submit without these answers"` is checked; `AttemptResultView` names omitted questions instead of claiming all answers were recorded.
+- Last selected checkbox on multi-select questions stays checked with an accessible hint.
+- Background reloads in `attempts/[attemptId]/page.tsx`, `quizzes/[quizId]/page.tsx`, and `dashboard/page.tsx` depend on `user?.id`/`user?.role` and keep loaded data, active question, and unsaved answers on screen with an inline error banner + Retry.
+- Dashboard loads all assigned quiz pages via `listAllQuizzes()` (with safety page/item caps and partial-error preservation) and sorts open (newest first) -> upcoming -> closed; cleaned up `(LMS-45)`/`(LMS-46)`/`(LMS-47)` labels and raw UUID group/course labels.
+- `QuizStartCard` keeps `Start attempt` active regardless of browser clock, maps `quiz_not_open`/`quiz_closed`, and resets `isStarting` in `finally`; removed `"tracked separately"` note from `quizzes/[quizId]/page.tsx`.
+
+Blocked on:
+- **T-009 / T-008** (`origin/LMS-38-m4-quiz-core`, PR #31) are not merged into `main`, so the live `make m4` student flow (start, leave, return, block network, reconnect, submit, second attempt) and server-sorted quiz list request remain open.
+- **Team contract review:** confirm whether the ~800 ms client debounce note in `docs/03_architecture/events.md` needs a schema version bump.
+- **Pull request / merge:** PR #64 description rewrite, review, and merge wait on T-009/T-008 and user approval.

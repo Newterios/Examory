@@ -1,6 +1,6 @@
 # Examory Web Client
 
-Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Currently implements project setup, login, and token refresh (`LMS-45`) aligned with the `auth` service contract from `LMS-38` (PR #31) and the design tokens in [`../docs/04_uml/prototypes/student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
+Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Implements project setup, login, and token refresh (`LMS-45`) plus the student quiz-taking flow (`LMS-46`) aligned with the `auth` and `quizzes` service contracts from `LMS-38` (PR #31) and the design tokens in [`../docs/04_uml/prototypes/student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
 
 ## Requirements
 
@@ -38,6 +38,13 @@ Next.js (App Router, TypeScript, Tailwind CSS) web client for Examory. Currently
 
 `web/Dockerfile` builds a multi-stage, non-root (`nextjs`, uid `1001`) standalone Next.js image (`output: "standalone"` in `next.config.ts`). Wiring `web` into `docker-compose.yml` and adding `location /` (with its own security headers) in `gateway/nginx.conf` so nginx forwards `/api` straight to the backend services is blocked until `T-008` merges.
 
+## Routes
+
+- `/login` — sign-in form with RFC 9457 error handling.
+- `/dashboard` — account summary and, for students, the list of assigned quizzes.
+- `/quizzes/[quizId]` — quiz details, `Asia/Almaty` availability window, and Start / Resume attempt actions.
+- `/attempts/[attemptId]` — timed quiz runner (server-synced countdown, `shown` tracking, serialized answer saving with retry, submit confirmation dialog with `Idempotency-Key`, and finalized result view).
+
 ## Auth Contract & Token Refresh
 
 All requests target `/api/auth/*`:
@@ -57,6 +64,20 @@ Token refresh and sign-out behavior:
 - **401 retry limit:** `fetchWithAuth()` allows at most one refresh per request (excluding `/api/auth/v1/auth/*`). If the retried request is still `401` (or refresh fails), it returns that `401` response and pauses further refresh attempts for 5 seconds so an always-401 service cannot loop.
 - **Stable user object:** `applySession()` preserves the previous `user` object reference when `id`, `email`, `display_name`, `role`, `status`, and `group_id` are unchanged.
 - **Confirmed and cross-tab sign-out:** sign-out clears the session only after `/api/auth/v1/auth/logout` confirms with `204` (or `401` when already expired). On failure, the user remains signed in with an error and Retry button. On confirmation, `{ type: "signed_out" }` (no tokens) is sent over `BroadcastChannel("examory-auth")` so other tabs clear their in-memory session and navigate to `/login`.
+
+## Quizzes Contract (`LMS-46`)
+
+All quiz requests run through `fetchWithAuth()` against `/api/quizzes/*` (proxied to `quizzes` via the gateway):
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/quizzes/v1/quizzes` | List published quizzes assigned to the student's group |
+| `GET` | `/api/quizzes/v1/quizzes/{quizId}` | Fetch quiz summary, `attempts_used`, and `active_attempt_id` |
+| `POST` | `/api/quizzes/v1/quizzes/{quizId}/attempts` | Start a new authorized attempt |
+| `GET` | `/api/quizzes/v1/attempts/{attemptId}` | Load attempt questions, current selections, and server `remaining_ms` |
+| `POST` | `/api/quizzes/v1/attempts/{attemptId}/questions/{questionId}/shown` | Record first display time (server clock) |
+| `PUT` | `/api/quizzes/v1/attempts/{attemptId}/answers/{questionId}` | Save `{selected_option_ids}` (awaits `shown`; retries once on `409 question_not_shown`) |
+| `POST` | `/api/quizzes/v1/attempts/{attemptId}/submit` | Finalize attempt with a stable `Idempotency-Key` header |
 
 ## Design Tokens
 
