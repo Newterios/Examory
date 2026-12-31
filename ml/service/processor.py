@@ -7,14 +7,19 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
+import psycopg
+
 from .schema import EventValidator
 from .scoring import Outcome, Scorer
-from .store import OutboxRow, Store
+from .store import OutboxRow, Pending, Store
 from .watermark import is_ready
 
 RISK_TOPIC = "ai.risk"
 QUIZ_TYPES = {"quiz.started", "quiz.answered", "quiz.submitted"}
 MAX_EVENT_BYTES = 64 * 1024
+MAX_SYNCHRONOUS_WITH = 500
+RETRY_BASE_SECONDS = 5
+RETRY_MAX_SECONDS = 300
 
 log = logging.getLogger("anomaly.processor")
 
@@ -64,11 +69,17 @@ class Processor:
         errors = self.validator.errors(env)
         if errors:
             return self._reject("schema: " + "; ".join(errors[:3]), env)
+        if env["event_type"] == "quiz.submitted" and not env["context"].get("group_id"):
+            return self._reject("missing context.group_id", env)
         try:
             occurred = parse_time(env["occurred_at"])
         except ValueError:
             return self._reject("bad occurred_at", env)
-        if self.store.add_event(env, occurred):
+        try:
+            inserted = self.store.add_event(env, occurred)
+        except (psycopg.errors.DataError, psycopg.errors.IntegrityError) as exc:
+            return self._reject(f"db {type(exc).__name__}", env)
+        if inserted:
             self.stats.stored += 1
             return "stored"
         self.stats.duplicates += 1
@@ -82,25 +93,48 @@ class Processor:
         return "rejected"
 
     def score_ready(self, limit: int = 50) -> int:
-        """Score every pending attempt whose watermark condition holds."""
-        watermark, now = self.store.watermark(), self.store.now()
+        """Score every pending attempt whose processing-time readiness holds."""
+        now = self.store.now()
         done = 0
         for p in self.store.pending(limit):
-            readiness = is_ready(p.submitted_at, watermark, p.received_at, now, self.lateness)
+            readiness = is_ready(p.submitted_at, None, p.received_at, now, self.lateness)
             if not readiness.ready:
                 continue
             try:
-                outcome = self.scorer.score(p.attempt_id, self.store.cohort_events(p.group_id, p.quiz_id))
-            except Exception as exc:
-                log.exception("scoring failed", extra={"attempt_id": p.attempt_id})
-                outcome = Outcome("not_scorable", reason=f"scoring error: {type(exc).__name__}")
+                cohort = self.store.cohort_events(p.group_id, p.quiz_id)
+                outcome = self.scorer.score(p.attempt_id, cohort)
+            except psycopg.OperationalError as exc:
+                self._defer(p, now, exc)
+                log.warning("temporary database error; attempt deferred",
+                            extra={"attempt_id": p.attempt_id, "error_type": type(exc).__name__, "tries": p.tries + 1})
+                continue
+            except psycopg.Error:  # concerns every attempt: stop, the container starts again
+                raise
+            except (ValueError, TypeError, KeyError, LookupError, ArithmeticError) as exc:
+                err_type = type(exc).__name__
+                log.warning("scoring failed", extra={"attempt_id": p.attempt_id, "error_type": err_type})
+                outcome = Outcome("not_scorable", reason=f"scoring error: {err_type}")
+            except Exception as exc:  # a defect of our code: keep the attempt, go on with the others
+                self._defer(p, now, exc)
+                log.exception("unexpected scoring error; attempt deferred",
+                              extra={"attempt_id": p.attempt_id, "error_type": type(exc).__name__, "tries": p.tries + 1})
+                continue
             self._finish(p.attempt_id, outcome, readiness.reason)
             done += 1
         return done
 
+    def _defer(self, p: Pending, now: datetime, exc: Exception) -> None:
+        delay = timedelta(seconds=min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** min(p.tries, 6))))
+        self.store.defer(p.attempt_id, now + delay, type(exc).__name__)
+
     def _finish(self, attempt_id: str, outcome: Outcome, why: str) -> None:
         outbox, event_id = None, None
         if outcome.event is not None:
+            features = outcome.event.get("payload", {}).get("evidence", {}).get("features")
+            if isinstance(features, dict) and isinstance(features.get("synchronous_with"), list):
+                ordered = sorted(set(features["synchronous_with"]))
+                features["synchronous_count"] = len(ordered)
+                features["synchronous_with"] = ordered[:MAX_SYNCHRONOUS_WITH]
             errors = self.validator.errors(outcome.event)
             if errors:  # never publish an event that violates the contract
                 outcome = Outcome("not_scorable", outcome.raw_score, outcome.level,

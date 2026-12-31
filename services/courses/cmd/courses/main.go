@@ -4,6 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
 	courseshttp "github.com/Newterios/Examory/services/courses/internal/adapters/http"
 	"github.com/Newterios/Examory/services/courses/internal/adapters/postgres"
 	"github.com/Newterios/Examory/services/platform/authn"
@@ -14,10 +19,7 @@ import (
 	"github.com/Newterios/Examory/services/platform/logging"
 	"github.com/Newterios/Examory/services/platform/migrate"
 	"github.com/Newterios/Examory/services/platform/outbox"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
+	"github.com/Newterios/Examory/services/platform/ratelimit"
 )
 
 func main() {
@@ -32,6 +34,7 @@ func main() {
 		os.Exit(1)
 	}
 }
+
 func run() error {
 	cfg := config.New(os.LookupEnv)
 	url := cfg.Secret("COURSES_DATABASE_URL")
@@ -46,11 +49,16 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	log := logging.New(os.Stdout, "courses", "info")
-	pool, err := db.Open(ctx, db.Config{URL: url, ApplicationName: "courses"})
+	pool, err := db.Open(ctx, db.Config{URL: url, ApplicationName: "courses", MaxConns: 16})
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+	internalPool, err := db.Open(ctx, db.Config{URL: url, ApplicationName: "courses-internal", MaxConns: 4})
+	if err != nil {
+		return err
+	}
+	defer internalPool.Close()
 	if err = migrate.Up(ctx, pool, log, postgres.Migrations()...); err != nil {
 		return err
 	}
@@ -68,8 +76,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	httpx.RegisterHealth(engine, log, map[string]httpx.CheckFunc{"postgres": pool.Ping, "jwks": keys.Ready})
-	courseshttp.Handler{Store: postgres.New(pool), Logger: log}.Register(engine, httpx.Authenticate(v), token)
+	httpx.RegisterHealth(engine, log, map[string]httpx.CheckFunc{
+		"postgres":          pool.Ping,
+		"postgres_internal": internalPool.Ping,
+		"jwks":              keys.Ready,
+	})
+	courseshttp.Handler{
+		Store:   postgres.NewWithInternal(pool, internalPool),
+		Logger:  log,
+		Limiter: ratelimit.NewMemory(nil),
+	}.Register(engine, httpx.Authenticate(v), token)
 	relay := outbox.NewRelay(pool, pub, log, outbox.RelayConfig{})
 	done := make(chan struct{})
 	go func() { defer close(done); _ = relay.Run(ctx) }()

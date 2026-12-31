@@ -5,7 +5,7 @@
 
 # Latest Go 1.26 patch at the time of writing (Go 1.25 is out of support and
 # has unfixed stdlib CVEs, see README). Pin by digest for releases.
-FROM golang:1.26.11-alpine3.24 AS build
+FROM golang:1.26.12-alpine3.24 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 WORKDIR /src
 COPY platform/go.mod platform/go.sum ./platform/

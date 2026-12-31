@@ -13,28 +13,49 @@ This service consumes `lms.quizzes` and stores the raw quiz events once each, in
 
 ## Flow
 
-1. **Ingest.** A record on `lms.quizzes` is parsed and validated against `docs/03_architecture/schemas` (envelope plus `quiz.*` v1). Invalid records are logged (event id, type and reason, never the payload) and acknowledged. Valid ones are inserted into `quiz_events` with `ON CONFLICT (event_id) DO NOTHING`. A `quiz.submitted` also creates a `pending` row in `attempts`. The Kafka offset is stored only after the DB commit (at-least-once delivery, idempotent storage).
-2. **Watermark** (`watermark.py`). Peer features compare an attempt with peers whose submissions lie within ±5 s of event time, so an attempt becomes ready when either condition holds:
-   - the event-time watermark (latest stored `occurred_at`) reaches `submitted_at + 5 s`;
-   - or, for quiet streams and lagging partitions, `ANOMALY_LATENESS_SECONDS` (default 5) of processing time have passed after `submitted_at + 5 s` was received.
+1. **Ingest.** A record on `lms.quizzes` is parsed and validated against `docs/03_architecture/schemas` (envelope plus `quiz.*` v1). Invalid records and `quiz.submitted` events without `context.group_id` are logged (event id, type and reason, never the payload) and acknowledged; database data/integrity errors are rejected in the same way so a malformed record never loops forever. Valid records are inserted into `quiz_events` with `ON CONFLICT (event_id) DO NOTHING`. A `quiz.submitted` also creates a `pending` row in `attempts`. The Kafka offset is stored only after the DB commit (at-least-once delivery, idempotent storage).
+2. **Readiness** (`watermark.py`). Peer features compare an attempt with peers whose submissions lie within ±5 s of event time. Readiness is governed strictly by processing time: an attempt becomes ready once `received_at + 5 s + ANOMALY_LATENESS_SECONDS` (default `8`) has passed. There is no global event-time watermark across groups, so another group's event (even with a future timestamp) cannot release an attempt before its own peers arrive. The 8 s default covers server-side timeouts arriving up to 7 s late (2 s grace + 5 s sweeper).
 
-   Limitation: this is a global watermark, not a per-partition one. A peer submission delayed by more than the lateness bound is missed.
+   Limitation: attempts are scored once; a peer delayed beyond `5 s + ANOMALY_LATENESS_SECONDS` does not trigger re-scoring.
 3. **Score** (`scoring.py`).
    - The cohort is every stored attempt with the same group and quiz, which also covers the student's earlier attempts (score-delta history).
-   - Events are written in the generator CSV layout and passed to `features.read_attempts` as a file-like object, then to `build_features` with the artifact's reference and to `train.score_model` with the `iforest` model.
-   - Before scoring, each attempt is checked on its own. Attempts the frozen reader rejects are excluded from the cohort; if the target is one of them, it is recorded as `not_scorable` with the reason.
+   - **Deadline and crowd guard (T-007).** Before calling frozen `build_features`, the scorer selects peers:
+     - If the target ended with `reason = timed_out`, within 600 s of `deadline_at` (or after it), or in a crowd of ≥3 distinct students of the same cohort+variant submitting within ±5 s, only the student's own attempts are passed to `build_features`. Score-delta history stays intact, peer features are zero, `synchronous_with` is `[]`, and any produced signal records `evidence.features.peer_comparison` (`skipped_timed_out`, `skipped_near_deadline`, or `skipped_crowd`).
+     - Otherwise, the student's own attempts and peers that did not end on timeout or near their deadline are passed. Legacy events without `deadline_at` use `reason` and the crowd rule only.
+   - Temporary database errors (`psycopg.OperationalError`, including statement and lock timeouts) keep the attempt `pending` with exponential backoff (`tries`, `retry_at`, `last_error`) instead of marking it `not_scorable`; `pending()` skips rows whose `retry_at` is in the future. Data errors mark `not_scorable` and log only `error_type`. An unexpected error, which means a defect of our code, defers only that attempt in the same way and logs an error, so the other attempts are scored and this one is scored after the repair. Other database errors, for example a missing table, stop the process.
 4. **Emit.**
-   - A raw score ≥ the medium threshold yields `to_risk_event.risk_event(...)`, unchanged except for the risk id. Severity is medium/high per the artifact thresholds, and the explanation is the frozen list of marginal outliers.
+   - A raw score ≥ the medium threshold yields `to_risk_event.risk_event(...)`, unchanged except for the risk id and T-007 evidence fields. Severity is medium/high per the artifact thresholds, and the explanation is the frozen list of marginal outliers.
    - `risk_id` is replaced by a deterministic UUIDv5 of model name, artifact version and attempt id, so re-processing can never create a second signal.
+   - Before schema validation, `evidence.features.synchronous_with` is deduplicated, sorted lexicographically and capped at 500 ids, with the full count stored in `evidence.features.synchronous_count`.
    - The event is validated against `risk.behavior_anomaly.v1.schema.json` and stored in `risk_outbox` in the same transaction that marks the attempt `flagged`. Below the threshold the attempt is marked `scored` (level `low`) and no event is published (events.md: absence of a risk is not evidence of integrity).
 5. **Publish.** Outbox rows go to `ai.risk` through an idempotent producer (acks=all), keyed by the target attempt id, and are marked once the broker acknowledges them. On a crash the same bytes, with the same `event_id`, are re-sent; grading deduplicates by `event_id` and `risk_id`.
+
+### Deployment order
+
+`anomaly-scorer` validates incoming events with `additionalProperties: false` and rejects unknown payload fields. Always deploy and start the updated `anomaly-scorer` (with the new `quiz.submitted.v1.schema.json` accepting `deadline_at`) **before** deploying `quizzes` with `deadline_at` enabled.
+
+### Synthetic deadline measurement (T-007)
+
+All numbers below are **synthetic** (project generator, fixed seeds: train 300 students seed 42, honest 400 students × 3 attempts seed 101, shift seed 7, collusion 400 students seed 102) and make no claim about real students. Reproduced with `python -m ml.service.deadline_eval` using `near_deadline = 600 s` and `crowd_min = 3` distinct students in ±5 s:
+
+| Scenario (400 honest final attempts, synthetic) | Baseline (no guard) | Guarded (with `deadline_at`) | Guarded (no `deadline_at`) |
+|---|---:|---:|---:|
+| `as_generated` | 36/400 | 34/400 | 34/400 |
+| `common_end` | 380/400 | 3/400 | 3/400 |
+| `auto_submit_0_1.5s` | 380/400 | 3/400 | 3/400 |
+| `spread_1m` | 324/400 | 3/400 | 33/400 |
+| `spread_2m` | 240/400 | 3/400 | 85/400 |
+| `spread_5m` | 137/400 | 3/400 | 92/400 |
+| `spread_10m` | 74/400 | 3/400 | 58/400 |
+
+**What is lost (synthetic):** on the collusion benchmark (36 generated synchronous collusion attempts), **32/36** are flagged away from the deadline and **0/36** when submitting within 10 minutes of `deadline_at` (**32/36 lost**), because peer comparison is skipped near the deadline.
 
 ### Input contract of the frozen pipeline v1
 
 `read_attempts` was written for the synthetic generator. Live attempts are scorable only if all of the following hold:
 - every question is answered;
 - each question is worth exactly 1 point, so `max_score` equals the number of questions;
-- the payload keys are exactly the v1 sets. The additive `quiz.submitted.reason` field is dropped before scoring.
+- the payload keys are exactly the v1 sets. The additive `quiz.submitted.reason` and `quiz.submitted.deadline_at` fields are dropped before scoring.
 
 Attempts that break these rules are recorded as `not_scorable` and never crash the batch. Event timestamps must agree with `duration_ms` to the millisecond; the quizzes service guarantees this by truncating its clock to milliseconds.
 
@@ -47,7 +68,7 @@ Attempts that break these rules are recorded as `not_scorable` and never crash t
 | `ANOMALY_DATABASE_URL` | — (required, secret) | role `anomaly_svc`, database `anomaly` (tables are created at start under an advisory lock) |
 | `ANOMALY_KAFKA_BROKERS` | — (required) | |
 | `ANOMALY_CONSUMER_GROUP` | `anomaly-scorer` | |
-| `ANOMALY_LATENESS_SECONDS` | `5` | processing-time bound of the watermark fallback |
+| `ANOMALY_LATENESS_SECONDS` | `8` | processing-time lateness bound after `received_at + 5 s` (covers 2 s grace + 5 s sweeper) |
 | `ANOMALY_SCHEMA_DIR` | found from the repository | `/app/schemas` in the image |
 | `ANOMALY_HEALTH_PORT` | `8081` | `GET /healthz` returns 200 while the main loop is alive (not published to the host) |
 | `ANOMALY_LOG_LEVEL` | `INFO` | JSON logs; payloads, answers and secrets are never logged |
@@ -85,7 +106,10 @@ The unit tests (`ml/service/tests/test_service.py`, run with `python -m unittest
 
 ## Known limitations
 
-- A global watermark plus a lateness bound, not a per-partition watermark. Attempts are scored once; late peers do not trigger re-scoring.
+- Attempts are scored once after `received_at + 5 s + ANOMALY_LATENESS_SECONDS`; late peers arriving after that window do not trigger re-scoring.
+- Synchronous collusion finishing within 10 minutes of `deadline_at` is not flagged by peer comparison (32/36 lost in the synthetic measurement above).
+- A quiz with a time limit of 10 minutes or less has no peer comparison at all, because every attempt ends near its deadline.
+- Three or more students of one group and variant who submit within 5 s count as a crowd. A group of three who work together is therefore not compared, also far from the deadline. How many such groups are missed is not measured: the generator makes pairs only. The features of the attempt itself, for example answer times, are still scored in both cases.
 - Only 1-point, fully answered quizzes are scorable (frozen pipeline v1).
 - The demo model is trained on synthetic generator data. Item timing references do not exist for live quiz ids, so the global fast-answer threshold is used.
 - The score is a relative ranking, not a probability (events.md §4). The model has not been validated on real students.

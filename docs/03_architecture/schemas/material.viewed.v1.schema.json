@@ -30,8 +30,8 @@
           "$ref": "envelope.schema.json#/$defs/id"
         },
         "view_duration_ms": {
-          "type": "integer",
-          "minimum": 0
+          "$ref": "envelope.schema.json#/$defs/non_negative_ms",
+          "maximum": 86400000
         },
         "completed": {
           "type": "boolean"

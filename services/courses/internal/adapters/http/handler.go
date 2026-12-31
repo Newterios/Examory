@@ -4,23 +4,31 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
 	"github.com/Newterios/Examory/services/courses/internal/app"
 	"github.com/Newterios/Examory/services/courses/internal/domain"
 	"github.com/Newterios/Examory/services/platform/authn"
 	"github.com/Newterios/Examory/services/platform/httpx"
 	"github.com/Newterios/Examory/services/platform/ids"
-	"github.com/gin-gonic/gin"
-	"log/slog"
-	"net/http"
+	"github.com/Newterios/Examory/services/platform/ratelimit"
 )
 
 type Handler struct {
-	Store  app.Store
-	Logger *slog.Logger
+	Store   app.Store
+	Logger  *slog.Logger
+	Limiter ratelimit.Limiter
 }
 
 func (h Handler) Register(e *gin.Engine, authenticate gin.HandlerFunc, internalToken string) {
 	v := e.Group("/v1/courses", authenticate)
+	if h.Limiter != nil {
+		v.Use(httpx.RateLimit(h.Limiter, h.Logger, "courses_api", 120, time.Minute, httpx.BySubject))
+	}
 	v.GET("", h.list)
 	v.GET("/:id", h.get)
 	staff := v.Group("", httpx.RequireRoles(authn.RoleTeacher, authn.RoleAdmin))
@@ -31,7 +39,12 @@ func (h Handler) Register(e *gin.Engine, authenticate gin.HandlerFunc, internalT
 		admin.PUT("/:id/"+path+"/:member", h.assign(kind, true))
 		admin.DELETE("/:id/"+path+"/:member", h.assign(kind, false))
 	}
-	v.POST("/:id/materials/:material/views", httpx.RequireRoles(authn.RoleStudent), h.view)
+	viewHandlers := []gin.HandlerFunc{httpx.RequireRoles(authn.RoleStudent)}
+	if h.Limiter != nil {
+		viewHandlers = append(viewHandlers, httpx.RateLimit(h.Limiter, h.Logger, "courses_view", 60, time.Minute, httpx.BySubject))
+	}
+	viewHandlers = append(viewHandlers, h.view)
+	v.POST("/:id/materials/:material/views", viewHandlers...)
 	internal := e.Group("/internal/v1", func(c *gin.Context) {
 		got := sha256.Sum256([]byte(c.GetHeader("Authorization")))
 		want := sha256.Sum256([]byte("Bearer " + internalToken))
@@ -44,6 +57,7 @@ func (h Handler) Register(e *gin.Engine, authenticate gin.HandlerFunc, internalT
 	internal.GET("/access", h.access)
 	internal.GET("/teacher-courses", h.teacherCourses)
 }
+
 func (h Handler) fail(c *gin.Context, err error) bool {
 	switch {
 	case err == nil:
@@ -61,6 +75,7 @@ func (h Handler) fail(c *gin.Context, err error) bool {
 	}
 	return true
 }
+
 func (h Handler) create(c *gin.Context) {
 	var in struct {
 		Title string `json:"title"`
@@ -74,6 +89,7 @@ func (h Handler) create(c *gin.Context) {
 		c.JSON(201, course)
 	}
 }
+
 func (h Handler) list(c *gin.Context) {
 	n, cur, ok := httpx.Page(c, 20)
 	if !ok {
@@ -91,6 +107,7 @@ func (h Handler) list(c *gin.Context) {
 	}
 	c.JSON(200, gin.H{"items": rows, "next_cursor": next})
 }
+
 func (h Handler) get(c *gin.Context) {
 	id, ok := httpx.PathID(c, "id")
 	if !ok {
@@ -102,6 +119,7 @@ func (h Handler) get(c *gin.Context) {
 		c.JSON(200, course)
 	}
 }
+
 func (h Handler) update(c *gin.Context) {
 	id, ok := httpx.PathID(c, "id")
 	if !ok {
@@ -117,6 +135,7 @@ func (h Handler) update(c *gin.Context) {
 		c.JSON(200, course)
 	}
 }
+
 func (h Handler) assign(kind string, add bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		cid, ok := httpx.PathID(c, "id")
@@ -133,6 +152,7 @@ func (h Handler) assign(kind string, add bool) gin.HandlerFunc {
 		}
 	}
 }
+
 func (h Handler) view(c *gin.Context) {
 	cid, ok := httpx.PathID(c, "id")
 	if !ok {
@@ -149,7 +169,7 @@ func (h Handler) view(c *gin.Context) {
 	if !httpx.BindJSON(c, &in, 1024) {
 		return
 	}
-	if in.Duration == nil || in.Completed == nil {
+	if in.Duration == nil || in.Completed == nil || *in.Duration < 0 || *in.Duration > domain.MaxViewDurationMs {
 		h.fail(c, domain.ErrInvalid)
 		return
 	}
@@ -159,6 +179,7 @@ func (h Handler) view(c *gin.Context) {
 		c.JSON(200, gin.H{"completed": completed})
 	}
 }
+
 func (h Handler) access(c *gin.Context) {
 	cid, t, g := c.Query("course_id"), c.Query("teacher_id"), c.Query("group_id")
 	if !ids.Valid(cid) || (t == "") == (g == "") {
@@ -173,19 +194,20 @@ func (h Handler) access(c *gin.Context) {
 		h.fail(c, domain.ErrInvalid)
 		return
 	}
-	ok, err := h.Store.Access(c.Request.Context(), cid, kind, id)
+	dec, err := h.Store.Access(c.Request.Context(), cid, kind, id)
 	if !h.fail(c, err) {
-		c.JSON(200, gin.H{"allowed": ok})
+		c.JSON(200, dec)
 	}
 }
+
 func (h Handler) teacherCourses(c *gin.Context) {
 	t := c.Query("teacher_id")
 	if !ids.Valid(t) {
 		h.fail(c, domain.ErrInvalid)
 		return
 	}
-	courses, err := h.Store.TeacherCourses(c.Request.Context(), t)
+	idsOut, err := h.Store.TeacherCourses(c.Request.Context(), t)
 	if !h.fail(c, err) {
-		c.JSON(200, gin.H{"course_ids": courses})
+		c.JSON(200, gin.H{"course_ids": idsOut})
 	}
 }

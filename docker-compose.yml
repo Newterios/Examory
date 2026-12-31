@@ -270,7 +270,7 @@ services:
       ANOMALY_KAFKA_BROKERS: kafka:19092
       ANOMALY_MODEL_PATH: /model/model.pkl
       ANOMALY_MODEL_SHA256: ${ANOMALY_MODEL_SHA256:-}
-      ANOMALY_LATENESS_SECONDS: "5"
+      ANOMALY_LATENESS_SECONDS: "8"
     volumes:
       - ./ml/service/model:/model:ro
     tmpfs:

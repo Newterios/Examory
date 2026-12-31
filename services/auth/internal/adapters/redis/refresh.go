@@ -3,7 +3,7 @@
 //
 // Keys (prefix "auth:"):
 //
-//	rt:<digest>  hash {fam, uid, used}         TTL = token TTL (7d)
+//	rt:<digest>  hash {fam, uid, used, next}         TTL = token TTL (7d)
 //	rf:<family>  hash {uid, created, revoked}  TTL = family max age (30d)
 //	ru:<user>    set of family ids             TTL = family max age
 //	lf:<acct>    failure counter                TTL = failure window
@@ -77,9 +77,12 @@ func (s *RefreshStore) Create(ctx context.Context, userID, familyID, tokenHash s
 }
 
 // rotateScript: KEYS[1]=old token, KEYS[2]=new token; ARGV: family prefix,
-// now ms, family max age ms, token ttl ms.
+// now ms, family max age ms, token ttl ms. A consumed token remembers its
+// successor: the Redis client repeats a script whose reply was lost, and such
+// a repeated call must not look like reuse. It is no grace period, because the
+// successor is random and only the same call knows it.
 var rotateScript = redis.NewScript(`
-local v = redis.call('HMGET', KEYS[1], 'fam', 'uid', 'used')
+local v = redis.call('HMGET', KEYS[1], 'fam', 'uid', 'used', 'next')
 local fam, uid, used = v[1], v[2], v[3]
 if not fam then return {'invalid', '', ''} end
 local fkey = ARGV[1] .. fam
@@ -88,20 +91,42 @@ local revoked, created = f[1], f[2]
 if not revoked then return {'invalid', uid, fam} end
 if revoked == '1' then return {'revoked', uid, fam} end
 if used == '1' then
+  if v[4] == KEYS[2] then return {'ok', uid, fam} end
   redis.call('HSET', fkey, 'revoked', '1')
   return {'reused', uid, fam}
 end
 if tonumber(ARGV[2]) - tonumber(created) > tonumber(ARGV[3]) then return {'invalid', uid, fam} end
-redis.call('HSET', KEYS[1], 'used', '1')
+redis.call('HSET', KEYS[1], 'used', '1', 'next', KEYS[2])
 redis.call('HSET', KEYS[2], 'fam', fam, 'uid', uid, 'used', '0')
 redis.call('PEXPIRE', KEYS[2], ARGV[4])
 return {'ok', uid, fam}
 `)
 
+// lookupScript is the read-only half of rotateScript.
+var lookupScript = redis.NewScript(`
+local v = redis.call('HMGET', KEYS[1], 'fam', 'uid', 'used')
+local fam, uid, used = v[1], v[2], v[3]
+if not fam then return {'invalid', '', ''} end
+local revoked = redis.call('HGET', ARGV[1] .. fam, 'revoked')
+if not revoked then return {'invalid', uid, fam} end
+if revoked == '1' then return {'revoked', uid, fam} end
+if used == '1' then return {'reused', uid, fam} end
+return {'ok', uid, fam}
+`)
+
+// Lookup implements app.RefreshStore.
+func (s *RefreshStore) Lookup(ctx context.Context, tokenHash string) (app.RefreshResult, error) {
+	return refreshResult(lookupScript.Run(ctx, s.c, []string{s.tk(tokenHash)}, s.prefix+"rf:").Result())
+}
+
 // Rotate implements app.RefreshStore.
 func (s *RefreshStore) Rotate(ctx context.Context, oldHash, newHash string, now time.Time) (app.RefreshResult, error) {
-	v, err := rotateScript.Run(ctx, s.c, []string{s.tk(oldHash), s.tk(newHash)},
-		s.prefix+"rf:", now.UnixMilli(), ms(s.maxAge), ms(s.tokenTTL)).Result()
+	return refreshResult(rotateScript.Run(ctx, s.c, []string{s.tk(oldHash), s.tk(newHash)},
+		s.prefix+"rf:", now.UnixMilli(), ms(s.maxAge), ms(s.tokenTTL)).Result())
+}
+
+// refreshResult decodes the {outcome, user, family} answer of a script.
+func refreshResult(v any, err error) (app.RefreshResult, error) {
 	if err != nil {
 		return app.RefreshResult{}, err
 	}

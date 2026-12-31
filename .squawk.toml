@@ -1,0 +1,11 @@
+# Squawk 2.77.0, run by .github/workflows/supply-chain.yml.
+# services/platform/migrate runs each file in one transaction, so a file that
+# fails leaves nothing behind and can run again.
+assume_in_transaction = true
+pg_version = "16.0"
+excluded_rules = [
+    # services/platform/db.Open sets lock_timeout and statement_timeout on every
+    # connection, and the migrator uses that pool. A file does not repeat them.
+    "require-lock-timeout",
+    "require-statement-timeout",
+]

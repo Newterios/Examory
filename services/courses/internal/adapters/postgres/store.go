@@ -8,6 +8,9 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/Newterios/Examory/services/courses/internal/domain"
 	"github.com/Newterios/Examory/services/platform/authn"
 	"github.com/Newterios/Examory/services/platform/db"
@@ -15,8 +18,6 @@ import (
 	"github.com/Newterios/Examory/services/platform/ids"
 	"github.com/Newterios/Examory/services/platform/migrate"
 	"github.com/Newterios/Examory/services/platform/outbox"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 //go:embed migrations/*.sql
@@ -30,11 +31,22 @@ func Migrations() []migrate.Set {
 	return []migrate.Set{outbox.Migrations(), {Name: "courses", FS: sub}}
 }
 
-type Store struct{ pool *pgxpool.Pool }
+type Store struct {
+	pool     *pgxpool.Pool
+	internal *pgxpool.Pool
+}
 
-func New(pool *pgxpool.Pool) *Store { return &Store{pool} }
+func New(pool *pgxpool.Pool) *Store { return NewWithInternal(pool, pool) }
+
+func NewWithInternal(pool, internal *pgxpool.Pool) *Store {
+	if internal == nil {
+		internal = pool
+	}
+	return &Store{pool: pool, internal: internal}
+}
 
 const fields = "c.id::text,c.title,c.status,c.revision,c.modules"
+const summaryFields = "c.id::text,c.title,c.status,c.revision"
 const visibility = `($1='admin' OR ($1='teacher' AND EXISTS(SELECT 1 FROM course_members m WHERE m.course_id=c.id AND m.kind='teacher' AND m.member_id=NULLIF($2,'')::uuid))
  OR ($1='student' AND c.status='published' AND EXISTS(SELECT 1 FROM course_members m WHERE m.course_id=c.id AND m.kind='group' AND m.member_id=NULLIF($3,'')::uuid)))`
 
@@ -46,16 +58,19 @@ func scan(row pgx.Row) (domain.Course, error) {
 	}
 	return c, err
 }
-func emit(ctx context.Context, tx pgx.Tx, p authn.Principal, cid, kind string, payload any) error {
+
+func emit(ctx context.Context, tx pgx.Tx, p authn.Principal, cid, key, kind string, payload any) error {
 	env, err := events.New(kind, 1, "courses", events.Actor{UserID: p.UserID, Role: string(p.Role)}, events.Context{CourseID: events.Ptr(cid), GroupID: events.Ptr(p.GroupID)}, payload, time.Now())
 	if err != nil {
 		return err
 	}
-	return outbox.Enqueue(ctx, tx, events.TopicCourses, cid, env)
+	return outbox.Enqueue(ctx, tx, events.TopicCourses, key, env)
 }
+
 func changed(ctx context.Context, tx pgx.Tx, p authn.Principal, c domain.Course, kind string) error {
-	return emit(ctx, tx, p, c.ID, kind, map[string]any{"course_id": c.ID, "status": c.Status, "revision": c.Revision})
+	return emit(ctx, tx, p, c.ID, c.ID, kind, map[string]any{"course_id": c.ID, "status": c.Status, "revision": c.Revision})
 }
+
 func (s *Store) Create(ctx context.Context, p authn.Principal, title string) (domain.Course, error) {
 	c := domain.Course{ID: ids.NewV7(), Title: title, Revision: 1, Status: "draft", Modules: []domain.Module{}}
 	if !p.Is(authn.RoleTeacher, authn.RoleAdmin) {
@@ -77,25 +92,24 @@ func (s *Store) Create(ctx context.Context, p authn.Principal, title string) (do
 	})
 	return c, err
 }
-func (s *Store) List(ctx context.Context, p authn.Principal, cursor string, n int) ([]domain.Course, error) {
-	rows, err := s.pool.Query(ctx, "SELECT "+fields+" FROM courses c WHERE "+visibility+" AND (NULLIF($4,'')::uuid IS NULL OR c.id>NULLIF($4,'')::uuid) ORDER BY c.id LIMIT $5", string(p.Role), p.UserID, p.GroupID, cursor, n)
+
+func (s *Store) List(ctx context.Context, p authn.Principal, cursor string, n int) ([]domain.CourseSummary, error) {
+	rows, err := s.pool.Query(ctx, "SELECT "+summaryFields+" FROM courses c WHERE "+visibility+" AND (NULLIF($4,'')::uuid IS NULL OR c.id>NULLIF($4,'')::uuid) ORDER BY c.id LIMIT $5", string(p.Role), p.UserID, p.GroupID, cursor, n)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	res := []domain.Course{}
+	res := []domain.CourseSummary{}
 	for rows.Next() {
-		c, err := scan(rows)
-		if err != nil {
+		var c domain.CourseSummary
+		if err := rows.Scan(&c.ID, &c.Title, &c.Status, &c.Revision); err != nil {
 			return nil, err
-		}
-		if p.Role == authn.RoleStudent {
-			c = c.Published()
 		}
 		res = append(res, c)
 	}
 	return res, rows.Err()
 }
+
 func (s *Store) Get(ctx context.Context, p authn.Principal, id string) (domain.Course, error) {
 	c, err := scan(s.pool.QueryRow(ctx, "SELECT "+fields+" FROM courses c WHERE "+visibility+" AND c.id=$4", string(p.Role), p.UserID, p.GroupID, id))
 	if err == nil && p.Role == authn.RoleStudent {
@@ -103,6 +117,7 @@ func (s *Store) Get(ctx context.Context, p authn.Principal, id string) (domain.C
 	}
 	return c, err
 }
+
 func lock(ctx context.Context, tx pgx.Tx, id string) (domain.Course, error) {
 	return scan(tx.QueryRow(ctx, "SELECT "+fields+" FROM courses c WHERE c.id=$1 FOR UPDATE", id))
 }
@@ -119,11 +134,36 @@ func member(ctx context.Context, q querier, cid, kind, id string) (bool, error) 
 	err := q.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM course_members WHERE course_id=$1 AND kind=$2 AND member_id=$3)", cid, kind, id).Scan(&ok)
 	return ok, err
 }
-func (s *Store) Access(ctx context.Context, cid, kind, id string) (bool, error) {
-	return member(ctx, s.pool, cid, kind, id)
+
+func (s *Store) Access(ctx context.Context, cid, kind, id string) (domain.AccessDecision, error) {
+	if id == "" {
+		return domain.AccessDecision{}, nil
+	}
+	var courseStatus string
+	var isMember bool
+	err := s.internal.QueryRow(ctx,
+		"SELECT c.status, EXISTS(SELECT 1 FROM course_members m WHERE m.course_id=c.id AND m.kind=$2 AND m.member_id=$3) FROM courses c WHERE c.id=$1",
+		cid, kind, id,
+	).Scan(&courseStatus, &isMember)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.AccessDecision{}, nil
+	}
+	if err != nil {
+		return domain.AccessDecision{}, err
+	}
+	allowed := isMember
+	if kind == "group" {
+		allowed = isMember && courseStatus == "published"
+	}
+	return domain.AccessDecision{
+		Allowed:      allowed,
+		Member:       isMember,
+		CourseStatus: courseStatus,
+	}, nil
 }
+
 func (s *Store) TeacherCourses(ctx context.Context, id string) ([]string, error) {
-	rows, err := s.pool.Query(ctx, "SELECT course_id::text FROM course_members WHERE kind='teacher' AND member_id=$1 ORDER BY course_id", id)
+	rows, err := s.internal.Query(ctx, "SELECT course_id::text FROM course_members WHERE kind='teacher' AND member_id=$1 ORDER BY course_id", id)
 	if err != nil {
 		return nil, err
 	}
@@ -138,6 +178,7 @@ func (s *Store) TeacherCourses(ctx context.Context, id string) ([]string, error)
 	}
 	return out, rows.Err()
 }
+
 func (s *Store) Update(ctx context.Context, p authn.Principal, id string, in domain.Course) (domain.Course, error) {
 	if !p.Is(authn.RoleTeacher, authn.RoleAdmin) {
 		return in, domain.ErrForbidden
@@ -178,6 +219,7 @@ func (s *Store) Update(ctx context.Context, p authn.Principal, id string, in dom
 	})
 	return in, err
 }
+
 func (s *Store) Assign(ctx context.Context, p authn.Principal, cid, kind, id string, add bool) error {
 	if p.Role != authn.RoleAdmin {
 		return domain.ErrForbidden
@@ -202,25 +244,36 @@ func (s *Store) Assign(ctx context.Context, p authn.Principal, cid, kind, id str
 		return changed(ctx, tx, p, c, "course.updated")
 	})
 }
+
 func (s *Store) View(ctx context.Context, p authn.Principal, cid, mid string, duration int64, complete bool) (bool, error) {
 	if p.Role != authn.RoleStudent {
 		return false, domain.ErrForbidden
 	}
-	if duration < 0 {
+	if duration < 0 || duration > domain.MaxViewDurationMs {
 		return false, domain.ErrInvalid
 	}
+	if p.GroupID == "" {
+		return false, domain.ErrNotFound
+	}
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		c, e := lock(ctx, tx, cid)
-		if e != nil {
-			return e
-		}
-		ok, e := member(ctx, tx, cid, "group", p.GroupID)
-		if e != nil {
-			return e
-		}
-		module, published := c.FindPublished(mid)
-		if !ok || !published {
+		var module string
+		e := tx.QueryRow(ctx, `
+			SELECT m->>'id'
+			FROM courses c
+			JOIN course_members cm ON cm.course_id = c.id AND cm.kind = 'group' AND cm.member_id = $2
+			CROSS JOIN LATERAL jsonb_array_elements(c.modules) m
+			CROSS JOIN LATERAL jsonb_array_elements(m->'materials') v
+			WHERE c.id = $1 AND c.status = 'published'
+			  AND m->>'status' = 'published'
+			  AND v->>'id' = $3 AND v->>'status' = 'published'
+			LIMIT 1`,
+			cid, p.GroupID, mid,
+		).Scan(&module)
+		if errors.Is(e, pgx.ErrNoRows) {
 			return domain.ErrNotFound
+		}
+		if e != nil {
+			return e
 		}
 		if complete {
 			_, e = tx.Exec(ctx, "INSERT INTO material_completions VALUES($1,$2,$3) ON CONFLICT DO NOTHING", cid, mid, p.UserID)
@@ -230,7 +283,7 @@ func (s *Store) View(ctx context.Context, p authn.Principal, cid, mid string, du
 		if e != nil {
 			return e
 		}
-		return emit(ctx, tx, p, cid, "material.viewed", map[string]any{"material_id": mid, "module_id": module, "view_duration_ms": duration, "completed": complete})
+		return emit(ctx, tx, p, cid, p.UserID, "material.viewed", map[string]any{"material_id": mid, "module_id": module, "view_duration_ms": duration, "completed": complete})
 	})
 	return complete, err
 }
