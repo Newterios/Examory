@@ -38,19 +38,21 @@ All AI outputs are **risk signals, not verdicts**. The final decision on any vio
 
 ## Architecture overview
 
-Event-driven microservice architecture. See [docs/03_architecture/architecture.md](docs/03_architecture/architecture.md) and the event contract in [docs/03_architecture/events.md](docs/03_architecture/events.md).
+Event-driven architecture. See [docs/03_architecture/architecture.md](docs/03_architecture/architecture.md) and the event contract in [docs/03_architecture/events.md](docs/03_architecture/events.md).
 
-| Layer | Technology |
-|-------|------------|
-| Platform services | Go (Gin), REST + gRPC between services |
-| Web client | Next.js, TypeScript |
-| Analytics module | Node.js / Express, Chart.js / Recharts, Python (pandas) |
-| ML services | Python (scikit-learn, PyTorch, OpenCV, MediaPipe), ONNX Runtime, Rust (Axum) inference |
-| Exam session client agent | Go, Windows API (WMI) |
-| Data | PostgreSQL, MongoDB, Redis |
-| Event bus | Apache Kafka |
-| Object storage | MinIO (files, exam video recordings) |
-| Infrastructure | Docker, Nginx (API gateway), GitHub Actions |
+| Layer | First step (MVP) | Target (planned) |
+|-------|------------------|------------------|
+| Platform services | Go, one service per area, REST | Go, modular core plus separate services, REST outside, Connect inside |
+| Web client | Next.js, TypeScript | the same, with the session on its server |
+| Analytics module | Node.js / Express, MongoDB, Chart.js / Recharts | Node.js, ClickHouse |
+| ML services | Python (scikit-learn, PyTorch, OpenCV, MediaPipe) | the same |
+| Exam session client agent | Go, Windows API (WMI) | the same |
+| Data | PostgreSQL, MongoDB, Redis | PostgreSQL, ClickHouse, Valkey |
+| Event bus | Apache Kafka | the same, three brokers |
+| Object storage | MinIO, replaced by Garage in open pull request #71 | managed S3 storage in Kazakhstan |
+| Infrastructure | Docker Compose, Nginx (API gateway), GitHub Actions | Kubernetes, Envoy Gateway, Argo CD; Compose on a laptop |
+
+On 30 December 2026 `main` holds documents, the simulator and offline ML. The services are in open pull requests. Reasons for the target: [decision records](documentation/architecture/decisions/README.md).
 
 ## Documentation map
 
@@ -74,7 +76,6 @@ Event-driven microservice architecture. See [docs/03_architecture/architecture.m
 
 ```
 docs/
-  01_justification/   supervisor's justification document (RU)
   01_proposal/        project proposal and scope
   02_requirements/    technical specification, glossary, user stories
   03_architecture/    architecture description, event contract
@@ -86,6 +87,9 @@ docs/
   09_project_management/  milestones, responsibilities, risks
   10_supervisor_feedback.md
   11_paper/           article draft, supplements, verified bibliography, conference version (sist2027/)
+documentation/        living engineering knowledge and the planned design, start at documentation/README.md
+tasks/                task board and task cards
+AGENTS.md, .agents/   instructions and skills for AI coding tools; .claude/ is the Claude Code part
 services/             Go microservices of the platform core (one folder per service)
 analytics/            personalized learning analytics module
 ml/                   ML experiments, notebooks, model training and inference services
@@ -108,16 +112,16 @@ Detailed stage reports: [docs/06_reports](docs/06_reports).
 
 ## Task tracking
 
-Tasks are tracked in YouTrack, project key `LMS`. Stage-1 tasks are listed in `scripts/youtrack_seed.py` and in [docs/06_reports/pre-defense-1.md](docs/06_reports/pre-defense-1.md). Every branch and commit references a task ID, e.g. `LMS-6: add use case diagram`.
+New tasks are cards on [tasks/BOARD.md](tasks/BOARD.md); YouTrack, project key `LMS`, mirrors the board. Stage-1 tasks are listed in `scripts/youtrack_seed.py` and in [docs/06_reports/pre-defense-1.md](docs/06_reports/pre-defense-1.md). Every branch and commit references a task ID, e.g. `LMS-6: add use case diagram`.
 
 
 YouTrack: project [LMS](https://examory.youtrack.cloud/projects/LMS) · [Kanban board](https://examory.youtrack.cloud/agiles/204-1/current) · [issues](https://examory.youtrack.cloud/issues?q=project:%20LMS)
 
 ## Workflow
 
-- One task = one branch (`LMS-12-event-schema`) = one pull request into `main`.
+- One task = one card in `tasks/` = one branch (`T-012-pr-43-courses`) = one pull request into `main`.
 - Commit messages start with the task ID.
-- Every pull request is reviewed by another team member before merging.
+- Every pull request into `main` requires passing CI checks, resolved review threads and at least one approval from another team member (rules in `.github/rulesets/main.json`, applied after owner approval; contract changes in `docs/03_architecture/events.md` and `docs/03_architecture/schemas/` require all three members by team rule).
 - Diagrams are stored as PlantUML source plus exported PNG; documents are written in Markdown, DOCX/PDF are exported only for submission.
 
 ## How to run and test
@@ -183,3 +187,13 @@ Existing volumes created with the old hard-coded passwords keep those passwords;
 ## Reference prototype
 
 EduLMS (https://github.com/Newterios/educationalLMS) is a pre-diploma LMS prototype by Kaiyrbekuly A. (Go microservices, Nginx gateway, JWT with Redis, RBAC, Kafka, MinIO, CI/CD). It serves as the architectural reference for Examory; the diploma platform is reimplemented from scratch around the event-driven design in `docs/03_architecture/`.
+
+## Licence
+
+The source code of this repository is released under the MIT License (see [LICENSE](LICENSE)).
+
+Exceptions:
+
+- Files derived from the EdNet data set (`ml/ednet/calibration.json`, `ml/ednet/calibration_report.md`, and the EdNet tables, figures and stage outputs under `ml/experiments/inflation/`) are distributed under CC BY-NC 4.0, the licence of EdNet (Choi et al., AIED 2020).
+- The documents under `docs/`, including the article in `docs/11_paper/`, are not covered by the MIT License; all rights are reserved by the authors.
+- `docs/04_uml/prototypes/assets/` contains Lucide icons under their own licence (see `Lucide-LICENSE.txt` there).

@@ -63,16 +63,18 @@ func scanUser(row pgx.Row) (*domain.User, error) {
 	return &u, nil
 }
 
-func userByID(ctx context.Context, q querier, id string, forUpdate bool) (*domain.User, error) {
+// userByID reads one account; lock is "" or a row lock on the account.
+func userByID(ctx context.Context, q querier, id, lock string) (*domain.User, error) {
 	if !ids.Valid(id) {
 		return nil, domain.ErrNotFound
 	}
-	sql := `SELECT ` + userCols + userFrom + `WHERE u.id = $1`
-	if forUpdate {
-		sql += ` FOR UPDATE OF u`
-	}
-	return scanUser(q.QueryRow(ctx, sql, id))
+	return scanUser(q.QueryRow(ctx, `SELECT `+userCols+userFrom+`WHERE u.id = $1`+lock, id))
 }
+
+const (
+	forUpdate = ` FOR UPDATE OF u`
+	forShare  = ` FOR SHARE OF u`
+)
 
 func collectUsers(rows pgx.Rows, err error) ([]domain.User, error) {
 	if err != nil {
@@ -104,7 +106,7 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (*domain.User, er
 
 // UserByID implements app.Store.
 func (s *Store) UserByID(ctx context.Context, id string) (*domain.User, error) {
-	return userByID(ctx, s.pool, id, false)
+	return userByID(ctx, s.pool, id, "")
 }
 
 // ListUsers implements app.Store (keyset pagination over UUIDv7 ids).
@@ -174,7 +176,15 @@ func (t *txAdapter) InsertUser(ctx context.Context, u domain.User) error {
 }
 
 func (t *txAdapter) UserByIDForUpdate(ctx context.Context, id string) (*domain.User, error) {
-	return userByID(ctx, t.tx, id, true)
+	return userByID(ctx, t.tx, id, forUpdate)
+}
+
+func (t *txAdapter) UserByIDForShare(ctx context.Context, id string) (*domain.User, error) {
+	return userByID(ctx, t.tx, id, forShare)
+}
+
+func (t *txAdapter) UserByEmailForUpdate(ctx context.Context, email string) (*domain.User, error) {
+	return scanUser(t.tx.QueryRow(ctx, `SELECT `+userCols+userFrom+`WHERE u.email = $1`+forUpdate, email))
 }
 
 func (t *txAdapter) UpdateUser(ctx context.Context, id string, role domain.Role, status domain.Status, at time.Time) error {
@@ -195,11 +205,11 @@ func (t *txAdapter) CountActiveAdmins(ctx context.Context) (int, error) {
 	return n, err
 }
 
-// bootstrapLockKey is the transaction-scoped advisory lock for bootstrap.
-const bootstrapLockKey int64 = 0x41555448424f4f54 // "AUTHBOOT"
+// accountsLockKey is the transaction-scoped advisory lock of LockAccounts.
+const accountsLockKey int64 = 0x41555448424f4f54 // "AUTHBOOT"
 
-func (t *txAdapter) LockBootstrap(ctx context.Context) error {
-	_, err := t.tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, bootstrapLockKey)
+func (t *txAdapter) LockAccounts(ctx context.Context) error {
+	_, err := t.tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, accountsLockKey)
 	return err
 }
 

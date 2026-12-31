@@ -1,10 +1,15 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -78,6 +83,12 @@ func (s *Service) ingestSubmitted(ctx context.Context, tx Tx, env events.Envelop
 	if err := env.DecodePayload(&p, false); err != nil || p.AttemptID == "" || p.MaxScore <= 0 {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("invalid quiz.submitted payload"))
 	}
+	// The columns are 32-bit integers. The driver refuses a larger number before
+	// PostgreSQL sees it, and the consumer would repeat such an error for ever.
+	if p.Score > math.MaxInt32 || p.MaxScore > math.MaxInt32 || p.AnswersChanged > math.MaxInt32 ||
+		p.Score < 0 || p.AnswersChanged < 0 {
+		return s.reject(ctx, tx, env, topic, fmt.Errorf("quiz.submitted with a number out of range"))
+	}
 	if env.Context.CourseID == nil || env.Context.GroupID == nil {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("quiz.submitted without course_id/group_id"))
 	}
@@ -90,10 +101,43 @@ func (s *Service) ingestSubmitted(ctx context.Context, tx Tx, env events.Envelop
 	return err
 }
 
+// checkNumbers refuses JSON numbers that no float64 can hold. It runs before
+// the schema validation, which computes with exact numbers of any size.
+func checkNumbers(raw []byte) error {
+	const maxLen, maxExp = 64, 308
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	for {
+		tok, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("decode: %w", err)
+		}
+		n, ok := tok.(json.Number)
+		if !ok {
+			continue
+		}
+		exp := 0
+		if i := strings.IndexAny(n.String(), "eE"); i >= 0 {
+			if exp, err = strconv.Atoi(n.String()[i+1:]); err != nil {
+				return errors.New("number out of range")
+			}
+		}
+		if len(n) > maxLen || exp > maxExp || exp < -maxExp {
+			return errors.New("number out of range")
+		}
+	}
+}
+
 func (s *Service) ingestRisk(ctx context.Context, tx Tx, env events.Envelope, topic string) error {
 	raw, err := rawEnvelope(env)
 	if err != nil {
 		return err
+	}
+	if err := checkNumbers(raw); err != nil {
+		return s.reject(ctx, tx, env, topic, err)
 	}
 	if err := s.validator.Validate(raw); err != nil {
 		return s.reject(ctx, tx, env, topic, fmt.Errorf("schema: %w", err))
@@ -134,8 +178,9 @@ func (s *Service) ingestRisk(ctx context.Context, tx Tx, env events.Envelope, to
 }
 
 // RecordRejected dead-letter-logs a record the consumer skipped before the
-// handler ran (invalid envelope, permanent failure).
-func (s *Service) RecordRejected(ctx context.Context, r Rejected) {
+// handler ran (invalid envelope, permanent failure). An error means that the
+// record is not stored yet; the consumer calls again and does not commit.
+func (s *Service) RecordRejected(ctx context.Context, r Rejected) error {
 	r.At = s.clock.Now()
 	if len(r.Excerpt) > 4096 {
 		r.Excerpt = r.Excerpt[:4096]
@@ -144,8 +189,9 @@ func (s *Service) RecordRejected(ctx context.Context, r Rejected) {
 		r.Reason = r.Reason[:1000]
 	}
 	if err := s.store.InTx(ctx, func(tx Tx) error { return tx.Reject(ctx, r) }); err != nil {
-		s.log.ErrorContext(ctx, "could not record rejected event", slog.String("error", err.Error()))
+		return fmt.Errorf("record rejected event: %w", err)
 	}
+	return nil
 }
 
 // ---- teacher workflow ----

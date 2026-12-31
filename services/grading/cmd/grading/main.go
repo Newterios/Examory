@@ -130,8 +130,8 @@ func run() error {
 	relay := outbox.NewRelay(pool, producer, logger, outbox.RelayConfig{PublishTimeout: 8 * time.Second})
 	cons, err := consumer.New(consumer.Config{
 		Kafka: kcfg, Group: cfg.group, Topics: []string{events.TopicRisk, events.TopicQuizzes},
-		Rejected: func(ctx context.Context, r consumer.RejectedRecord) {
-			svc.RecordRejected(ctx, app.Rejected{Topic: r.Topic, Partition: r.Partition, Offset: r.Offset,
+		Rejected: func(ctx context.Context, r consumer.RejectedRecord) error {
+			return svc.RecordRejected(ctx, app.Rejected{Topic: r.Topic, Partition: r.Partition, Offset: r.Offset,
 				EventID: r.EventID, EventType: r.EventType, Reason: r.Reason, Excerpt: string(r.Value)})
 		},
 	}, pool, func(ctx context.Context, tx pgx.Tx, env events.Envelope) error {

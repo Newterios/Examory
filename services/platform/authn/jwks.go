@@ -14,28 +14,47 @@ import (
 
 // JWKSClient fetches and caches the issuer's JWKS.
 //
-//   - Keys are cached for TTL. A token with an unknown kid triggers a refresh,
-//     but at most once per MinRefreshInterval, so forged kids cannot be used
-//     to hammer the issuer.
-//   - If a refresh fails, previously cached keys keep working (the issuer may
-//     be briefly down); a kid never seen before is rejected.
+//   - A known key is answered at once. When the set is older than TTL, a
+//     refresh runs in the background; no request with a known key waits for it.
+//   - Only a request with an unknown kid (or a set older than MaxStale) waits
+//     for a refresh, together with all others and never longer than Timeout.
+//   - A refresh because of a token starts at most once per MinRefreshInterval,
+//     so forged kids cannot be used to hammer the issuer, and at most one
+//     request to the issuer is open at any moment.
+//   - While the issuer is down, the old set is served until MaxStale has
+//     passed since the last successful fetch. After that every kid counts as
+//     unknown and tokens are refused. The default of 1h is the longest token
+//     lifetime a Verifier accepts: no token issued before that fetch is still
+//     valid then, and a key that the issuer has withdrawn must end some time.
+//   - Refreshes start only with a request. After a quiet time between TTL and
+//     MaxStale the first requests are still answered from the old set.
 //   - The response body is capped at 64 KiB and the request has a timeout.
 type JWKSClient struct {
 	url        string
 	http       *http.Client
 	ttl        time.Duration
+	maxStale   time.Duration
 	minRefresh time.Duration
+	timeout    time.Duration
 	clock      clock.Clock
 
-	mu          sync.Mutex
+	mu          sync.Mutex // never held during a request to the issuer
 	keys        map[string]ed25519.PublicKey
 	fetchedAt   time.Time
 	lastAttempt time.Time
+	refresh     *refresh // the running refresh, if any
+}
+
+// refresh is one request to the issuer. err may be read after done is closed.
+type refresh struct {
+	done chan struct{}
+	err  error
 }
 
 // JWKSOptions configures a JWKSClient. Zero values use safe defaults.
 type JWKSOptions struct {
 	TTL                time.Duration // default 5m
+	MaxStale           time.Duration // default 1h, at least TTL
 	MinRefreshInterval time.Duration // default 30s
 	Timeout            time.Duration // default 5s
 	Clock              clock.Clock
@@ -47,6 +66,10 @@ func NewJWKSClient(url string, o JWKSOptions) *JWKSClient {
 	if o.TTL <= 0 {
 		o.TTL = 5 * time.Minute
 	}
+	if o.MaxStale <= 0 {
+		o.MaxStale = MaxTokenLifetime
+	}
+	o.MaxStale = max(o.MaxStale, o.TTL)
 	if o.MinRefreshInterval <= 0 {
 		o.MinRefreshInterval = 30 * time.Second
 	}
@@ -60,7 +83,8 @@ func NewJWKSClient(url string, o JWKSOptions) *JWKSClient {
 	if hc == nil {
 		hc = &http.Client{Timeout: o.Timeout}
 	}
-	return &JWKSClient{url: url, http: hc, ttl: o.TTL, minRefresh: o.MinRefreshInterval, clock: o.Clock}
+	return &JWKSClient{url: url, http: hc, ttl: o.TTL, maxStale: o.MaxStale, minRefresh: o.MinRefreshInterval,
+		timeout: o.Timeout, clock: o.Clock}
 }
 
 const maxJWKSBytes = 64 << 10
@@ -68,40 +92,80 @@ const maxJWKSBytes = 64 << 10
 // Key implements KeySource.
 func (c *JWKSClient) Key(ctx context.Context, kid string) (ed25519.PublicKey, error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	now := c.clock.Now()
-	k, ok := c.keys[kid]
-	fresh := now.Sub(c.fetchedAt) < c.ttl
-	if ok && fresh {
+	k, known := c.lookup(kid, now)
+	r := c.refresh
+	if r == nil && (!known || now.Sub(c.fetchedAt) >= c.ttl) &&
+		(c.lastAttempt.IsZero() || now.Sub(c.lastAttempt) >= c.minRefresh) {
+		c.lastAttempt = now
+		r = c.startRefresh(now)
+	}
+	c.mu.Unlock()
+	if known {
 		return k, nil
 	}
-	if c.lastAttempt.IsZero() || now.Sub(c.lastAttempt) >= c.minRefresh {
-		c.lastAttempt = now
-		if keys, err := c.fetch(ctx); err == nil {
-			c.keys, c.fetchedAt = keys, now
-			k, ok = keys[kid]
-		}
+	if r == nil || c.await(ctx, r) != nil {
+		return nil, ErrUnknownKey
 	}
-	if ok {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if k, known = c.lookup(kid, c.clock.Now()); known {
 		return k, nil
 	}
 	return nil, ErrUnknownKey
 }
 
+// lookup finds kid in a set that is not older than maxStale. c.mu is held.
+func (c *JWKSClient) lookup(kid string, now time.Time) (ed25519.PublicKey, bool) {
+	k, ok := c.keys[kid]
+	return k, ok && now.Sub(c.fetchedAt) < c.maxStale
+}
+
 // Ready fetches the JWKS if it was never fetched (readiness probe).
 func (c *JWKSClient) Ready(ctx context.Context) error {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.keys != nil {
+		c.mu.Unlock()
 		return nil
 	}
-	keys, err := c.fetch(ctx)
-	if err != nil {
-		return err
+	r := c.refresh
+	if r == nil {
+		r = c.startRefresh(c.clock.Now())
 	}
-	now := c.clock.Now()
-	c.keys, c.fetchedAt, c.lastAttempt = keys, now, now
-	return nil
+	c.mu.Unlock()
+	return c.await(ctx, r)
+}
+
+// startRefresh starts the only running refresh. c.mu is held. The refresh does
+// not belong to one request, so the end of that request does not cancel it.
+func (c *JWKSClient) startRefresh(now time.Time) *refresh {
+	r := &refresh{done: make(chan struct{})}
+	c.refresh = r
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
+		defer cancel()
+		keys, err := c.fetch(ctx)
+		c.mu.Lock()
+		if err == nil {
+			c.keys, c.fetchedAt, c.lastAttempt = keys, now, now
+		}
+		r.err, c.refresh = err, nil
+		c.mu.Unlock()
+		close(r.done)
+	}()
+	return r
+}
+
+// await waits for r, but not longer than the timeout and ctx allow.
+func (c *JWKSClient) await(ctx context.Context, r *refresh) error {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	select {
+	case <-r.done:
+		return r.err
+	case <-ctx.Done():
+		return fmt.Errorf("fetch jwks: %w", ctx.Err())
+	}
 }
 
 func (c *JWKSClient) fetch(ctx context.Context) (map[string]ed25519.PublicKey, error) {
