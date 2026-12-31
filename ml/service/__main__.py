@@ -94,7 +94,7 @@ def main() -> int:
     validator = EventValidator(schema_dir)
     store = PostgresStore(env("ANOMALY_DATABASE_URL"))
     store.migrate()
-    lateness = timedelta(seconds=float(os.environ.get("ANOMALY_LATENESS_SECONDS", "5")))
+    lateness = timedelta(seconds=float(os.environ.get("ANOMALY_LATENESS_SECONDS", "8")))
     processor = Processor(store, Scorer(artifact), validator, lateness)
     brokers = env("ANOMALY_KAFKA_BROKERS")
     consumer = make_consumer(brokers, os.environ.get("ANOMALY_CONSUMER_GROUP", "anomaly-scorer"), QUIZ_TOPIC)

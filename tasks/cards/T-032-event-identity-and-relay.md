@@ -14,6 +14,7 @@ Kafka accepts only encrypted connections of known services, and each service may
 - `services/platform/kafkax/kafkax.go`
 - `services/platform/consumer/consumer.go`
 - `deploy/kafka/create-topics.sh`
+- `documentation/security/private/T-032.md` (local file, ask Aitbek when it is missing); its tests belong to "Done when"
 
 ## Do
 
