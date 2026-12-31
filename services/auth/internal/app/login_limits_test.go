@@ -17,6 +17,8 @@ type loginLimit struct {
 	refuseFrom, checks, failed int
 	onCheck                    func(n int)
 	failedCtx                  error
+	succeeded                  int
+	succeededCtx               error
 }
 
 func (a *loginLimit) Check(context.Context, string) error {
@@ -35,7 +37,10 @@ func (a *loginLimit) Failed(ctx context.Context) {
 	a.failedCtx = ctx.Err()
 }
 
-func (a *loginLimit) Succeeded(context.Context, string) {}
+func (a *loginLimit) Succeeded(ctx context.Context, _ string) {
+	a.succeeded++
+	a.succeededCtx = ctx.Err()
+}
 
 func TestBlockedAddressCostsNoHash(t *testing.T) {
 	f := newFixture(t)
@@ -109,6 +114,21 @@ func TestFailureCountsAlsoWhenTheClientHasHungUp(t *testing.T) {
 	}
 	if f.store.AuditActions()["auth.login:failure"] != 1 {
 		t.Fatal("failure not audited")
+	}
+}
+
+func TestCorrectLoginCountsAlsoWhenTheClientHasHungUp(t *testing.T) {
+	f := newFixture(t)
+	f.mkUser(t, "s@x.kz", domain.RoleStudent)
+	ctx, hangUp := context.WithCancel(context.Background())
+	limit := &loginLimit{onCheck: func(n int) {
+		if n == 2 {
+			hangUp()
+		}
+	}}
+	_, _ = f.svc.Login(ctx, "s@x.kz", pw, "", limit)
+	if limit.succeeded != 1 || limit.succeededCtx != nil || limit.failed != 0 {
+		t.Fatalf("%+v", limit)
 	}
 }
 

@@ -152,7 +152,9 @@ func (s *Service) Login(ctx context.Context, email, password, ip string, limit L
 	_, rehash, err := s.Hasher.VerifyGuarded(ctx, pw, hash, allowed, func(match bool) {
 		checked, ok = true, match && valid
 		if ok {
-			limit.Succeeded(ctx, key)
+			cctx, cancel := outliveRequest(ctx)
+			defer cancel()
+			limit.Succeeded(cctx, key)
 		} else {
 			failure = s.countFailure(ctx, key, limit)
 		}
@@ -324,8 +326,8 @@ func (s *Service) Refresh(ctx context.Context, token, ip string) (*Session, erro
 	return &Session{AccessToken: tok, ExpiresAt: exp, RefreshToken: newTok, User: *u}, nil
 }
 
-// outliveRequest returns a context for a security record that must be written
-// also when the client has hung up.
+// outliveRequest returns a context for a security record or a counter that must
+// be written also when the client has hung up.
 func outliveRequest(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 }
