@@ -157,4 +157,4 @@ Refresh tokens: 256-bit random, base64url, only the SHA-256 digest is stored in 
 - Teacher-to-group/course assignment (FR-3) and enrollment are not modelled; groups have an optional opaque `course_id`.
 - A single Redis instance with `requirepass`; Redis ACL users per service and Redis persistence guarantees are not configured. If Redis loses data, sessions are lost (users log in again) — no security impact.
 - Lockout is per account key; a distributed attacker can still lock a victim's account for up to 15 minutes (accepted trade-off; per-IP limits reduce it).
-- Toolchain: Go 1.26 (`toolchain go1.26.11` in go.mod). Go 1.25 is out of support and govulncheck reports reachable stdlib advisories that are fixed only in 1.26.9+; with go1.26.11 govulncheck reports no vulnerabilities.
+- Toolchain: Go 1.26 (`toolchain go1.26.12` in go.mod, the same version as the image and CI). Go 1.25 is out of support. govulncheck reports no reachable advisory with this version (checked on 31 December 2026); older 1.26 patches have reachable ones in the standard library.
