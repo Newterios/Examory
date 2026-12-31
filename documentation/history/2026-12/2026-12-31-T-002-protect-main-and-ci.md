@@ -45,6 +45,10 @@ CI now has dedicated workflows for `web/`, `analytics/` and supply chain checks 
 
 Throwaway branch `T-002-verify-tmp` was deleted both locally and on `origin`.
 
+## Correction after the merge
+
+The first version of the secret scan (#76) did not see text that was added only in a merge commit, because `git log` hides these changes. The scan now uses `--diff-merges=first-parent`. gitleaks 8.30.1 was tested on a throwaway local repository with an invented value: the old options missed it, the new ones found it. A scan of all branches on GitHub gave two findings, both false: the words about MinHash in `docs/06_reports/prob-period-1.md`.
+
 ## Left open
 
 - After T-157: owner confirmation to apply `.github/rulesets/main.json`, which would refuse the force-push of T-157, via `gh api --method POST repos/Newterios/Examory/rulesets --input .github/rulesets/main.json`.
