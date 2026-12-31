@@ -9,13 +9,13 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | Task | Title | Owner | Status | Depends on | Size |
 |---|---|---|---|---|---|
 | [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | done | nothing | M |
-| [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | todo | T-001 | M |
+| [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | review | T-001 | M |
 | [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | done | T-001 | M |
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | todo | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
 | [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | review | T-001 | L |
 | [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | todo | T-001 | L |
-| [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | todo | T-002, T-006, T-007 | M |
+| [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | blocked | T-002, T-006, T-007 | M |
 | [T-009](cards/T-009-pr-63-web-login.md) | #63: web login keeps the session through network errors, two tabs and sign-out | Syrym | todo | T-008 | M |
 | [T-010](cards/T-010-pr-64-quiz-screen.md) | #64: the quiz screen shows the server time and never hides an unsaved answer | Syrym | todo | T-009 | L |
 | [T-011](cards/T-011-pr-65-66-risk-review-a11y.md) | #65 and #66: risk review shows all evidence and the accessibility claims are true | Syrym | todo | T-010 | L |
@@ -63,7 +63,7 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-047](cards/T-047-personal-data-file.md) | Questions to the university and rules for personal data are ready before real data is used | Syrym | todo | T-003 | M |
 | [T-048](cards/T-048-exam-preparation.md) | Service exam prepares attempts and encrypted papers before the start | Aitbek | todo | T-031, T-039 | L |
 | [T-049](cards/T-049-exam-answer-log.md) | The server accepts a repeatable log of answers from an unreliable client | Aitbek | todo | T-048 | L |
-| [T-155](cards/T-155-skills-for-remaining-tools.md) | Skills for the remaining tools are found, read and pinned, or the reason for none is written | Aitbek | todo | T-001 | M |
+| [T-155](cards/T-155-skills-for-remaining-tools.md) | Skills for the remaining tools are found, read and pinned, or the reason for none is written | Aitbek | done | T-001 | M |
 
 ## Phase 2. Academic domain
 

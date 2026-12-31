@@ -31,5 +31,6 @@ The owner decided on 31 December 2026 to do this now and not after the open pull
 
 ## Do not
 
+- Do not apply the ruleset of T-002 (`.github/rulesets/main.json`) before the push: it refuses a force-push of `main` for everybody. Apply it after the clean-up.
 - Do not rewrite or force-push anything without the owner's yes in the chat for this step.
 - Do not describe in a commit, pull request or issue what is removed or where it was.

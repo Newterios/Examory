@@ -2,7 +2,7 @@
 
 Read this when you add behaviour or plan how to prove it.
 
-This is the target. Today CI on `main` tests only `sim/` and `ml/`; #31 adds unit, integration and scenario tests of the Go core. The access matrix, axe on whole pages, load and failure tests are planned, and CI has no job for `web/` and `analytics/`.
+This is the target. On `main`, CI checks `sim/`, `ml/` via `scripts/ci/ml_tests.py` (which fails if a `test_*.py` file is outside its explicit package table), `web/` and `analytics/` as soon as their lockfiles exist, and supply-chain checks (OSV-Scanner, `govulncheck`, `pip-audit`, `actionlint`, `zizmor`, `gitleaks` and Squawk for SQL migrations). Pull request #31 adds unit, integration and scenario tests of the Go core. The access matrix, axe on whole pages, load and failure tests are planned.
 
 | Level | Proves | Where | When it runs |
 |---|---|---|---|

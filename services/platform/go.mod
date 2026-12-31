@@ -2,7 +2,7 @@ module github.com/Newterios/Examory/services/platform
 
 go 1.26.10
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/alicebob/miniredis/v2 v2.40.0
