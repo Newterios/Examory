@@ -2,6 +2,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net"
@@ -147,6 +148,7 @@ func actor(c *gin.Context) app.Actor {
 func (h *Handler) fail(c *gin.Context, err error) {
 	var ve *domain.ValidationError
 	var le *domain.LockedError
+	var re *domain.RateLimitedError
 	switch {
 	case errors.As(err, &ve):
 		fe := make([]httpx.FieldError, len(ve.Fields))
@@ -161,6 +163,8 @@ func (h *Handler) fail(c *gin.Context, err error) {
 		}
 		c.Header("Retry-After", strconv.Itoa(secs))
 		httpx.Fail(c, http.StatusTooManyRequests, "account_locked", "too many failed attempts; try again later")
+	case errors.As(err, &re):
+		httpx.TooManyRequests(c, re.RetryAfter)
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		httpx.Fail(c, http.StatusUnauthorized, "invalid_credentials", "invalid e-mail or password")
 	case errors.Is(err, domain.ErrInvalidSession):
@@ -290,25 +294,44 @@ func (h *Handler) login(c *gin.Context) {
 	if !httpx.BindJSON(c, &req, maxAuthBody) {
 		return
 	}
-	// Checked before the password hash, so a blocked address costs no CPU.
-	ctx, key, limit := c.Request.Context(), "login_fail:"+httpx.ByIP(c), h.loginFailureLimit(c)
-	if d, err := h.cfg.Limiter.Peek(ctx, key, limit); err != nil {
-		h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", err.Error()))
-	} else if !d.Allowed {
-		httpx.TooManyRequests(c, d.RetryAfter)
-		return
-	}
-	s, err := h.svc.Login(ctx, req.Email, req.Password, clientIP(c))
+	addr := addressLimit{h: h, key: "login_fail:" + httpx.ByIP(c), limit: h.loginFailureLimit(c)}
+	s, err := h.svc.Login(c.Request.Context(), req.Email, req.Password, clientIP(c), addr)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidCredentials) {
-			if _, lerr := h.cfg.Limiter.Allow(ctx, key, limit, h.cfg.LoginWindow); lerr != nil {
-				h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", lerr.Error()))
-			}
-		}
 		h.fail(c, err)
 		return
 	}
 	h.writeSession(c, s)
+}
+
+// addressLimit implements app.AddressLimit for the address of one request.
+// When the limiter does not answer, the login goes on without this limit;
+// main uses ratelimit.Fallback, which keeps counting in memory.
+type addressLimit struct {
+	h     *Handler
+	key   string
+	limit int
+}
+
+func (a addressLimit) Check(ctx context.Context) error {
+	d, err := a.h.cfg.Limiter.Peek(ctx, a.key, a.limit)
+	if err != nil {
+		a.warn(ctx, err)
+		return nil
+	}
+	if !d.Allowed {
+		return &domain.RateLimitedError{RetryAfter: d.RetryAfter}
+	}
+	return nil
+}
+
+func (a addressLimit) Failed(ctx context.Context) {
+	if _, err := a.h.cfg.Limiter.Allow(ctx, a.key, a.limit, a.h.cfg.LoginWindow); err != nil {
+		a.warn(ctx, err)
+	}
+}
+
+func (a addressLimit) warn(ctx context.Context, err error) {
+	a.h.log.WarnContext(ctx, "rate limiter error", slog.String("limiter", "login_fail"), slog.String("error", err.Error()))
 }
 
 func (h *Handler) loginFailureLimit(c *gin.Context) int {

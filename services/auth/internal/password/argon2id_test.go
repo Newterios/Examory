@@ -2,7 +2,9 @@ package password
 
 import (
 	"context"
+	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -73,4 +75,55 @@ func TestContextCancelledWhileWaiting(t *testing.T) {
 	if _, err := h.Hash(ctx, "correct horse battery"); err == nil {
 		t.Fatal("expected context error")
 	}
+}
+
+func TestVerifyGuardedOrder(t *testing.T) {
+	h := New(OWASP, 1)
+	phc, err := h.Hash(context.Background(), "correct horse battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := errors.New("refused")
+	for name, c := range map[string]struct {
+		password, phc string
+		before        error
+		want          string
+		ok            bool
+		err           error
+	}{
+		"right password": {"correct horse battery", phc, nil, "before,after:true", true, nil},
+		"wrong password": {"wrong", phc, nil, "before,after:false", false, nil},
+		"refused":        {"correct horse battery", phc, refused, "before", false, refused},
+		"damaged hash":   {"correct horse battery", "x", nil, "before,after:false", false, ErrMalformed},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var steps []string
+			step := func(s string) {
+				if len(h.sem) != 1 {
+					t.Errorf("%s runs without the slot", s)
+				}
+				steps = append(steps, s)
+			}
+			ok, _, err := h.VerifyGuarded(context.Background(), c.password, c.phc,
+				func() error { step("before"); return c.before },
+				func(ok bool) { step("after:" + strconv.FormatBool(ok)) })
+			if ok != c.ok || !errors.Is(err, c.err) || strings.Join(steps, ",") != c.want {
+				t.Fatalf("ok %v, error %v, steps %v", ok, err, steps)
+			}
+			if len(h.sem) != 0 {
+				t.Fatal("the slot stays taken")
+			}
+		})
+	}
+	t.Run("context ends in the queue", func(t *testing.T) {
+		h.sem <- struct{}{}
+		defer h.release()
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, _, err := h.VerifyGuarded(ctx, "x", phc,
+			func() error { t.Error("before ran"); return nil }, func(bool) { t.Error("after ran") })
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("got %v", err)
+		}
+	})
 }

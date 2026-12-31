@@ -45,6 +45,12 @@ type env struct {
 
 func newEnv(t *testing.T, campus ...string) *env {
 	t.Helper()
+	cheap := password.Params{MemoryKiB: 64, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}
+	return newEnvWith(t, password.New(cheap, 4), campus...)
+}
+
+func newEnvWith(t *testing.T, hasher app.Hasher, campus ...string) *env {
+	t.Helper()
 	clk := clock.System{}
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := authn.NewSigner("k1", priv, "examory-auth", "examory", 10*time.Minute, clk)
@@ -52,7 +58,7 @@ func newEnv(t *testing.T, campus ...string) *env {
 	store := apptest.NewStore()
 	svc, err := app.New(context.Background(), app.Deps{
 		Store: store, Sessions: apptest.NewSessions(), Lockout: apptest.NewLockout(clk),
-		Hasher: password.New(password.Params{MemoryKiB: 64, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4),
+		Hasher: hasher,
 		Tokens: tokenIssuer{signer}, Clock: clk, Logger: logging.Discard(),
 	})
 	if err != nil {

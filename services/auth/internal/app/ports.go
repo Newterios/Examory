@@ -119,10 +119,22 @@ type Lockout interface {
 	Reset(ctx context.Context, key string) error
 }
 
-// Hasher hashes passwords.
+// AddressLimit bounds the failed logins of one client address.
+type AddressLimit interface {
+	// Check returns *domain.RateLimitedError when the address has no failed
+	// login left. It counts nothing.
+	Check(ctx context.Context) error
+	// Failed counts one failed login.
+	Failed(ctx context.Context)
+}
+
+// Hasher hashes passwords. Only a few checks run at once, the others wait.
 type Hasher interface {
 	Hash(ctx context.Context, password string) (string, error)
-	Verify(ctx context.Context, password, phc string) (ok, needsRehash bool, err error)
+	// VerifyGuarded calls before when it is the turn of this check and after
+	// with the result, both before the next check may start in its place. An
+	// error of before is returned without a check.
+	VerifyGuarded(ctx context.Context, password, phc string, before func() error, after func(ok bool)) (ok, needsRehash bool, err error)
 }
 
 // TokenIssuer signs access tokens.

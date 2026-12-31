@@ -7,6 +7,7 @@ import (
 	"time"
 
 	. "github.com/Newterios/Examory/services/auth/internal/app"
+	"github.com/Newterios/Examory/services/auth/internal/app/apptest"
 	"github.com/Newterios/Examory/services/auth/internal/domain"
 	"github.com/Newterios/Examory/services/platform/events"
 )
@@ -15,7 +16,7 @@ func TestRefreshKeepsTheSessionWhenTheDatabaseFails(t *testing.T) {
 	f := newFixture(t)
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
-	s, err := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s, err := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +33,7 @@ func TestRefreshReuseIsAuditedWithoutTheUserRow(t *testing.T) {
 	f := newFixture(t)
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
-	s1, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s1, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	s2, err := f.svc.Refresh(ctx, s1.RefreshToken, "")
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +57,7 @@ func TestRefreshOfInactiveUserRevokesTheFamily(t *testing.T) {
 	f := newFixture(t)
 	u := f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
-	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if err := f.store.InTx(ctx, func(tx Tx) error {
 		return tx.UpdateUser(ctx, u.ID, u.Role, domain.StatusDeactivated, f.clk.Now())
 	}); err != nil {
@@ -85,7 +86,7 @@ func (h hangUp) Rotate(ctx context.Context, old, next string, now time.Time) (Re
 func TestSecurityAuditSurvivesTheEndOfTheRequest(t *testing.T) {
 	f := newFixture(t)
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
-	s, _ := f.svc.Login(context.Background(), "s@x.kz", pw, "")
+	s, _ := f.svc.Login(context.Background(), "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if _, err := f.svc.Refresh(context.Background(), s.RefreshToken, ""); err != nil {
 		t.Fatal(err)
 	}

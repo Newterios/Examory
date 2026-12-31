@@ -94,6 +94,11 @@ type LockedError struct{ Until time.Time }
 
 func (e *LockedError) Error() string { return "account temporarily locked" }
 
+// RateLimitedError means the client address has too many failed logins.
+type RateLimitedError struct{ RetryAfter time.Duration }
+
+func (e *RateLimitedError) Error() string { return "too many failed logins from this address" }
+
 // FieldError is one validation failure.
 type FieldError struct{ Field, Message string }
 

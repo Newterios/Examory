@@ -109,7 +109,7 @@ func TestSignInWorksWhileManyReusedTokensAreRefused(t *testing.T) {
 	a.user("s@x.kz", domain.RoleStudent)
 	old := make([]string, n)
 	for i := range old {
-		s, err := a.svc.Login(a.ctx, "s@x.kz", pw, "")
+		s, err := a.svc.Login(a.ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -131,7 +131,7 @@ func TestSignInWorksWhileManyReusedTokensAreRefused(t *testing.T) {
 	}
 	close(start)
 	began := time.Now()
-	if _, err := a.svc.Login(a.ctx, "s@x.kz", pw, ""); err != nil {
+	if _, err := a.svc.Login(a.ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{}); err != nil {
 		t.Errorf("login: %v", err)
 	}
 	if d := time.Since(began); d > time.Second {

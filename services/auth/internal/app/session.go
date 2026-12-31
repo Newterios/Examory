@@ -103,43 +103,72 @@ func accountKey(email string) string {
 
 // Login authenticates by e-mail and password. Every credential failure
 // returns domain.ErrInvalidCredentials; a locked account returns
-// *domain.LockedError without verifying the password.
-func (s *Service) Login(ctx context.Context, email, password, ip string) (*Session, error) {
+// *domain.LockedError and a blocked address *domain.RateLimitedError, both
+// without verifying the password. A correct login never counts for addr.
+//
+// Both limits are read twice: at once, so that a refused login costs no
+// hash, and again when it is this login's turn to hash, because others may
+// have failed while it waited. A failure is counted before the next one gets
+// its turn.
+func (s *Service) Login(ctx context.Context, email, password, ip string, addr AddressLimit) (*Session, error) {
 	email = domain.NormalizeEmail(email)
 	key := accountKey(email)
-	now := s.Clock.Now()
-	until, err := s.Lockout.LockedUntil(ctx, key)
-	if err != nil {
-		return nil, fmt.Errorf("lockout status: %w", err)
+	allowed := func() error {
+		if err := addr.Check(ctx); err != nil {
+			return err
+		}
+		until, err := s.Lockout.LockedUntil(ctx, key)
+		if err != nil {
+			return fmt.Errorf("lockout status: %w", err)
+		}
+		if until.After(s.Clock.Now()) {
+			return &domain.LockedError{Until: until}
+		}
+		return nil
 	}
-	if until.After(now) {
-		return nil, &domain.LockedError{Until: until}
+	if err := allowed(); err != nil {
+		return nil, err
 	}
 
 	var user *domain.User
 	if len(email) <= domain.MaxEmailLen {
+		var err error
 		user, err = s.Store.UserByEmail(ctx, email)
 		if err != nil && !errors.Is(err, domain.ErrNotFound) {
 			return nil, err
 		}
 	}
+	valid := user != nil && user.Active() && len(password) <= domain.MaxPasswordBytes
 	hash := s.dummyHash
 	if user != nil && user.Active() {
 		hash = user.PasswordHash
 	}
 	pw := password
 	if len(pw) > domain.MaxPasswordBytes {
-		pw = pw[:domain.MaxPasswordBytes] // still spend the hash time; never matches a valid hash path below
+		pw = pw[:domain.MaxPasswordBytes] // still spend the hash time; valid is false
 	}
-	ok, rehash, verr := s.Hasher.Verify(ctx, pw, hash)
-	if verr != nil {
-		s.Logger.ErrorContext(ctx, "password hash verification error", slog.String("error", verr.Error()))
-		ok = false
+	var checked, ok bool
+	var failure loginFailure
+	_, rehash, err := s.Hasher.VerifyGuarded(ctx, pw, hash, allowed, func(match bool) {
+		checked, ok = true, match && valid
+		if !ok {
+			failure = s.countFailure(ctx, key, addr)
+		}
+	})
+	if err != nil && !checked {
+		if ctx.Err() != nil {
+			return nil, unavailable("wait for the password check", err)
+		}
+		return nil, err
 	}
-	if !ok || user == nil || !user.Active() || len(password) > domain.MaxPasswordBytes {
-		return nil, s.loginFailed(ctx, key, user, ip)
+	if err != nil {
+		s.Logger.ErrorContext(ctx, "password hash verification error", slog.String("error", err.Error()))
+	}
+	if !ok {
+		return nil, s.loginFailed(ctx, key, user, ip, failure)
 	}
 
+	now := s.Clock.Now()
 	if err := s.Lockout.Reset(ctx, key); err != nil {
 		s.Logger.WarnContext(ctx, "lockout reset failed", slog.String("error", err.Error()))
 	}
@@ -168,8 +197,18 @@ func (s *Service) Login(ctx context.Context, email, password, ip string) (*Sessi
 	return sess, nil
 }
 
-func (s *Service) loginFailed(ctx context.Context, key string, user *domain.User, ip string) error {
-	now := s.Clock.Now()
+// loginFailure is a counted failure of an account.
+type loginFailure struct {
+	count   int
+	lockFor time.Duration
+}
+
+// countFailure counts a failed login for the account and the address and
+// locks the account when it is time. It also counts when the client has hung up.
+func (s *Service) countFailure(ctx context.Context, key string, addr AddressLimit) loginFailure {
+	ctx, cancel := outliveRequest(ctx)
+	defer cancel()
+	addr.Failed(ctx)
 	n, err := s.Lockout.Failure(ctx, key, s.Policy.Window)
 	if err != nil {
 		s.Logger.WarnContext(ctx, "lockout failure counter error", slog.String("error", err.Error()))
@@ -180,17 +219,25 @@ func (s *Service) loginFailed(ctx context.Context, key string, user *domain.User
 			s.Logger.WarnContext(ctx, "lockout lock error", slog.String("error", err.Error()))
 		}
 	}
+	return loginFailure{count: n, lockFor: lockFor}
+}
+
+// loginFailed audits a counted failure and returns the answer for the client.
+func (s *Service) loginFailed(ctx context.Context, key string, user *domain.User, ip string, f loginFailure) error {
+	ctx, cancel := outliveRequest(ctx)
+	defer cancel()
+	now := s.Clock.Now()
 	target := ""
 	if user != nil {
 		target = user.ID
 	}
-	detail := map[string]string{"account_key": key[:16], "failures": fmt.Sprint(n)}
+	detail := map[string]string{"account_key": key[:16], "failures": fmt.Sprint(f.count)}
 	aerr := s.Store.InTx(ctx, func(tx Tx) error {
 		if err := tx.Audit(ctx, AuditEntry{At: now, Action: "auth.login", TargetType: "user", TargetID: target, Outcome: OutcomeFailure, IP: ip, Detail: detail}); err != nil {
 			return err
 		}
-		if lockFor > 0 {
-			d := map[string]string{"account_key": key[:16], "lock_seconds": fmt.Sprint(int(lockFor.Seconds()))}
+		if f.lockFor > 0 {
+			d := map[string]string{"account_key": key[:16], "lock_seconds": fmt.Sprint(int(f.lockFor.Seconds()))}
 			return tx.Audit(ctx, AuditEntry{At: now, Action: "auth.lockout", TargetType: "user", TargetID: target, Outcome: OutcomeDenied, IP: ip, Detail: d})
 		}
 		return nil

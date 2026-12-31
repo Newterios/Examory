@@ -88,16 +88,32 @@ func (h *Hasher) Hash(ctx context.Context, password string) (string, error) {
 // Verify checks password against phc in constant time. needsRehash is true
 // when the stored parameters differ from the hasher's current parameters.
 func (h *Hasher) Verify(ctx context.Context, password, phc string) (ok, needsRehash bool, err error) {
-	p, salt, key, err := decode(phc)
-	if err != nil {
-		return false, false, err
-	}
+	return h.VerifyGuarded(ctx, password, phc, func() error { return nil }, func(bool) {})
+}
+
+// VerifyGuarded is Verify with two steps that run while the hash slot is held.
+// before may refuse the check: its error is returned and nothing is hashed.
+// after gets the result before the slot is free. A limit that before reads and
+// after counts therefore lets at most concurrency-1 checks pass above it,
+// however many calls wait in the queue. When the context ends in the queue,
+// neither of them runs. A malformed phc is a failed check with an error.
+func (h *Hasher) VerifyGuarded(ctx context.Context, password, phc string, before func() error, after func(ok bool)) (ok, needsRehash bool, err error) {
+	p, salt, key, malformed := decode(phc)
 	if err := h.acquire(ctx); err != nil {
 		return false, false, err
 	}
+	defer h.release()
+	if err := before(); err != nil {
+		return false, false, err
+	}
+	if malformed != nil {
+		after(false)
+		return false, false, malformed
+	}
 	got := argon2.IDKey([]byte(password), salt, p.Iterations, p.MemoryKiB, p.Parallelism, uint32(len(key))) // #nosec G115 -- len(key) <= maxKeyLen checked in decode
-	h.release()
-	if subtle.ConstantTimeCompare(got, key) != 1 {
+	ok = subtle.ConstantTimeCompare(got, key) == 1
+	after(ok)
+	if !ok {
 		return false, false, nil
 	}
 	needs := p.MemoryKiB != h.p.MemoryKiB || p.Iterations != h.p.Iterations ||

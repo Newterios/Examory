@@ -88,7 +88,7 @@ func TestLoginSuccessAndEvent(t *testing.T) {
 	if u.Email != "student@example.kz" {
 		t.Fatalf("email not normalized: %s", u.Email)
 	}
-	s, err := f.svc.Login(context.Background(), "  STUDENT@example.kz ", pw, "10.0.0.2")
+	s, err := f.svc.Login(context.Background(), "  STUDENT@example.kz ", pw, "10.0.0.2", apptest.NoAddressLimit{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,22 +120,22 @@ func TestLoginFailuresAreIndistinguishable(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := f.svc.Login(context.Background(), c.email, c.pass, "")
+			_, err := f.svc.Login(context.Background(), c.email, c.pass, "", apptest.NoAddressLimit{})
 			if !errors.Is(err, domain.ErrInvalidCredentials) || err.Error() != domain.ErrInvalidCredentials.Error() {
 				t.Fatalf("got %v", err)
 			}
 		})
 	}
 	// Unknown and deactivated accounts are verified against the dummy hash.
-	_, _ = f.svc.Login(context.Background(), "nobody2@x.kz", pw, "")
+	_, _ = f.svc.Login(context.Background(), "nobody2@x.kz", pw, "", apptest.NoAddressLimit{})
 	if f.hasher.LastVerified() != DummyHash(f.svc) {
 		t.Fatal("dummy hash not used for unknown user")
 	}
-	_, _ = f.svc.Login(context.Background(), "gone@x.kz", pw, "")
+	_, _ = f.svc.Login(context.Background(), "gone@x.kz", pw, "", apptest.NoAddressLimit{})
 	if f.hasher.LastVerified() != DummyHash(f.svc) {
 		t.Fatal("dummy hash not used for deactivated user")
 	}
-	_, _ = f.svc.Login(context.Background(), "s@x.kz", "wrong-password-123", "")
+	_, _ = f.svc.Login(context.Background(), "s@x.kz", "wrong-password-123", "", apptest.NoAddressLimit{})
 	if f.hasher.LastVerified() != u.PasswordHash {
 		t.Fatal("real hash not used for existing user")
 	}
@@ -146,12 +146,12 @@ func TestLockoutEscalationAndReset(t *testing.T) {
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
 	for i := 1; i <= 5; i++ {
-		if _, err := f.svc.Login(ctx, "s@x.kz", "bad-password-123", ""); !errors.Is(err, domain.ErrInvalidCredentials) {
+		if _, err := f.svc.Login(ctx, "s@x.kz", "bad-password-123", "", apptest.NoAddressLimit{}); !errors.Is(err, domain.ErrInvalidCredentials) {
 			t.Fatalf("attempt %d: %v", i, err)
 		}
 	}
 	before := f.hasher.Count()
-	_, err := f.svc.Login(ctx, "s@x.kz", pw, "") // correct password while locked
+	_, err := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{}) // correct password while locked
 	var le *domain.LockedError
 	if !errors.As(err, &le) || !le.Until.Equal(f.clk.Now().Add(30*time.Second)) {
 		t.Fatalf("expected 30s lock, got %v", err)
@@ -164,12 +164,12 @@ func TestLockoutEscalationAndReset(t *testing.T) {
 	}
 	// Next failure after the lock doubles the lock.
 	f.clk.Advance(31 * time.Second)
-	_, _ = f.svc.Login(ctx, "s@x.kz", "bad-password-123", "")
-	if _, err := f.svc.Login(ctx, "s@x.kz", pw, ""); !errors.As(err, &le) || !le.Until.Equal(f.clk.Now().Add(time.Minute)) {
+	_, _ = f.svc.Login(ctx, "s@x.kz", "bad-password-123", "", apptest.NoAddressLimit{})
+	if _, err := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{}); !errors.As(err, &le) || !le.Until.Equal(f.clk.Now().Add(time.Minute)) {
 		t.Fatalf("expected 60s lock, got %v", err)
 	}
 	f.clk.Advance(61 * time.Second)
-	if _, err := f.svc.Login(ctx, "s@x.kz", pw, ""); err != nil {
+	if _, err := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{}); err != nil {
 		t.Fatalf("login after lock: %v", err)
 	}
 	if n := f.lock.Fails[AccountKey("s@x.kz")]; n != 0 {
@@ -177,9 +177,9 @@ func TestLockoutEscalationAndReset(t *testing.T) {
 	}
 	// Unknown e-mails lock too (no enumeration through lockout behaviour).
 	for i := 0; i < 5; i++ {
-		_, _ = f.svc.Login(ctx, "ghost@x.kz", pw, "")
+		_, _ = f.svc.Login(ctx, "ghost@x.kz", pw, "", apptest.NoAddressLimit{})
 	}
-	if _, err := f.svc.Login(ctx, "ghost@x.kz", pw, ""); !errors.As(err, &le) {
+	if _, err := f.svc.Login(ctx, "ghost@x.kz", pw, "", apptest.NoAddressLimit{}); !errors.As(err, &le) {
 		t.Fatalf("unknown account not locked: %v", err)
 	}
 }
@@ -190,7 +190,7 @@ func TestRehashOnLogin(t *testing.T) {
 	u := f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	old, _ := weak.Hash(context.Background(), pw)
 	_ = f.store.UpdatePasswordHash(context.Background(), u.ID, old, f.clk.Now())
-	if _, err := f.svc.Login(context.Background(), "s@x.kz", pw, ""); err != nil {
+	if _, err := f.svc.Login(context.Background(), "s@x.kz", pw, "", apptest.NoAddressLimit{}); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := f.store.UserByID(context.Background(), u.ID)
@@ -203,7 +203,7 @@ func TestRefreshRotationAndReuseDetection(t *testing.T) {
 	f := newFixture(t)
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
-	s1, err := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s1, err := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestRefreshRotationAndReuseDetection(t *testing.T) {
 		t.Fatalf("logged_out token_reuse event: %+v", ev)
 	}
 	// A separate session (other device) is unaffected.
-	other, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	other, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if _, err := f.svc.Refresh(ctx, other.RefreshToken, ""); err != nil {
 		t.Fatalf("independent family affected: %v", err)
 	}
@@ -247,7 +247,7 @@ func TestRefreshUsesCurrentRoleAndRejectsDeactivated(t *testing.T) {
 	u := f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
 	g, _ := f.svc.CreateGroup(ctx, f.adminActor(), CreateGroupInput{Name: "SE-2424"})
-	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if _, err := f.svc.AddMember(ctx, f.adminActor(), g.ID, u.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func TestLogout(t *testing.T) {
 	f := newFixture(t)
 	f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	ctx := context.Background()
-	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	if err := f.svc.Logout(ctx, s.RefreshToken, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +446,7 @@ func TestBootstrapRestoresARegisteredAccount(t *testing.T) {
 	}
 	t.Run("deactivated admin", func(t *testing.T) {
 		f := newFixture(t)
-		s, err := f.svc.Login(ctx, email, pw+"-admin", "")
+		s, err := f.svc.Login(ctx, email, pw+"-admin", "", apptest.NoAddressLimit{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -494,7 +494,7 @@ func TestEventsMatchSchemas(t *testing.T) {
 	st := f.mkUser(t, "s@x.kz", domain.RoleStudent)
 	g, _ := f.svc.CreateGroup(ctx, f.adminActor(), CreateGroupInput{Name: "SE-2424", CourseID: "c_10"})
 	_, _ = f.svc.AddMember(ctx, f.adminActor(), g.ID, st.ID)
-	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "")
+	s, _ := f.svc.Login(ctx, "s@x.kz", pw, "", apptest.NoAddressLimit{})
 	s2, _ := f.svc.Refresh(ctx, s.RefreshToken, "")
 	_, _ = f.svc.Refresh(ctx, s.RefreshToken, "") // reuse
 	_ = f.svc.Logout(ctx, s2.RefreshToken, "")

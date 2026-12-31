@@ -510,6 +510,12 @@ func (l *Lockout) Reset(_ context.Context, k string) error {
 	return nil
 }
 
+// NoAddressLimit is an address without a limit of failed logins.
+type NoAddressLimit struct{}
+
+func (NoAddressLimit) Check(context.Context) error { return nil }
+func (NoAddressLimit) Failed(context.Context)      {}
+
 // SpyHasher wraps a real (cheap) Argon2id hasher and records verified hashes.
 type SpyHasher struct {
 	*password.Hasher
@@ -517,11 +523,11 @@ type SpyHasher struct {
 	verified []string
 }
 
-func (h *SpyHasher) Verify(ctx context.Context, pw, phc string) (bool, bool, error) {
+func (h *SpyHasher) VerifyGuarded(ctx context.Context, pw, phc string, before func() error, after func(bool)) (bool, bool, error) {
 	h.mu.Lock()
 	h.verified = append(h.verified, phc)
 	h.mu.Unlock()
-	return h.Hasher.Verify(ctx, pw, phc)
+	return h.Hasher.VerifyGuarded(ctx, pw, phc, before, after)
 }
 
 func (h *SpyHasher) LastVerified() string {
