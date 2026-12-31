@@ -133,39 +133,45 @@ services:
     depends_on:
       - kafka
 
-  minio:
-    image: examory/minio:20241013
-    build:
-      context: ./deploy/minio
-    command: server /data --console-address ":9001"
+  # S3-compatible object storage (MinIO is archived upstream since April 2026).
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    command: ["/garage", "server", "--single-node"]
+    restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: examory
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run make dev-env}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?run make dev-env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?run make dev-env}
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:3900:3900"
     volumes:
-      - minio_data:/data
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
-  minio-init:
-    image: examory/minio-mc:20241008
-    build:
-      context: ./deploy/minio
-      args:
-        MODULE: mc
-        VERSION: v0.0.0-20241008093726-cf128de2cf42
-    entrypoint: ["/bin/sh", "/policies/initialize.sh"]
+  # One-shot: buckets and least-privilege service keys (idempotent).
+  garage-init:
+    image: curlimages/curl:8.17.0
+    entrypoint: ["/bin/sh", "/init/initialize.sh"]
     environment:
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run make dev-env}
-      FILES_S3_SECRET: ${FILES_S3_SECRET:?run make dev-env}
-      INTEGRITY_S3_SECRET: ${INTEGRITY_S3_SECRET:?run make dev-env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?run make dev-env}
+      FILES_S3_ACCESS_KEY: ${FILES_S3_ACCESS_KEY:?run make dev-env}
+      FILES_S3_SECRET_KEY: ${FILES_S3_SECRET_KEY:?run make dev-env}
+      INTEGRITY_S3_ACCESS_KEY: ${INTEGRITY_S3_ACCESS_KEY:?run make dev-env}
+      INTEGRITY_S3_SECRET_KEY: ${INTEGRITY_S3_SECRET_KEY:?run make dev-env}
     volumes:
-      - ./deploy/minio:/policies:ro
+      - ./deploy/garage/initialize.sh:/init/initialize.sh:ro
     read_only: true
-    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
     restart: "no"
-    depends_on: [minio]
+    depends_on:
+      garage:
+        condition: service_healthy
 
   auth:
     <<: *hardened
@@ -323,12 +329,12 @@ services:
     environment:
       INTEGRITY_DATABASE_URL: "postgres://integrity_svc:${INTEGRITY_DB_PASSWORD:?run make dev-env}@postgres:5432/integrity?sslmode=disable"
       KAFKA_BROKERS: "kafka:19092"
-      MINIO_ENDPOINT: "minio:9000"
-      MINIO_ACCESS_KEY: "integrity_reader"
-      MINIO_SECRET_KEY: "${INTEGRITY_S3_SECRET:?run make dev-env}"
-      MINIO_TLS: "false"
+      S3_ENDPOINT: "garage:3900"
+      S3_ACCESS_KEY: "${INTEGRITY_S3_ACCESS_KEY:?run make dev-env}"
+      S3_SECRET_KEY: "${INTEGRITY_S3_SECRET_KEY:?run make dev-env}"
+      S3_TLS: "false"
     depends_on:
-      minio-init:
+      garage-init:
         condition: service_completed_successfully
       postgres-init:
         condition: service_completed_successfully
@@ -346,11 +352,11 @@ services:
       FILES_JWKS_URL: "http://auth:8080/.well-known/jwks.json"
       FILES_KAFKA_BROKERS: "kafka:19092"
       FILES_INTERNAL_TOKEN: "${FILES_INTERNAL_TOKEN:?run make dev-env}"
-      MINIO_ENDPOINT: "minio:9000"
-      MINIO_PUBLIC_ENDPOINT: "${MINIO_PUBLIC_ENDPOINT:-127.0.0.1:9000}"
-      MINIO_ACCESS_KEY: "files_writer"
-      MINIO_SECRET_KEY: "${FILES_S3_SECRET:?run make dev-env}"
-      MINIO_SECURE: "false"
+      S3_ENDPOINT: "garage:3900"
+      S3_PUBLIC_ENDPOINT: "${S3_PUBLIC_ENDPOINT:-127.0.0.1:3900}"
+      S3_ACCESS_KEY: "${FILES_S3_ACCESS_KEY:?run make dev-env}"
+      S3_SECRET_KEY: "${FILES_S3_SECRET_KEY:?run make dev-env}"
+      S3_TLS: "false"
     healthcheck:
       test: ["CMD", "/files", "healthcheck"]
       interval: 10s
@@ -363,7 +369,7 @@ services:
         condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
-      minio-init:
+      garage-init:
         condition: service_completed_successfully
 
   gateway:
@@ -395,4 +401,5 @@ volumes:
   mongo_data:
   redis_data:
   kafka_data:
-  minio_data:
+  garage_meta:
+  garage_data:
