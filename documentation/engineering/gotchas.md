@@ -14,3 +14,4 @@ Read this when something fails for no visible reason. One line per trap: what ha
 - In zsh write `"${B}:path"`. In `"$B:s..."` the colon starts a modifier.
 - `sed -i` on macOS needs an argument: `sed -i ''`.
 - Files derived from EdNet are under CC BY-NC 4.0: fine for the thesis, not for a commercial product. The rest of the code is MIT.
+- `kgo.Client.Close` waits for ever after a poll with `BlockRebalanceOnPoll`: call `CloseAllowingRebalance`. A service with such a consumer never stops by itself.

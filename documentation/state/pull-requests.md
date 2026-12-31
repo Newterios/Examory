@@ -9,16 +9,15 @@ The table holds the 36 pull requests that were open on 28 December 2026. #62 and
 | State | Meaning | Count |
 |---|---|---|
 | merged | in `main` | 2 |
-| ready | no known defect, needs one review and the user's yes | 2 |
+| ready | no known defect, needs review and the user's yes | 3 |
 | after parent | sound, waits for the pull requests it is built on; small corrections are named | 6 |
-| fix first | useful work with a defect that must be repaired in the branch | 24 |
+| fix first | useful work with a defect that must be repaired in the branch | 23 |
 | hold | do not merge in the present form | 2 |
 
 - Rows stand in merge order. `tasks/merge-order.txt` holds the same order for the dry run `node scripts/ai/prs.mjs --train`.
 - A blocked row stops only the rows built on it. Web, analytics, offline studies and scorer can move in parallel.
 - Checks are green on 33 heads. #39, #70 and #71 are red because of the advisory GO-2026-7052 in `golang.org/x/net`; their integration job was skipped.
 - No open pull request in the table has an approval. #31 has two reviews with comments. All others have no review on GitHub.
-- T-006 repaired the lost events and lost sessions of #31 in its branch (#79). The row and the findings of #31 are corrected in that branch and arrive with it.
 - Owner leads the task on [the board](../../tasks/BOARD.md): A = Aitbek, S = Syrym, Y = Yerdaulet. This is the author, with three exceptions: Yerdaulet repairs the scorer part of #31 and finishes #70, Aitbek finishes #58.
 - `main` has CI jobs for `web/` and `analytics/` since #76. Its protection waits for T-157, see the board.
 
@@ -30,7 +29,7 @@ The table holds the 36 pull requests that were open on 28 December 2026. #62 and
 | #35 | stage 2 backlog, a document | merged | nothing; the board replaces its order of work | A | T-004 |
 | #38 | Java code similarity, offline study | ready | review | Y | T-005 |
 | #44 | indicators of AI text, offline study | ready | review | Y | T-005 |
-| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | fix first | false alarms at closing time, lost events, sessions end by a database error; contract review by all three | A, Y | T-006, T-007, T-008 |
+| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | ready | the defects are repaired in the branch (#79, #82); contract review by all three and two approvals | A, Y | T-006, T-007, T-008 |
 | #69 | login limits for a shared campus address | fix first | #31; campus settings do not reach the container | A | T-008 |
 | #63 | web project, login, token refresh | fix first | #31; wrong gateway port, lost sessions, no CI for `web/` | S | T-009 |
 | #64 | quiz taking with timer and saving | fix first | #63; timer jumps back, failed saves are hidden | S | T-010 |
@@ -128,10 +127,6 @@ Only the most important ones. The web findings were reproduced in a browser with
 
 | Group | File | Finding |
 |---|---|---|
-| Core #31 | `ml/service/scoring.py` | When a class ends at one closing time, 393 of 400 ordinary attempts are flagged, against 16 with spread end times. Automatic submit in the browser causes the same |
-| Core #31 | `ml/service/watermark.py` | An event of another group closes the waiting time early, so a pair of attempts is seen from one side only |
-| Core #31 | `services/platform/consumer/consumer.go` | After about 51 s of database outage an event is skipped for good. All Go consumers inherit this |
-| Core #31 | `services/auth/internal/app/session.go` | A short database error ends a session |
 | Web #63 | `web/src/lib/auth/context.tsx`, `api.ts` | A failed refresh signs the student out during a quiz; two tabs that refresh together lose the session |
 | Web #63 | `web/src/components/auth/LoginForm.tsx` | After sign-out the sign-in form stays locked until the page is reloaded |
 | Web #64 | `web/src/components/quizzes/QuizRunner.tsx` | The timer returns to the full time after leaving the page; submit ignores failed saves; arrow keys and extra ticks count as changed answers and feed the risk model |

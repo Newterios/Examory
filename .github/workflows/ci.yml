@@ -14,8 +14,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Every job of this file is a required check (.github/rulesets/main.json).
+  # No job has `needs` or `if`: GitHub counts a skipped required job as passed.
   go-services:
-    name: Build and test Go services
+    name: Build, vet, race-test and vulncheck Go services
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -25,17 +27,82 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.23"
+          go-version: "1.26.12"
           cache: false
+      - name: Install pinned govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
       - name: Build and test every Go module under services/
         run: |
-          set -e
-          mods=$(find services -name go.mod -not -path '*/vendor/*' || true)
-          if [ -z "$mods" ]; then echo "No Go modules yet, skipping"; exit 0; fi
+          set -euo pipefail
+          mods=$(find services -name go.mod -not -path '*/vendor/*' | sort)
+          test -n "$mods" || { echo "no Go module under services/"; exit 1; }
+          unformatted=$(gofmt -l services)
+          if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
+          bin="$(go env GOPATH)/bin/govulncheck"
           for m in $mods; do
             d=$(dirname "$m"); echo "== $d"
-            (cd "$d" && go vet ./... && go build ./... && go test ./...)
+            (cd "$d" && go mod tidy -diff && go vet ./... && go vet -tags integration ./... && go build ./... && go test -race ./... && "$bin" ./...)
           done
+
+  go-integration:
+    name: Integration tests against compose infrastructure
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.12"
+          cache: false
+      - name: Generate throwaway secrets and start infrastructure
+        run: |
+          ./scripts/dev-env.sh
+          docker compose up -d --wait postgres redis kafka
+          docker compose run --rm postgres-init
+          docker compose run --rm kafka-init
+      - name: Run integration tests of all Go modules
+        run: make integration
+      - name: Build images and run the gateway end-to-end test (auth + quizzes)
+        run: |
+          docker compose up -d --build --wait auth quizzes gateway
+          set -a; . ./.env; set +a
+          cd services/quizzes
+          E2E_GATEWAY_URL=http://127.0.0.1:8000 E2E_ADMIN_EMAIL="$AUTH_BOOTSTRAP_ADMIN_EMAIL" \
+          E2E_ADMIN_PASSWORD="$AUTH_BOOTSTRAP_ADMIN_PASSWORD" IT_KAFKA_BROKERS=127.0.0.1:9092 \
+          go test -count=1 -tags integration -run E2E -v ./integration/
+      - name: M4 scenario (anomaly model, scorer, grading, research overlay)
+        run: |
+          make m4
+          make e2e
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs auth quizzes grading anomaly-scorer gateway kafka-init postgres-init
+
+  anomaly-service:
+    name: Anomaly scorer (Python) tests, lint and audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install -r ml/service/requirements.txt "ruff==0.17.8" "pip-audit==2.10.1"
+      - name: Unit tests
+        run: python -m unittest discover -s ml/service/tests -v
+      - name: Ruff
+        run: ruff check ml/service
+      - name: pip-audit
+        run: pip-audit -r ml/service/requirements.txt
+      - name: Image builds
+        run: docker build -f ml/service/Dockerfile -t examory/anomaly-scorer:ci .
 
   go-sim:
     name: Build and test the behaviour simulator
@@ -104,8 +171,13 @@ jobs:
           persist-credentials: false
       - name: Required files exist
         run: |
-          for f in README.md docs/03_architecture/architecture.md docs/03_architecture/events.md docker-compose.yml; do
+          for f in README.md docs/03_architecture/architecture.md docs/03_architecture/events.md docker-compose.yml docker-compose.research.yml .env.example gateway/nginx.conf; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
       - name: Compose file is valid
-        run: docker compose config -q
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose -f docker-compose.yml -f docker-compose.research.yml config -q
+      - name: Event schemas are valid JSON
+        run: for f in docs/03_architecture/schemas/*.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
