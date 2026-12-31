@@ -22,7 +22,7 @@ Part 1, #31: branch `LMS-38-m4-quiz-core`, base `main`.
 1. Check that the pull requests of T-006 and T-007 are merged into the branch. Bring `origin/main` in. In `.github/workflows/ci.yml` keep the jobs of #31 and apply the rules of T-002 to them: actions pinned by commit, `govulncheck`, `ruff` and `pip-audit` pinned by version.
 2. Set `toolchain go1.26.12` in `services/platform`, `auth`, `quizzes` and `grading` (`go.mod` line 5 still says 1.26.11, the images and CI use 1.26.12). Run `go mod tidy` in each and correct `services/auth/README.md` and `services/platform/README.md`.
 3. In `docs/03_architecture/events.md` the additions are marked "draft v0.3, pending review". Ask all three members to review the contract, including `deadline_at` from T-007. Only after three recorded approvals replace the marks and the status line by v0.3 with its date. An agent cannot give or replace an approval.
-4. Correct the pull request text: accounts are created by an admin, there is no self-registration. Add the results of T-006 and T-007. The text is ready in [tasks/drafts/T-008-pr-31.md](../drafts/T-008-pr-31.md); three places wait for T-007, the approvals and the last checks.
+4. Correct the pull request text: accounts are created by an admin, there is no self-registration. Add the results of T-006 and T-007. The text is ready in [tasks/drafts/pr-31.md](../drafts/pr-31.md); three places wait for T-007, the approvals and the last checks.
 5. Run `make check`, `make infra && make integration`, `make m4 && make e2e`. After the user's yes merge with a merge commit.
 
 Part 2, #69: branch `fix/campus-login-limits`, its base is the branch of #31. It counts only failed logins for an address: 10 per minute, 100 for campus networks.
