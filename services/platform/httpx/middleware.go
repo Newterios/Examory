@@ -195,12 +195,17 @@ func RateLimit(l ratelimit.Limiter, logger *slog.Logger, name string, limit int,
 			return
 		}
 		if !d.Allowed {
-			c.Header("Retry-After", strconv.Itoa(int(d.RetryAfter.Round(time.Second)/time.Second)+1))
-			Fail(c, http.StatusTooManyRequests, "rate_limited", "too many requests")
+			TooManyRequests(c, d.RetryAfter)
 			return
 		}
 		c.Next()
 	}
+}
+
+// TooManyRequests aborts with 429 and a Retry-After header.
+func TooManyRequests(c *gin.Context, retryAfter time.Duration) {
+	c.Header("Retry-After", strconv.Itoa(int(retryAfter.Round(time.Second)/time.Second)+1))
+	Fail(c, http.StatusTooManyRequests, "rate_limited", "too many requests")
 }
 
 // Authenticate requires a valid bearer access token and stores the principal

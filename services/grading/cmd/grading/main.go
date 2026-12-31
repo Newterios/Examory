@@ -61,7 +61,7 @@ func load() (settings, error) {
 		corsOrigins:    e.List("GRADING_CORS_ORIGINS", nil),
 		logLevel:       e.Enum("GRADING_LOG_LEVEL", "info", "debug", "info", "warn", "error"),
 		devMode:        e.Bool("GRADING_DEV_MODE", false),
-		perIP:          e.Int("GRADING_RATE_LIMIT_PER_IP", 600, config.IntRange{Min: 10, Max: 100000}),
+		perIP:          e.Int("GRADING_RATE_LIMIT_PER_IP", 6000, config.IntRange{Min: 10, Max: 100000}),
 		perSubject:     e.Int("GRADING_RATE_LIMIT_PER_SUBJECT", 300, config.IntRange{Min: 10, Max: 100000}),
 	}
 	e.Check(len(s.kafka) > 0, "GRADING_KAFKA_BROKERS", "is required")

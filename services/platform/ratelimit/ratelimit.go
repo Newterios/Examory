@@ -26,6 +26,10 @@ type Decision struct {
 // Limiter checks and counts one hit for key.
 type Limiter interface {
 	Allow(ctx context.Context, key string, limit int, window time.Duration) (Decision, error)
+	// Peek reports whether another hit for key would still be allowed,
+	// without counting one. Together with Allow it limits only the outcomes
+	// that matter, e.g. failed logins.
+	Peek(ctx context.Context, key string, limit int) (Decision, error)
 }
 
 func decide(count int64, limit int, ttl time.Duration) Decision {
@@ -65,6 +69,23 @@ func (r *Redis) Allow(ctx context.Context, key string, limit int, window time.Du
 		return Decision{}, errors.New("ratelimit: unexpected script result")
 	}
 	return decide(res[0], limit, time.Duration(res[1])*time.Millisecond), nil
+}
+
+// Peek implements Limiter.
+func (r *Redis) Peek(ctx context.Context, key string, limit int) (Decision, error) {
+	pipe := r.client.Pipeline()
+	get, pttl := pipe.Get(ctx, r.prefix+key), pipe.PTTL(ctx, r.prefix+key)
+	if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
+		return Decision{}, err
+	}
+	n, err := get.Int64()
+	if errors.Is(err, redis.Nil) {
+		return decide(1, limit, 0), nil
+	}
+	if err != nil {
+		return Decision{}, err
+	}
+	return decide(n+1, limit, pttl.Val()), nil
 }
 
 // Memory is an in-process fixed-window limiter.
@@ -110,6 +131,18 @@ func (m *Memory) Allow(_ context.Context, key string, limit int, win time.Durati
 	return decide(w.count, limit, w.reset.Sub(now)), nil
 }
 
+// Peek implements Limiter.
+func (m *Memory) Peek(_ context.Context, key string, limit int) (Decision, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := m.clock.Now()
+	w, ok := m.m[key]
+	if !ok || !now.Before(w.reset) {
+		return decide(1, limit, 0), nil
+	}
+	return decide(w.count+1, limit, w.reset.Sub(now)), nil
+}
+
 // Fallback uses Primary and falls back to Secondary when Primary errors.
 type Fallback struct {
 	Primary   Limiter
@@ -126,11 +159,25 @@ func (f *Fallback) Allow(ctx context.Context, key string, limit int, win time.Du
 	if err == nil {
 		return d, nil
 	}
+	f.warn(ctx, err)
+	return f.Secondary.Allow(ctx, key, limit, win)
+}
+
+// Peek implements Limiter.
+func (f *Fallback) Peek(ctx context.Context, key string, limit int) (Decision, error) {
+	d, err := f.Primary.Peek(ctx, key, limit)
+	if err == nil {
+		return d, nil
+	}
+	f.warn(ctx, err)
+	return f.Secondary.Peek(ctx, key, limit)
+}
+
+func (f *Fallback) warn(ctx context.Context, err error) {
 	f.mu.Lock()
+	defer f.mu.Unlock()
 	if time.Since(f.lastWarn) > time.Minute && f.Logger != nil {
 		f.lastWarn = time.Now()
 		f.Logger.WarnContext(ctx, "rate limiter primary store unavailable, using in-memory fallback", slog.String("error", err.Error()))
 	}
-	f.mu.Unlock()
-	return f.Secondary.Allow(ctx, key, limit, win)
 }

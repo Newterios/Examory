@@ -59,7 +59,7 @@ func load() (settings, error) {
 		logLevel:       e.Enum("QUIZZES_LOG_LEVEL", "info", "debug", "info", "warn", "error"),
 		grace:          e.Duration("QUIZZES_ANSWER_GRACE", 2*time.Second, config.DurationRange{Min: 0, Max: 30 * time.Second}),
 		sweepInterval:  e.Duration("QUIZZES_SWEEP_INTERVAL", 5*time.Second, config.DurationRange{Min: time.Second, Max: 5 * time.Minute}),
-		perIP:          e.Int("QUIZZES_RATE_LIMIT_PER_IP", 600, config.IntRange{Min: 10, Max: 100000}),
+		perIP:          e.Int("QUIZZES_RATE_LIMIT_PER_IP", 6000, config.IntRange{Min: 10, Max: 100000}),
 		perSubject:     e.Int("QUIZZES_RATE_LIMIT_PER_SUBJECT", 300, config.IntRange{Min: 10, Max: 100000}),
 	}
 	e.Check(len(s.kafka) > 0, "QUIZZES_KAFKA_BROKERS", "is required")

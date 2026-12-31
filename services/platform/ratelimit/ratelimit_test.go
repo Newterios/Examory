@@ -20,6 +20,18 @@ func exercise(t *testing.T, l Limiter, advance func(time.Duration)) {
 			t.Fatalf("hit %d: %+v %v", i, d, err)
 		}
 	}
+	// Peek never counts: a full window stays full, an unused key stays unused.
+	for i := 0; i < 5; i++ {
+		if d, err := l.Peek(ctx, "k", 3); err != nil || d.Allowed || d.RetryAfter <= 0 {
+			t.Fatalf("peek on a full window: %+v %v", d, err)
+		}
+		if d, err := l.Peek(ctx, "peeked", 1); err != nil || !d.Allowed {
+			t.Fatalf("peek on an unused key: %+v %v", d, err)
+		}
+	}
+	if d, _ := l.Allow(ctx, "peeked", 1, time.Minute); !d.Allowed {
+		t.Fatal("peek must not count a hit")
+	}
 	d, _ := l.Allow(ctx, "k", 3, time.Minute)
 	if d.Allowed || d.RetryAfter <= 0 || d.RetryAfter > time.Minute {
 		t.Fatalf("4th hit should be denied: %+v", d)
@@ -28,6 +40,9 @@ func exercise(t *testing.T, l Limiter, advance func(time.Duration)) {
 		t.Fatal("keys must be independent")
 	}
 	advance(61 * time.Second)
+	if d, _ := l.Peek(ctx, "k", 3); !d.Allowed {
+		t.Fatal("peek should see the window reset")
+	}
 	if d, _ := l.Allow(ctx, "k", 3, time.Minute); !d.Allowed {
 		t.Fatal("window should reset")
 	}

@@ -5,6 +5,8 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -41,7 +43,7 @@ type env struct {
 	admin string // admin access token
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, campus ...string) *env {
 	t.Helper()
 	clk := clock.System{}
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
@@ -59,12 +61,21 @@ func newEnv(t *testing.T) *env {
 	if _, err := svc.EnsureBootstrapAdmin(context.Background(), "admin@examory.local", pw); err != nil {
 		t.Fatal(err)
 	}
+	var nets []*net.IPNet
+	for _, c := range campus {
+		_, n, err := net.ParseCIDR(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		nets = append(nets, n)
+	}
 	h, err := httpadapter.NewRouter(svc, ver, httpadapter.Config{
-		Engine:       httpx.EngineConfig{Logger: logging.Discard()},
-		CookieSecure: true,
-		AllowOrigins: []string{"https://app.examory.kz"},
-		JWKS:         authn.JWKSet{Keys: []authn.JWK{authn.PublicJWK("k1", pub)}},
-		Limiter:      ratelimit.NewMemory(clk),
+		CampusNetworks: nets,
+		Engine:         httpx.EngineConfig{Logger: logging.Discard()},
+		CookieSecure:   true,
+		AllowOrigins:   []string{"https://app.examory.kz"},
+		JWKS:           authn.JWKSet{Keys: []authn.JWK{authn.PublicJWK("k1", pub)}},
+		Limiter:        ratelimit.NewMemory(clk),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -172,20 +183,46 @@ func TestLockoutReturns429(t *testing.T) {
 	}
 }
 
-func TestPerIPLoginRateLimit(t *testing.T) {
-	e := newEnv(t)
-	got429 := false
-	for i := 0; i < 25; i++ {
-		email := "user" + string(rune('a'+i)) + "@x.kz"
-		if w := e.do("POST", "/v1/auth/login", `{"email":"`+email+`","password":"wrong-password-1"}`, "", nil); w.Code == 429 {
-			got429 = true
-			if decode[httpx.Problem](t, w).Code != "rate_limited" {
-				t.Fatal("wrong limiter")
-			}
+// failLogins sends n wrong passwords for n different accounts from one address
+// and returns how many were refused by the per-IP limit.
+func (e *env) failLogins(t *testing.T, n int) (limited int) {
+	t.Helper()
+	for i := 0; i < n; i++ {
+		w := e.do("POST", "/v1/auth/login", fmt.Sprintf(`{"email":"nobody%d@x.kz","password":"wrong-password-1"}`, i), "", nil)
+		switch {
+		case w.Code == 429 && decode[httpx.Problem](t, w).Code == "rate_limited" && w.Header().Get("Retry-After") != "":
+			limited++
+		case w.Code != 401:
+			t.Fatalf("attempt %d: %d %s", i, w.Code, w.Body)
 		}
 	}
-	if !got429 {
-		t.Fatal("per-IP login limit not enforced")
+	return limited
+}
+
+func TestPerIPFailedLoginLimit(t *testing.T) {
+	e := newEnv(t)
+	if got := e.failLogins(t, 15); got != 5 {
+		t.Fatalf("refused %d of 15 wrong logins, want 5 (10 allowed per minute)", got)
+	}
+}
+
+// A class, or the whole university, shares one public address: correct logins
+// must never use up the limit, also after a few typing errors.
+func TestClassBehindOneAddressCanLogIn(t *testing.T) {
+	e := newEnv(t)
+	e.createUser(t, "s@x.kz", "student")
+	if got := e.failLogins(t, 9); got != 0 {
+		t.Fatalf("%d refused below the limit", got)
+	}
+	for i := 0; i < 200; i++ {
+		e.login(t, "s@x.kz")
+	}
+}
+
+func TestCampusNetworkHasHigherFailureLimit(t *testing.T) {
+	e := newEnv(t, "192.0.2.0/24") // httptest requests come from 192.0.2.1
+	if got := e.failLogins(t, 105); got != 5 {
+		t.Fatalf("refused %d of 105 wrong campus logins, want 5 (100 allowed per minute)", got)
 	}
 }
 
