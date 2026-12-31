@@ -11,7 +11,7 @@ import psycopg
 
 from .schema import EventValidator
 from .scoring import Outcome, Scorer
-from .store import OutboxRow, Store
+from .store import OutboxRow, Pending, Store
 from .watermark import is_ready
 
 RISK_TOPIC = "ai.risk"
@@ -104,19 +104,28 @@ class Processor:
                 cohort = self.store.cohort_events(p.group_id, p.quiz_id)
                 outcome = self.scorer.score(p.attempt_id, cohort)
             except psycopg.OperationalError as exc:
-                err_type = type(exc).__name__
-                delay = timedelta(seconds=min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** min(p.tries, 6))))
-                self.store.defer(p.attempt_id, now + delay, err_type)
+                self._defer(p, now, exc)
                 log.warning("temporary database error; attempt deferred",
-                            extra={"attempt_id": p.attempt_id, "error_type": err_type, "tries": p.tries + 1})
+                            extra={"attempt_id": p.attempt_id, "error_type": type(exc).__name__, "tries": p.tries + 1})
                 continue
+            except psycopg.Error:  # concerns every attempt: stop, the container starts again
+                raise
             except (ValueError, TypeError, KeyError, LookupError, ArithmeticError) as exc:
                 err_type = type(exc).__name__
                 log.warning("scoring failed", extra={"attempt_id": p.attempt_id, "error_type": err_type})
                 outcome = Outcome("not_scorable", reason=f"scoring error: {err_type}")
+            except Exception as exc:  # a defect of our code: keep the attempt, go on with the others
+                self._defer(p, now, exc)
+                log.exception("unexpected scoring error; attempt deferred",
+                              extra={"attempt_id": p.attempt_id, "error_type": type(exc).__name__, "tries": p.tries + 1})
+                continue
             self._finish(p.attempt_id, outcome, readiness.reason)
             done += 1
         return done
+
+    def _defer(self, p: Pending, now: datetime, exc: Exception) -> None:
+        delay = timedelta(seconds=min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** min(p.tries, 6))))
+        self.store.defer(p.attempt_id, now + delay, type(exc).__name__)
 
     def _finish(self, attempt_id: str, outcome: Outcome, why: str) -> None:
         outbox, event_id = None, None

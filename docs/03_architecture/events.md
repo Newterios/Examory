@@ -272,7 +272,7 @@ Signal only; never a verdict. Published only after an offline evaluation with do
 - `target_type` is `attempt`, `target_id` the `attempt_id`.
 - `z_score` is the standardized delta of the attempt's percentage score against the student's earlier comparable attempts (same quiz and variant), `null` when there is no history.
 - `synchronous_with` lists up to 500 peer `attempt_id` values (lexicographically sorted, deduplicated) submitted within ±5 s in the same quiz, variant and cohort; when present, `synchronous_count` carries the full uncapped count.
-- When peer comparison is skipped because the attempt ended on timeout, within 10 minutes of `deadline_at`, or in a cohort crowd of ≥3 distinct students in ±5 s, `synchronous_with` is `[]` and `peer_comparison` records the reason (`skipped_timed_out`, `skipped_near_deadline`, or `skipped_crowd`).
+- When peer comparison is skipped because the attempt ended on timeout, within 10 minutes of `deadline_at`, or in a cohort crowd of ≥3 distinct students in ±5 s, `synchronous_with` is `[]` and `peer_comparison` records the reason (`skipped_timed_out`, `skipped_near_deadline`, or `skipped_crowd`). An empty list with `peer_comparison` means that nobody was compared, not that no peer was found. In a quiz with a time limit of 10 minutes or less every attempt is near its deadline, so there is no peer comparison.
 - Additional feature keys may be added without a version bump; consumers ignore unknown keys.
 
 #### `risk.proctoring`

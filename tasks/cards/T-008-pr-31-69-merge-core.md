@@ -8,14 +8,14 @@ Owner: Aitbek. Phase: 0. Depends on: T-002, T-006, T-007. Size: M. YouTrack: LMS
 
 ## State
 
-Blocked by T-007 (step 1) and the three approvals of the contract (step 3). Prepared on 31 December 2026, nothing is merged: steps 2, 4 and the merge of `main` from step 1 on `T-008-core-prep` (from the branch of #31); steps 7 to 10 on `T-008-campus-limits` (from #69, contains the first branch). What was done and checked: [history](../../documentation/history/2026-12/2026-12-31-T-008-core-merge-preparation.md).
+Waits for the three approvals of the contract (step 3). The branch of #31 contains T-006 (#79), the preparation `T-008-core-prep` (#80) and T-007 (#82). `T-008-scorer-follow-up` brings the present `main` and three small repairs after T-007. Steps 7 to 10 are ready on `T-008-campus-limits` (from #69). What was done and checked: [history](../../documentation/history/2026-12/2026-12-31-T-008-core-merge-preparation.md).
 
 What remains, in this order. Each pull request, merge and comment needs the user's yes.
 
-1. Pull request `T-008-core-prep` into `LMS-38-m4-quiz-core`, merge commit. It does not need T-007 and can go first, so that T-007 gets the new CI.
-2. T-007 brings `LMS-38-m4-quiz-core` into its branch and is merged there.
+1. Done: `T-008-core-prep` is merged into `LMS-38-m4-quiz-core` (#80).
+2. T-007 is merged there (#82). Next: pull request `T-008-scorer-follow-up` into the same branch.
 3. On the branch of #31: `git merge origin/main`, `go mod tidy -diff` in the four modules, `make check`, `make infra && make integration`, `make m4 && make e2e`. Three approvals of the contract, then the marks in `events.md` (step 3).
-4. Fill the three `FILL` places of `tasks/drafts/pr-31.md` and replace the text of #31 with it. Two members approve, CI is green, merge #31 into `main` with a merge commit.
+4. Fill the two `FILL` places of `tasks/drafts/pr-31.md` and replace the text of #31 with it. Two members approve, CI is green, merge #31 into `main` with a merge commit.
 5. Directly after it: `T-008-campus-limits` into `fix/campus-login-limits`, base of #69 to `main` (step 6), bring `main` in, checks again, one review, merge #69. Do not leave days between the two merges.
 6. Part 3 of the list below. Delete `tasks/drafts/pr-31.md`. Ask the owner for the decision described in the private note `T-008-follow-ups.md` before `AUTH_CAMPUS_CIDRS` is used for a real exam.
 7. Before staging keeps data (T-017), change the integer columns named in `.github/workflows/supply-chain.yml` or add an ignore comment. The exception ends on 15 February 2027.
@@ -38,7 +38,7 @@ Part 1, #31: branch `LMS-38-m4-quiz-core`, base `main`.
 1. Check that the pull requests of T-006 and T-007 are merged into the branch. Bring `origin/main` in. In `.github/workflows/ci.yml` keep the jobs of #31 and apply the rules of T-002 to them: actions pinned by commit, `govulncheck`, `ruff` and `pip-audit` pinned by version.
 2. Set `toolchain go1.26.12` in `services/platform`, `auth`, `quizzes` and `grading` (`go.mod` line 5 still says 1.26.11, the images and CI use 1.26.12). Run `go mod tidy` in each and correct `services/auth/README.md` and `services/platform/README.md`.
 3. In `docs/03_architecture/events.md` the additions are marked "draft v0.3, pending review". Ask all three members to review the contract, including `deadline_at` from T-007. Only after three recorded approvals replace the marks and the status line by v0.3 with its date. An agent cannot give or replace an approval.
-4. Correct the pull request text: accounts are created by an admin, there is no self-registration. Add the results of T-006 and T-007. The text is ready in [tasks/drafts/pr-31.md](../drafts/pr-31.md); three places wait for T-007, the approvals and the last checks.
+4. Correct the pull request text: accounts are created by an admin, there is no self-registration. Add the results of T-006 and T-007. The text is ready in [tasks/drafts/pr-31.md](../drafts/pr-31.md); two places wait for the approvals and the last checks.
 5. Run `make check`, `make infra && make integration`, `make m4 && make e2e`. After the user's yes merge with a merge commit.
 
 Part 2, #69: branch `fix/campus-login-limits`, its base is the branch of #31. It counts only failed logins for an address: 10 per minute, 100 for campus networks.
