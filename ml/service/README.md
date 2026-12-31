@@ -22,7 +22,7 @@ This service consumes `lms.quizzes` and stores the raw quiz events once each, in
    - **Deadline and crowd guard (T-007).** Before calling frozen `build_features`, the scorer selects peers:
      - If the target ended with `reason = timed_out`, within 600 s of `deadline_at` (or after it), or in a crowd of ≥3 distinct students of the same cohort+variant submitting within ±5 s, only the student's own attempts are passed to `build_features`. Score-delta history stays intact, peer features are zero, `synchronous_with` is `[]`, and any produced signal records `evidence.features.peer_comparison` (`skipped_timed_out`, `skipped_near_deadline`, or `skipped_crowd`).
      - Otherwise, the student's own attempts and peers that did not end on timeout or near their deadline are passed. Legacy events without `deadline_at` use `reason` and the crowd rule only.
-   - Temporary database errors (`psycopg.OperationalError`, including statement and lock timeouts) keep the attempt `pending` with exponential backoff (`tries`, `retry_at`, `last_error`) instead of marking it `not_scorable`; `pending()` skips rows whose `retry_at` is in the future. Data errors mark `not_scorable` and log only `error_type`.
+   - Temporary database errors (`psycopg.OperationalError`, including statement and lock timeouts) keep the attempt `pending` with exponential backoff (`tries`, `retry_at`, `last_error`) instead of marking it `not_scorable`; `pending()` skips rows whose `retry_at` is in the future. Data errors mark `not_scorable` and log only `error_type`. An unexpected error, which means a defect of our code, defers only that attempt in the same way and logs an error, so the other attempts are scored and this one is scored after the repair. Other database errors, for example a missing table, stop the process.
 4. **Emit.**
    - A raw score ≥ the medium threshold yields `to_risk_event.risk_event(...)`, unchanged except for the risk id and T-007 evidence fields. Severity is medium/high per the artifact thresholds, and the explanation is the frozen list of marginal outliers.
    - `risk_id` is replaced by a deterministic UUIDv5 of model name, artifact version and attempt id, so re-processing can never create a second signal.
@@ -108,6 +108,8 @@ The unit tests (`ml/service/tests/test_service.py`, run with `python -m unittest
 
 - Attempts are scored once after `received_at + 5 s + ANOMALY_LATENESS_SECONDS`; late peers arriving after that window do not trigger re-scoring.
 - Synchronous collusion finishing within 10 minutes of `deadline_at` is not flagged by peer comparison (32/36 lost in the synthetic measurement above).
+- A quiz with a time limit of 10 minutes or less has no peer comparison at all, because every attempt ends near its deadline.
+- Three or more students of one group and variant who submit within 5 s count as a crowd. A group of three who work together is therefore not compared, also far from the deadline. How many such groups are missed is not measured: the generator makes pairs only. The features of the attempt itself, for example answer times, are still scored in both cases.
 - Only 1-point, fully answered quizzes are scorable (frozen pipeline v1).
 - The demo model is trained on synthetic generator data. Item timing references do not exist for live quiz ids, so the global fast-answer threshold is used.
 - The score is a relative ranking, not a probability (events.md §4). The model has not been validated on real students.
