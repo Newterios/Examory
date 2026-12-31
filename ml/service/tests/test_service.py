@@ -373,6 +373,53 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(proc.score_ready(), 1)
         self.assertIn(store.attempts[aid]["status"], ("scored", "flagged"))
 
+    def test_unexpected_error_defers_one_attempt_and_scores_the_others(self) -> None:
+        """An error of our own code on one attempt must not stop the service:
+        the attempt stays pending for a later try, the next ones are scored."""
+        proc, store = self.processor()
+        ids = []
+        for i, student in enumerate(("s-bug", "s-next")):
+            evs = live_attempt(student, f"g-{student}", "q-bug", "v1", T0 + timedelta(seconds=i), [18000] * 20, ["a"] * 20)
+            ids.append(evs[-1]["payload"]["attempt_id"])
+            for e in evs:
+                proc.handle(json.dumps(e).encode())
+        real_score, broken = proc.scorer.score, {ids[0]}
+
+        def buggy_score(attempt_id: str, cohort: dict[str, list[dict[str, Any]]]) -> Any:
+            if attempt_id in broken:
+                raise AssertionError("severity mapping diverged from the frozen pipeline")
+            return real_score(attempt_id, cohort)
+
+        proc.scorer.score = buggy_score  # type: ignore[method-assign]
+        store.clock = T0 + timedelta(seconds=60)
+        with self.assertLogs("anomaly.processor", level="ERROR") as logs:
+            self.assertEqual(proc.score_ready(), 1)
+        self.assertEqual(logs.records[0].error_type, "AssertionError")  # type: ignore[attr-defined]
+        first = store.attempts[ids[0]]
+        self.assertEqual((first["status"], first["tries"], first["last_error"]), ("pending", 1, "AssertionError"))
+        self.assertEqual(store.attempts[ids[1]]["status"], "scored")
+        # After the code is repaired the same attempt is scored on a later try.
+        broken.clear()
+        store.clock = first["retry_at"]
+        self.assertEqual(proc.score_ready(), 1)
+        self.assertEqual(first["status"], "scored")
+
+    def test_other_database_errors_stop_the_service(self) -> None:
+        """A missing table or a broken connection concerns every attempt, so the
+        process stops and the container restart policy starts it again."""
+        proc, store = self.processor()
+        for e in live_attempt("s-ddl", "g-ddl", "q-ddl", "v1", T0, [18000] * 20, ["a"] * 20):
+            proc.handle(json.dumps(e).encode())
+
+        def missing_table(_group_id: str, _quiz_id: str) -> dict[str, list[dict[str, Any]]]:
+            raise psycopg.errors.UndefinedTable("relation does not exist")
+
+        store.cohort_events = missing_table  # type: ignore[method-assign]
+        store.clock = T0 + timedelta(seconds=60)
+        with self.assertRaises(psycopg.errors.UndefinedTable):
+            proc.score_ready()
+        self.assertEqual([a["status"] for a in store.attempts.values()], ["pending"])
+
     def test_near_deadline_and_crowd_skip_peers(self) -> None:
         scorer = Scorer(self.artifact)
         # 1. Near deadline: fast pair submitting 60 s before deadline_at skips peers & records peer_comparison

@@ -2,33 +2,34 @@
 
 Read this when you review, fix or merge an open pull request, or when you need to know what a branch brings before you build on it.
 
-Snapshot of 28 December 2026: 36 pull requests are open. Nothing in the table is on `main`. The code branches were reviewed on that day, and a second check confirmed the [findings](#findings) below and added a few. For the present state run `node scripts/ai/prs.mjs`.
+The table holds the 36 pull requests that were open on 28 December 2026. #62 and #35 are merged, the other 34 are open and not on `main`. Newer pull requests are not in the table. The code branches were reviewed on that day, and a second check confirmed the [findings](#findings) below and added a few. For the present state run `node scripts/ai/prs.mjs`.
 
 ## How to read the table
 
 | State | Meaning | Count |
 |---|---|---|
-| ready | no known defect, needs one review and the user's yes | 4 |
+| merged | in `main` | 2 |
+| ready | no known defect, needs review and the user's yes | 3 |
 | after parent | sound, waits for the pull requests it is built on; small corrections are named | 6 |
-| fix first | useful work with a defect that must be repaired in the branch | 24 |
+| fix first | useful work with a defect that must be repaired in the branch | 23 |
 | hold | do not merge in the present form | 2 |
 
 - Rows stand in merge order. `tasks/merge-order.txt` holds the same order for the dry run `node scripts/ai/prs.mjs --train`.
 - A blocked row stops only the rows built on it. Web, analytics, offline studies and scorer can move in parallel.
 - Checks are green on 33 heads. #39, #70 and #71 are red because of the advisory GO-2026-7052 in `golang.org/x/net`; their integration job was skipped.
-- Only #62 has an approval. #31 has two reviews with comments. All others have no review on GitHub.
+- No open pull request in the table has an approval. #31 has two reviews with comments. All others have no review on GitHub.
 - Owner leads the task on [the board](../../tasks/BOARD.md): A = Aitbek, S = Syrym, Y = Yerdaulet. This is the author, with three exceptions: Yerdaulet repairs the scorer part of #31 and finishes #70, Aitbek finishes #58.
-- Before the first merge `main` gets protection and CI jobs for `web/` and `analytics/`, see the board.
+- `main` has CI jobs for `web/` and `analytics/` since #76. Its protection waits for T-157, see the board.
 
 ## Merge order
 
 | PR | Brings | State | What blocks it | Owner | Task |
 |---|---|---|---|---|---|
-| #62 | one sentence in the AI log | ready | nothing, approved | A | T-004 |
-| #35 | stage 2 backlog, a document | ready | review; its order of work is outdated, the board replaces it | A | T-004 |
+| #62 | one sentence in the AI log | merged | nothing | A | T-004 |
+| #35 | stage 2 backlog, a document | merged | nothing; the board replaces its order of work | A | T-004 |
 | #38 | Java code similarity, offline study | ready | review | Y | T-005 |
 | #44 | indicators of AI text, offline study | ready | review | Y | T-005 |
-| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | fix first | false alarms at closing time; lost events and lost sessions are fixed on `T-006-core-fixes`, not merged into the branch yet; contract review by all three | A, Y | T-006, T-007, T-008 |
+| #31 | platform kit, auth, quizzes, grading, scorer, Compose, gateway, CI | ready | the defects are repaired in the branch (#79, #82); contract review by all three and two approvals | A, Y | T-006, T-007, T-008 |
 | #69 | login limits for a shared campus address | fix first | #31; campus settings do not reach the container | A | T-008 |
 | #63 | web project, login, token refresh | fix first | #31; wrong gateway port, lost sessions, no CI for `web/` | S | T-009 |
 | #64 | quiz taking with timer and saving | fix first | #63; timer jumps back, failed saves are hidden | S | T-010 |
@@ -87,7 +88,7 @@ flowchart LR
 
 ## Traps after a merge
 
-- Old branches have no workspace. No branch in the table contains `AGENTS.md`, `tasks/`, `documentation/`, `scripts/ai/` or `.githooks/`. Bring `origin/main` into the branch first (`git merge origin/main`), else the board, the rules and the git hooks are missing.
+- Old branches have no workspace. Of the open branches in the table only #31 and #63 to #68 contain `AGENTS.md`, `tasks/`, `documentation/`, `scripts/ai/` or `.githooks/`. Bring `origin/main` into each of the others first (`git merge origin/main`), else the board, the rules and the git hooks are missing.
 - Clean text, broken build. #31 needs `golang.org/x/net` 0.64.0. `courses`, `files`, `assignments`, `event-collector` and `notifications` pin 0.62.0 and stop with "updates to go.mod needed". Bring `main` into the branch, run `go mod tidy` in each module, set Go 1.26.12 in its Dockerfile, raise `pgx` from 5.13.0 to 5.14.1 or later, run CI again. The old green checks do not show this.
 - Base branch. #64, #65, #66, #68, #69, #70 and #71 do not target `main`. The merge button puts them into their parent branch. This is wanted for #70 and #71. For the others merge the parent first and set the base to `main`.
 - Use merge commits, as the history of `main` does. A squash gives new commits, and the branches above it then conflict with their own parents.
@@ -97,7 +98,7 @@ flowchart LR
 - After #71 run `make dev-env` for the new storage keys. Files in an old MinIO volume are not moved.
 - Deploy grading with #57 before the text reuse worker of #48 starts. Without #57 grading marks its signals as processed and does not store them.
 - After #42 run `make anomaly-model` on every machine. An old model file works, but all reference times are empty.
-- Green is not proof yet. CI has no job for `web/` and `analytics/`, and it does not start files, assignments, notifications, the collector or the text reuse worker. The pull request that brings a service adds its image and start to CI.
+- Green is not proof yet. CI on `main` has jobs for `web/` and `analytics/` since #76, but the old green checks of a branch without them do not cover these folders. CI does not start files, assignments, notifications, the collector or the text reuse worker. The pull request that brings a service adds its image and start to CI.
 - More traps: [gotchas.md](../engineering/gotchas.md). Rules for branches and merging: [git.md](../engineering/git.md).
 
 ## Conflicts
@@ -126,8 +127,6 @@ Only the most important ones. The web findings were reproduced in a browser with
 
 | Group | File | Finding |
 |---|---|---|
-| Core #31 | `ml/service/scoring.py` | When a class ends at one closing time, 393 of 400 ordinary attempts are flagged, against 16 with spread end times. Automatic submit in the browser causes the same |
-| Core #31 | `ml/service/watermark.py` | An event of another group closes the waiting time early, so a pair of attempts is seen from one side only |
 | Web #63 | `web/src/lib/auth/context.tsx`, `api.ts` | A failed refresh signs the student out during a quiz; two tabs that refresh together lose the session |
 | Web #63 | `web/src/components/auth/LoginForm.tsx` | After sign-out the sign-in form stays locked until the page is reloaded |
 | Web #64 | `web/src/components/quizzes/QuizRunner.tsx` | The timer returns to the full time after leaving the page; submit ignores failed saves; arrow keys and extra ticks count as changed answers and feed the risk model |
