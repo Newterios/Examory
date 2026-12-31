@@ -145,7 +145,7 @@ Integration tests create a throwaway database per test (`IT_PG_ADMIN_URL`) and c
 
 ## Known limitations
 
-- Course membership is verified through `COURSES_INTERNAL_URL` with `COURSES_INTERNAL_TOKEN`. Authoring requires an assigned teacher; assignments and attempts also require current group enrollment. Membership outages return 503. Students read and submit only their own in-scope attempts.
+- Course membership is verified through `COURSES_INTERNAL_URL` with `COURSES_INTERNAL_TOKEN`. Authoring requires an assigned teacher; assignments and new attempts also require current group enrollment. Membership is checked once, when an attempt starts: showing questions, saving answers, reading and submitting an open attempt do not call courses. A student who is unenrolled during an attempt can finish it and cannot start another. Membership outages return 503 for authoring and for starting an attempt. Students read and submit only their own in-scope attempts.
 - `course_id` is an opaque string; there is no `courses` service yet.
 - One variant per quiz is generated; there is no API to define additional variants, and no question bank shared across quizzes (questions belong to one quiz).
 - Only choice questions; all-or-nothing scoring; no partial credit, no manual grading, no release workflow beyond `show_score` (FR-15 is partial).

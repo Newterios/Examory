@@ -357,8 +357,11 @@ func (s *Service) StartAttempt(ctx context.Context, a Actor, quizID string) (*At
 		return nil, domain.ErrNoGroup
 	}
 	now := a.Clock.Now
-	var view *AttemptView
-	err := s.store.InTx(ctx, func(tx Tx) error {
+	// Course membership is checked once, here. An attempt in progress must not
+	// depend on the courses service, see ownsAttempt. The check is a network
+	// call, so it runs before the transaction that takes the locks.
+	var courseID string
+	if err := s.store.InTx(ctx, func(tx Tx) error {
 		q, err := tx.GetQuiz(ctx, quizID, false)
 		if err != nil {
 			return err
@@ -366,9 +369,24 @@ func (s *Service) StartAttempt(ctx context.Context, a Actor, quizID string) (*At
 		if q.Status != domain.StatusPublished {
 			return domain.ErrNotFound
 		}
-		// The group comes from the token, never from the request body.
-		if err = s.authorize(ctx, a, q.CourseID, a.GroupID); err != nil {
+		courseID = q.CourseID
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	// The group comes from the token, never from the request body.
+	if err := s.authorize(ctx, a, courseID, a.GroupID); err != nil {
+		return nil, err
+	}
+	var view *AttemptView
+	err := s.store.InTx(ctx, func(tx Tx) error {
+		q, err := tx.GetQuiz(ctx, quizID, false)
+		if err != nil {
 			return err
+		}
+		// A published quiz is immutable, so the course checked above still holds.
+		if q.Status != domain.StatusPublished || q.CourseID != courseID {
+			return domain.ErrNotFound
 		}
 		asg, err := tx.GetAssignment(ctx, q.ID, a.GroupID)
 		if err != nil {
@@ -428,7 +446,7 @@ func (s *Service) loadOwn(ctx context.Context, tx Tx, a Actor, attemptID string)
 	if err != nil {
 		return nil, time.Time{}, err
 	}
-	if err = s.authorize(ctx, a, at.CourseID, at.GroupID); err != nil {
+	if err = ownsAttempt(a, at); err != nil {
 		return nil, time.Time{}, err
 	}
 	now, err := at.Effective(a.Clock)
@@ -459,7 +477,7 @@ func (s *Service) GetAttempt(ctx context.Context, a Actor, attemptID string) (*A
 		if err != nil {
 			return err
 		}
-		if err = s.authorize(ctx, a, at.CourseID, at.GroupID); err != nil {
+		if err = ownsAttempt(a, at); err != nil {
 			return err
 		}
 		now := a.Clock.Now
@@ -610,7 +628,7 @@ func (s *Service) Submit(ctx context.Context, a Actor, attemptID, key string) (*
 		if err != nil {
 			return err
 		}
-		if err = s.authorize(ctx, a, at.CourseID, at.GroupID); err != nil {
+		if err = ownsAttempt(a, at); err != nil {
 			return err
 		}
 		if at.Status != domain.AttemptInProgress {
