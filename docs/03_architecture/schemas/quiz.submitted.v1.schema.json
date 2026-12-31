@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://examory.dev/schemas/quiz.submitted.v1.schema.json",
   "title": "quiz.submitted v1",
-  "description": "Published exactly once per attempt. reason is an optional additive field (proposed in LMS-38).",
+  "description": "Published exactly once per attempt. reason (LMS-38) and deadline_at (T-007) are optional additive fields.",
   "$ref": "envelope.schema.json",
   "properties": {
     "event_type": { "const": "quiz.submitted" },
@@ -20,7 +20,8 @@
         "max_score": { "type": "integer", "minimum": 1 },
         "duration_ms": { "$ref": "envelope.schema.json#/$defs/non_negative_ms" },
         "answers_changed": { "type": "integer", "minimum": 0 },
-        "reason": { "enum": ["submitted", "timed_out"] }
+        "reason": { "enum": ["submitted", "timed_out"] },
+        "deadline_at": { "$ref": "envelope.schema.json#/$defs/timestamp_ms" }
       }
     }
   }

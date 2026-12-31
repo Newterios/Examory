@@ -118,6 +118,7 @@ These additions are implemented by `auth` and `quizzes` in stage 2 and validated
 
 - `quiz.answered.answer_hash` for choice questions: the canonical normalized answer is the selected **option ids** (not the shuffled display labels), each trimmed and case-folded, sorted, de-duplicated and joined with `\n`; the hash is lowercase hex SHA-256 of that string. Example: options `B`, `a` → `sha256("a\nb")` = `7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78`.
 - `quiz.submitted.reason` (optional): `submitted` or `timed_out`. A timed-out attempt has `occurred_at` at its deadline (or its last accepted save if later), so `duration_ms` never exceeds the time available plus the save grace.
+- `quiz.submitted.deadline_at` (optional, T-007): RFC 3339 UTC timestamp with millisecond precision (`timestamp_ms`) giving the attempt's deadline (start plus time limit, capped by `closes_at`). Additive; version stays 1. Used by `anomaly-scorer` to skip peer comparison for submissions ending near the deadline; synthetic evaluation (`python -m ml.service.deadline_eval`, fixed seeds) shows 32/36 generated synchronous collusion attempts are no longer flagged when they finish within 10 minutes of `deadline_at`.
 - An identical re-save of the current answer produces no `quiz.answered`; answering requires the question to have been shown (`time_since_shown_ms` is never fabricated).
 - Platform ids are lowercase UUIDv7 strings; the schemas also accept prefixed fixture ids such as `att_88`.
 - `lms.users` payloads (no e-mail or name, NFR-9). Partition key: `payload.user_id` for `user.*`, `payload.group_id` for `group.updated`.
@@ -270,7 +271,8 @@ Signal only; never a verdict. Published only after an offline evaluation with do
 
 - `target_type` is `attempt`, `target_id` the `attempt_id`.
 - `z_score` is the standardized delta of the attempt's percentage score against the student's earlier comparable attempts (same quiz and variant), `null` when there is no history.
-- `synchronous_with` lists peer `attempt_id` values submitted within ±5 s in the same quiz, variant and cohort.
+- `synchronous_with` lists up to 500 peer `attempt_id` values (lexicographically sorted, deduplicated) submitted within ±5 s in the same quiz, variant and cohort; when present, `synchronous_count` carries the full uncapped count.
+- When peer comparison is skipped because the attempt ended on timeout, within 10 minutes of `deadline_at`, or in a cohort crowd of ≥3 distinct students in ±5 s, `synchronous_with` is `[]` and `peer_comparison` records the reason (`skipped_timed_out`, `skipped_near_deadline`, or `skipped_crowd`). An empty list with `peer_comparison` means that nobody was compared, not that no peer was found. In a quiz with a time limit of 10 minutes or less every attempt is near its deadline, so there is no peer comparison.
 - Additional feature keys may be added without a version bump; consumers ignore unknown keys.
 
 #### `risk.proctoring`
@@ -335,7 +337,7 @@ A `grade_suggestion` is advisory; only an explicit teacher save through `grading
 
 ## 6. Changelog
 
-**v0.3-draft (November 2026, LMS-38 and M4, pending review)** — schemas for `risk.behavior_anomaly` and `risk.reviewed`, deterministic behavior `risk_id`, risk partition keys; JSON Schemas for the envelope and the `auth`/`quizzes` events; `lms.users` payloads; canonical `answer_hash` form for choice questions; optional `quiz.submitted.reason`; timeout `occurred_at` rule; no event for identical re-saves. All additive; payload versions stay at 1.
+**v0.3-draft (November–December 2026, LMS-38, M4 and T-007, pending review)** — schemas for `risk.behavior_anomaly` and `risk.reviewed`, deterministic behavior `risk_id`, risk partition keys; JSON Schemas for the envelope and the `auth`/`quizzes` events; `lms.users` payloads; canonical `answer_hash` form for choice questions; optional `quiz.submitted.reason` and `quiz.submitted.deadline_at`; timeout `occurred_at` rule; no event for identical re-saves; bounded `synchronous_with` (max 500) with `synchronous_count` and `peer_comparison` evidence features. All additive; payload versions stay at 1.
 
 **v0.2 (October 2026)** — clarifications raised by the technical specification (LMS-5), dataset plan (LMS-10) and the synthetic generator (LMS-19); all additive, payload versions stay at 1:
 

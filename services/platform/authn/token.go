@@ -102,13 +102,16 @@ func (s StaticKeys) Key(_ context.Context, kid string) (ed25519.PublicKey, error
 	return nil, ErrUnknownKey
 }
 
+// MaxTokenLifetime is the longest access-token lifetime accepted by default.
+const MaxTokenLifetime = time.Hour
+
 // VerifierConfig configures token verification.
 type VerifierConfig struct {
 	Issuer   string
 	Audience string
 	// Leeway is the allowed clock skew for exp/nbf/iat (default 30s, max 2m).
 	Leeway time.Duration
-	// MaxTTL rejects tokens whose exp-iat exceeds it (default 1h).
+	// MaxTTL rejects tokens whose exp-iat exceeds it (default MaxTokenLifetime).
 	MaxTTL time.Duration
 	Clock  clock.Clock
 }
@@ -132,7 +135,7 @@ func NewVerifier(src KeySource, cfg VerifierConfig) (*Verifier, error) {
 		return nil, errors.New("authn: leeway above 2m is not allowed")
 	}
 	if cfg.MaxTTL <= 0 {
-		cfg.MaxTTL = time.Hour
+		cfg.MaxTTL = MaxTokenLifetime
 	}
 	if cfg.Clock == nil {
 		cfg.Clock = clock.System{}

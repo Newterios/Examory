@@ -99,6 +99,7 @@ class MonitoringDBTests(unittest.TestCase):
             ("not_scorable", "scoring error: WithPrivateDetail", "error/scoring"),
             ("not_scorable", "produced event invalid: private diagnostic", "error/invalid_output"),
             ("not_scorable", "error:scoring", "error/scoring"),
+            ("not_scorable", "error:scoring:KeyError", "error/scoring"),
             ("not_scorable", "error:invalid_output", "error/invalid_output"),
             ("not_scorable", "error:private", "error/other"),
             ("not_scorable", "no events for the attempt", "not_scorable/no_events"),
@@ -117,7 +118,7 @@ class MonitoringDBTests(unittest.TestCase):
                 self.assertEqual(result, (expected,))
             counts = dict(db.execute(monitoring._COUNTS))
         self.assertEqual(sum(counts.values()), len(rows))
-        self.assertEqual(counts["error/scoring"], 2)
+        self.assertEqual(counts["error/scoring"], 3)
         self.assertEqual(counts["not_scorable/other"], 2)
 
     @patch("ml.service.monitoring.psycopg.connect")

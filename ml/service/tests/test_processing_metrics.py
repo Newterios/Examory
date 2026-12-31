@@ -50,7 +50,7 @@ class ProcessingMetricsTests(unittest.TestCase):
         self.assertNotIn(personal, str([r.__dict__ for r in captured.records]))
         self.assertEqual(self.metrics.observe_scoring.call_count, 1)
         self.assertGreaterEqual(self.metrics.observe_scoring.call_args.args[0], 0)
-        self.assertEqual(self.store.finish.call_args.args[4], "error:scoring")
+        self.assertEqual(self.store.finish.call_args.args[4], "error:scoring:ValueError")
         self.scorer.score.side_effect = None
         self.scorer.score.return_value = Outcome("flagged", event={"event_id": personal})
         self.validator.errors.return_value = [personal]
@@ -61,6 +61,19 @@ class ProcessingMetricsTests(unittest.TestCase):
         self.store.watermark.return_value = self.store.now.return_value = T0
         self.assertEqual(self.proc.score_ready(), 0)
         self.assertEqual(self.metrics.observe_scoring.call_count, 2)
+
+    def test_scoring_key_error_records_type_without_leaking_student_id(self) -> None:
+        student_id = "student-secret-9981"
+        self.store.now.return_value = T0 + timedelta(seconds=20)
+        self.store.pending.return_value = [Pending("att-key-err", "g", "q", T0, T0)]
+        self.scorer.score.side_effect = KeyError(f"missing field for {student_id}")
+        with self.assertLogs("anomaly.processor", level="ERROR") as captured:
+            self.assertEqual(self.proc.score_ready(), 1)
+        self.assertEqual(captured.records[0].error_type, "KeyError")  # type: ignore[attr-defined]
+        stored_detail = self.store.finish.call_args.args[4]
+        self.assertEqual(stored_detail, "error:scoring:KeyError")
+        self.assertNotIn(student_id, str([r.__dict__ for r in captured.records]))
+        self.assertNotIn(student_id, stored_detail)
 
     def test_partial_and_repeated_acknowledgements_record_only_new_delays(self) -> None:
         store = FakeStore()

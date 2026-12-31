@@ -8,15 +8,20 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Never, Protocol
 
+import psycopg
+
 from .metrics import Metrics
 from .schema import EventValidator
 from .scoring import Outcome, Scorer
-from .store import OutboxRow, Store
+from .store import OutboxRow, Pending, Store
 from .watermark import is_ready
 
 RISK_TOPIC = "ai.risk"
 QUIZ_TYPES = {"quiz.started", "quiz.answered", "quiz.submitted"}
 MAX_EVENT_BYTES = 64 * 1024
+MAX_SYNCHRONOUS_WITH = 500
+RETRY_BASE_SECONDS = 5
+RETRY_MAX_SECONDS = 300
 
 log = logging.getLogger("anomaly.processor")
 
@@ -74,11 +79,17 @@ class Processor:
         errors = self.validator.errors(env)
         if errors:
             return self._reject("schema mismatch")
+        if env["event_type"] == "quiz.submitted" and not env["context"].get("group_id"):
+            return self._reject("missing context.group_id")
         try:
             occurred = parse_time(env["occurred_at"])
         except (KeyError, ValueError, TypeError, OverflowError):
             return self._reject("invalid timestamp")
-        if self.store.add_event(env, occurred):
+        try:
+            inserted = self.store.add_event(env, occurred)
+        except (psycopg.errors.DataError, psycopg.errors.IntegrityError) as exc:
+            return self._reject(f"db {type(exc).__name__}")
+        if inserted:
             return self._count("stored")
         return self._count("duplicate")
 
@@ -93,29 +104,52 @@ class Processor:
         return self._count("rejected")
 
     def score_ready(self, limit: int = 50) -> int:
-        """Score every pending attempt whose watermark condition holds."""
-        watermark, now = self.store.watermark(), self.store.now()
+        """Score every pending attempt whose processing-time readiness holds."""
+        now = self.store.now()
         done = 0
         for p in self.store.pending(limit):
-            readiness = is_ready(p.submitted_at, watermark, p.received_at, now, self.lateness)
+            readiness = is_ready(p.submitted_at, None, p.received_at, now, self.lateness)
             if not readiness.ready:
                 continue
             started = time.monotonic()
             try:
-                outcome = self.scorer.score(p.attempt_id, self.store.cohort_events(p.group_id, p.quiz_id))
-            except Exception:  # noqa: BLE001 - record one bounded status without exposing exception arguments
-                log.error("scoring failed")
-                outcome = Outcome("not_scorable", reason="error:scoring")
+                cohort = self.store.cohort_events(p.group_id, p.quiz_id)
+                outcome = self.scorer.score(p.attempt_id, cohort)
+            except psycopg.OperationalError as exc:
+                self._defer(p, now, exc)
+                log.warning("temporary database error; attempt deferred",
+                            extra={"error_type": type(exc).__name__, "tries": p.tries + 1})
+                continue
+            except psycopg.Error:  # concerns every attempt: stop, the container starts again
+                raise
+            except (ValueError, TypeError, KeyError, LookupError, ArithmeticError) as exc:
+                err_type = type(exc).__name__
+                log.error("scoring failed", extra={"error_type": err_type})
+                outcome = Outcome("not_scorable", reason=f"error:scoring:{err_type}")
+            except Exception as exc:  # defect of our code: keep the attempt, go on with the others
+                self._defer(p, now, exc)
+                log.exception("unexpected scoring error; attempt deferred",
+                              extra={"error_type": type(exc).__name__, "tries": p.tries + 1})
+                continue
             finally:
                 self.metrics.observe_scoring(time.monotonic() - started)
             self._finish(p.attempt_id, outcome, readiness.reason)
             done += 1
         return done
 
+    def _defer(self, p: Pending, now: datetime, exc: Exception) -> None:
+        delay = timedelta(seconds=min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** min(p.tries, 6))))
+        self.store.defer(p.attempt_id, now + delay, type(exc).__name__)
+
     def _finish(self, attempt_id: str, outcome: Outcome, why: str) -> None:
         outbox, event_id = None, None
         if outcome.event is not None:
             try:
+                features = outcome.event.get("payload", {}).get("evidence", {}).get("features")
+                if isinstance(features, dict) and isinstance(features.get("synchronous_with"), list):
+                    ordered = sorted(set(features["synchronous_with"]))
+                    features["synchronous_count"] = len(ordered)
+                    features["synchronous_with"] = ordered[:MAX_SYNCHRONOUS_WITH]
                 if self.validator.errors(outcome.event):
                     raise ValueError("risk event schema mismatch")
                 encoded = json.dumps(outcome.event, ensure_ascii=False, allow_nan=False, separators=(",", ":"))

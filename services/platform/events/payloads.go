@@ -40,8 +40,9 @@ const (
 	ReasonTimedOut  = "timed_out"
 )
 
-// QuizSubmitted is the quiz.submitted v1 payload. Reason is an optional
-// additive field proposed in LMS-38 (events.md §5 allows additive fields).
+// QuizSubmitted is the quiz.submitted v1 payload. Reason (LMS-38) and
+// DeadlineAt (T-007) are optional additive fields (events.md §5 allows
+// additive fields without a version bump).
 type QuizSubmitted struct {
 	AttemptID      string `json:"attempt_id"`
 	QuizID         string `json:"quiz_id"`
@@ -51,6 +52,7 @@ type QuizSubmitted struct {
 	DurationMs     int64  `json:"duration_ms"`
 	AnswersChanged int    `json:"answers_changed"`
 	Reason         string `json:"reason,omitempty"`
+	DeadlineAt     *Time  `json:"deadline_at,omitempty"`
 }
 
 // UserCreated is the user.created v1 payload. It intentionally carries no

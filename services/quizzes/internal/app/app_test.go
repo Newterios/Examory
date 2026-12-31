@@ -309,6 +309,10 @@ func TestFullFlowEvents(t *testing.T) {
 	if sub.AnswersChanged != 2 || sub.Score != 5 || sub.MaxScore != 5 || sub.DurationMs != 30000 || sub.Reason != "submitted" || sub.VariantID != v.VariantID {
 		t.Fatalf("submitted %+v", sub)
 	}
+	// The scorer needs the deadline to leave out the peer comparison (T-007).
+	if sub.DeadlineAt == nil || !sub.DeadlineAt.Equal(t0.Add(10*time.Minute)) {
+		t.Fatalf("deadline_at = %v, want %v", sub.DeadlineAt, t0.Add(10*time.Minute))
+	}
 	var started events.QuizStarted
 	must(t, evs[0].Env.DecodePayload(&started, true))
 	if started.QuestionCount != 2 || started.TimeLimitSec != 600 || started.ExamSessionID != nil {
@@ -422,6 +426,9 @@ func TestSweeperAndLazyTimeout(t *testing.T) {
 	must(t, subs[0].Env.DecodePayload(&p, true))
 	if p.Reason != "timed_out" || p.DurationMs != 600000 || !subs[0].Env.OccurredAt.Equal(t0.Add(10*time.Minute)) {
 		t.Fatalf("timeout payload %+v at %v", p, subs[0].Env.OccurredAt)
+	}
+	if p.DeadlineAt == nil || !p.DeadlineAt.Equal(subs[0].Env.OccurredAt.Time) {
+		t.Fatalf("timeout deadline_at = %v, want %v", p.DeadlineAt, subs[0].Env.OccurredAt)
 	}
 	// A late submit returns the timed-out result without a second event.
 	r, err := f.svc.Submit(f.ctx, f.actor(f.studentA), v.ID, "key-late-0001")

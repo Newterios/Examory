@@ -20,7 +20,7 @@ _PROMETHEUS = "text/plain; version=0.0.4; charset=utf-8"
 _PUBLIC_STATE = """
 CASE
     WHEN status IN ('pending', 'scored', 'flagged') THEN status
-    WHEN detail = 'error:scoring' OR starts_with(detail, 'scoring error:') THEN 'error/scoring'
+    WHEN detail = 'error:scoring' OR starts_with(detail, 'error:scoring:') OR starts_with(detail, 'scoring error:') THEN 'error/scoring'
     WHEN detail = 'error:invalid_output' OR starts_with(detail, 'produced event invalid:') THEN 'error/invalid_output'
     WHEN starts_with(detail, 'error:') THEN 'error/other'
     WHEN starts_with(detail, 'not scorable by frozen pipeline v1') THEN 'not_scorable/unsupported_input'

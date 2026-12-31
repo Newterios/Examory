@@ -84,6 +84,9 @@ var (
 	ErrNotStudent         = errors.New("only active students can be group members")
 	ErrNotMember          = errors.New("user is not a member of this group")
 	ErrForbidden          = errors.New("forbidden")
+	// ErrUnavailable means a store did not answer; the caller may repeat the
+	// same request and nothing of the session was given up.
+	ErrUnavailable = errors.New("temporarily unavailable")
 )
 
 // LockedError means the account is temporarily locked after failed logins.
