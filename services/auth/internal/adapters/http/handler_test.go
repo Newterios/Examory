@@ -221,6 +221,24 @@ func TestRefreshRotationOverHTTP(t *testing.T) {
 	}
 }
 
+func TestRefreshDuringDatabaseFailure(t *testing.T) {
+	e := newEnv(t)
+	e.createUser(t, "s@x.kz", "student")
+	_, c := e.login(t, "s@x.kz")
+	h := map[string]string{"Cookie": c.Name + "=" + c.Value}
+	e.store.FailUserByID(1)
+	w := e.do("POST", "/v1/auth/refresh", "", "", h)
+	if w.Code != 503 || decode[httpx.Problem](t, w).Code != "unavailable" {
+		t.Fatalf("database failure: %d %s", w.Code, w.Body)
+	}
+	if got := w.Header().Get("Set-Cookie"); got != "" {
+		t.Fatalf("the cookie must stay as it is: %q", got)
+	}
+	if w := e.do("POST", "/v1/auth/refresh", "", "", h); w.Code != 200 {
+		t.Fatalf("the same cookie afterwards: %d %s", w.Code, w.Body)
+	}
+}
+
 func TestCSRFOriginCheck(t *testing.T) {
 	e := newEnv(t)
 	e.createUser(t, "s@x.kz", "student")
@@ -286,6 +304,54 @@ func TestRBACOnAdminRoutes(t *testing.T) {
 	w := e.do("GET", "/v1/me", "", tok, nil)
 	if w.Code != 200 || decode[map[string]any](t, w)["id"] != sid {
 		t.Fatalf("me %d %s", w.Code, w.Body)
+	}
+}
+
+func TestAdminRightsFollowTheAccountNotTheToken(t *testing.T) {
+	for _, change := range []string{`{"status":"deactivated"}`, `{"role":"teacher"}`} {
+		t.Run(change, func(t *testing.T) {
+			e := newEnv(t)
+			sid := e.createUser(t, "s@x.kz", "student")
+			member := e.createUser(t, "m@x.kz", "student")
+			aid := e.createUser(t, "a2@x.kz", "admin")
+			w := e.do("POST", "/v1/groups", `{"name":"SE-2424"}`, e.admin, nil)
+			gid := decode[map[string]any](t, w)["id"].(string)
+			if w := e.do("PUT", "/v1/groups/"+gid+"/members/"+member, "", e.admin, nil); w.Code != 200 {
+				t.Fatalf("add member: %d", w.Code)
+			}
+			tok, _ := e.login(t, "a2@x.kz")
+			if w := e.do("GET", "/v1/users", "", tok, nil); w.Code != 200 {
+				t.Fatalf("before the change: %d", w.Code)
+			}
+			if w := e.do("PATCH", "/v1/users/"+aid, change, e.admin, nil); w.Code != 200 {
+				t.Fatalf("change: %d %s", w.Code, w.Body)
+			}
+			state := func() string {
+				return e.do("GET", "/v1/users", "", e.admin, nil).Body.String() + e.do("GET", "/v1/groups/"+gid, "", e.admin, nil).Body.String()
+			}
+			before, published := state(), len(e.store.Out)
+			for _, r := range []struct{ method, path, body, audit string }{
+				{"GET", "/v1/users", "", ""},
+				{"POST", "/v1/users", `{"email":"n@x.kz","display_name":"N","role":"admin","password":"` + pw + `"}`, "admin.user_create"},
+				{"GET", "/v1/users/" + sid, "", ""},
+				{"PATCH", "/v1/users/" + aid, `{"role":"admin","status":"active"}`, "admin.user_update"},
+				{"POST", "/v1/groups", `{"name":"G"}`, "admin.group_create"},
+				{"GET", "/v1/groups", "", ""},
+				{"GET", "/v1/groups/" + gid, "", ""},
+				{"PUT", "/v1/groups/" + gid + "/members/" + sid, "", "admin.group_member_add"},
+				{"DELETE", "/v1/groups/" + gid + "/members/" + member, "", "admin.group_member_remove"},
+			} {
+				if w := e.do(r.method, r.path, r.body, tok, nil); w.Code != 403 || decode[httpx.Problem](t, w).Code != "forbidden" {
+					t.Errorf("%s %s: %d %s", r.method, r.path, w.Code, w.Body)
+				}
+				if r.audit != "" && e.store.AuditActions()[r.audit+":denied"] != 1 {
+					t.Errorf("%s %s: no denied audit record", r.method, r.path)
+				}
+			}
+			if after := state(); after != before || len(e.store.Out) != published {
+				t.Errorf("a refused request changed something:\n%s\n%s", before, after)
+			}
+		})
 	}
 }
 

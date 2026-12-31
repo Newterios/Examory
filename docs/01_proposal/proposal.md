@@ -1,5 +1,7 @@
 # Project proposal
 
+Change log: 30 December 2026, after the supervisor agreed with the wider scope ([feedback log](../10_supervisor_feedback.md), row 6): sections 5, 6 and 7 name the first step and the target. First version: October 2026.
+
 **Project title:** Development of an AI-Powered LMS Platform for Academic Integrity, Personalized Learning Analytics, and Anomaly Detection (working name: Examory)
 
 **Team (SE-2424):** Kaiyrbekuly Aitbek (team lead; architecture, platform core, infrastructure), Shadiyarbek Syrym (requirements, UX, personalized analytics), Akhanov Yerdaulet (machine learning: integrity, anomaly detection, proctoring)
@@ -45,7 +47,7 @@ Design and implement an event-driven learning management platform in which learn
 
 ## 5. Expected outcomes
 
-- A deployable platform (Docker Compose) with the LMS core, event bus and three AI modules connected through the event contract.
+- A deployable platform with the LMS core, event bus and three AI modules connected through the event contract. The first step runs with Docker Compose on one server. The target is a Kubernetes installation that survives the loss of one node ([ADR-017](../../documentation/architecture/decisions/ADR-017-kubernetes-gitops.md)).
 - Measured quality of the integrity and anomaly modules: precision, recall, false-positive rate, with explicit limits (what is and is not detected).
 - A pilot course scenario demonstrated end to end: submission → risk signal → teacher review → decision, with audit trail.
 - Thesis documentation: requirements, architecture, diagrams, evaluation, and a user guide.
@@ -60,16 +62,21 @@ Design and implement an event-driven learning management platform in which learn
 - Exam sessions with webcam presence analysis and a Windows client agent (process, virtual camera, remote access, VM and screen-recorder detection) during consented exams only.
 - Evaluation on synthetic and open datasets plus one pilot course with consented participants.
 
+**Wider scope (planned).** The supervisor agrees with it, Kubernetes and the defence queue included, as reported in December 2026. The team's list of that scope:
+- Defence queue with a verifiable draw, excused absence, timetable, more assignment and question types, code tasks, command line, MCP and Telegram channels, public site and campus map: requirements FR-59 to FR-420 in [specification.md](../../documentation/product/specification.md).
+- Deployment on Kubernetes without the limit of one server.
+- The acceptance of the diploma still rests on FR-1 to FR-58, NFR-1 to NFR-16 and AC-1 to AC-12. A part of the wider scope that is not finished is reported as not finished.
+
 **Out of scope:**
 - Mobile applications; macOS/Linux client agents.
 - Integration with university information systems (student registry, timetable) beyond CSV import.
 - Legally binding misconduct decisions: the platform supplies evidence for human review only.
 - Deepfake detection beyond indicator-level signals; biometric identity verification.
-- Multi-tenant SaaS operation, billing, Kubernetes deployment.
+- Multi-tenant SaaS operation, billing.
 
 ## 7. Engineering complexity
 
-Event-driven microservice architecture (Go services, Kafka, PostgreSQL, MongoDB, Redis, MinIO); three ML pipelines with different data modalities (text and code, interaction time series, video); strict requirements on false positives, explainability and personal-data handling; a native Windows agent; and evaluation methodology with cohort-level splits and teacher adjudication as labels.
+Event-driven architecture: Go services, Kafka, PostgreSQL, MongoDB, Redis and S3 object storage in the first step; a modular Go core with separate services for exams, grades and untrusted input, ClickHouse, Valkey and Kubernetes in the target; three ML pipelines with different data modalities (text and code, interaction time series, video); strict requirements on false positives, explainability and personal-data handling; a native Windows agent; and evaluation methodology with cohort-level splits and teacher adjudication as labels.
 
 ## 8. Stage plan (summary)
 

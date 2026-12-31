@@ -608,9 +608,11 @@ func (s *Service) finalize(ctx context.Context, tx Tx, at *domain.Attempt, reaso
 	if res.Status == domain.AttemptTimedOut {
 		payloadReason = events.ReasonTimedOut
 	}
+	deadline := events.NewTime(at.DeadlineAt)
 	eventID, err := s.enqueue(ctx, tx, events.TypeQuizSubmitted, at, events.QuizSubmitted{
 		AttemptID: at.ID, QuizID: at.QuizID, VariantID: at.VariantID, Score: res.Score, MaxScore: res.MaxScore,
 		DurationMs: res.DurationMs, AnswersChanged: res.AnswersChanged, Reason: payloadReason,
+		DeadlineAt: &deadline,
 	}, res.FinishedAt)
 	if err != nil {
 		return err

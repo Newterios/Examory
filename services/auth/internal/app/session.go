@@ -218,46 +218,54 @@ func (s *Service) newSession(ctx context.Context, u domain.User, now time.Time) 
 
 // Refresh rotates a refresh token. A replayed (already rotated) token
 // revokes the whole family and is audited as token reuse.
+//
+// The database is read before the rotation, so while it is down
+// domain.ErrUnavailable leaves the token and its family as they were and the
+// client may send the same cookie again. Only an account that is gone or
+// inactive ends the session. One case stays open: when Redis rotated the token
+// and then stopped answering, the client does not get the new token, and
+// sending the old one again counts as reuse.
 func (s *Service) Refresh(ctx context.Context, token, ip string) (*Session, error) {
 	if !ValidRefreshTokenFormat(token) {
 		return nil, domain.ErrInvalidSession
 	}
+	digest := DigestToken(token)
+	cur, err := s.Sessions.Lookup(ctx, digest)
+	if err != nil {
+		return nil, unavailable("look up refresh token", err)
+	}
+	var u *domain.User
+	switch cur.Outcome {
+	case RefreshOK:
+		u, err = s.Store.UserByID(ctx, cur.UserID)
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			return nil, unavailable("read user", err)
+		}
+		if err != nil || !u.Active() {
+			if err := s.Sessions.RevokeFamily(ctx, cur.FamilyID); err != nil {
+				s.Logger.WarnContext(ctx, "revoking the session family of an inactive user failed",
+					slog.String("family_id", cur.FamilyID), slog.String("error", err.Error()))
+			}
+			return nil, domain.ErrInvalidSession
+		}
+	case RefreshReused: // Rotate revokes the family, also while the database is down
+	default:
+		return nil, domain.ErrInvalidSession
+	}
+
 	now := s.Clock.Now()
 	newTok, newDigest, err := NewRefreshToken()
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.Sessions.Rotate(ctx, DigestToken(token), newDigest, now)
+	res, err := s.Sessions.Rotate(ctx, digest, newDigest, now)
 	if err != nil {
-		return nil, fmt.Errorf("rotate refresh token: %w", err)
+		return nil, unavailable("rotate refresh token", err)
 	}
-	switch res.Outcome {
-	case RefreshOK:
-	case RefreshReused:
-		s.Logger.WarnContext(ctx, "refresh token reuse detected; session family revoked",
-			slog.String("user_id", res.UserID), slog.String("family_id", res.FamilyID))
-		err := s.Store.InTx(ctx, func(tx Tx) error {
-			if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: res.UserID, Action: "auth.token_reuse", TargetType: "user", TargetID: res.UserID,
-				Outcome: OutcomeDenied, IP: ip, Detail: map[string]string{"family_id": res.FamilyID}}); err != nil {
-				return err
-			}
-			u, err := s.Store.UserByID(ctx, res.UserID)
-			if err != nil {
-				return err
-			}
-			return s.publish(ctx, tx, events.TypeUserLoggedOut, events.Actor{UserID: u.ID, Role: string(u.Role)}, userContext(*u),
-				events.UserLoggedOut{UserID: u.ID, Reason: events.LogoutTokenReuse}, u.ID, now)
-		})
-		if err != nil {
-			s.Logger.ErrorContext(ctx, "token reuse audit failed", slog.String("error", err.Error()))
-		}
-		return nil, domain.ErrInvalidSession
-	default:
-		return nil, domain.ErrInvalidSession
+	if res.Outcome == RefreshReused {
+		s.tokenReused(ctx, res, ip, now)
 	}
-	u, err := s.Store.UserByID(ctx, res.UserID)
-	if err != nil || !u.Active() {
-		_ = s.Sessions.RevokeFamily(ctx, res.FamilyID)
+	if res.Outcome != RefreshOK || u == nil {
 		return nil, domain.ErrInvalidSession
 	}
 	tok, exp, err := s.Tokens.Issue(u.ID, u.Role, u.GroupID)
@@ -265,6 +273,46 @@ func (s *Service) Refresh(ctx context.Context, token, ip string) (*Session, erro
 		return nil, err
 	}
 	return &Session{AccessToken: tok, ExpiresAt: exp, RefreshToken: newTok, User: *u}, nil
+}
+
+// outliveRequest returns a context for a security record that must be written
+// also when the client has hung up.
+func outliveRequest(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+}
+
+func unavailable(what string, err error) error {
+	return fmt.Errorf("%s: %w: %w", what, domain.ErrUnavailable, err)
+}
+
+// tokenReused audits a detected reuse and announces the end of the session.
+// The user is read before the transaction, because a use case never takes a
+// second pool connection inside InTx. Without the user only the event is
+// skipped; the audit record is written all the same.
+func (s *Service) tokenReused(ctx context.Context, res RefreshResult, ip string, now time.Time) {
+	s.Logger.WarnContext(ctx, "refresh token reuse detected; session family revoked",
+		slog.String("user_id", res.UserID), slog.String("family_id", res.FamilyID))
+	ctx, cancel := outliveRequest(ctx)
+	defer cancel()
+	u, err := s.Store.UserByID(ctx, res.UserID)
+	if err != nil {
+		s.Logger.WarnContext(ctx, "token reuse event skipped: user not read",
+			slog.String("user_id", res.UserID), slog.String("error", err.Error()))
+	}
+	err = s.Store.InTx(ctx, func(tx Tx) error {
+		if err := tx.Audit(ctx, AuditEntry{At: now, ActorID: res.UserID, Action: "auth.token_reuse", TargetType: "user", TargetID: res.UserID,
+			Outcome: OutcomeDenied, IP: ip, Detail: map[string]string{"family_id": res.FamilyID}}); err != nil {
+			return err
+		}
+		if u == nil {
+			return nil
+		}
+		return s.publish(ctx, tx, events.TypeUserLoggedOut, events.Actor{UserID: u.ID, Role: string(u.Role)}, userContext(*u),
+			events.UserLoggedOut{UserID: u.ID, Reason: events.LogoutTokenReuse}, u.ID, now)
+	})
+	if err != nil {
+		s.Logger.ErrorContext(ctx, "token reuse audit failed", slog.String("error", err.Error()))
+	}
 }
 
 // Logout revokes the family of the presented refresh token. It is

@@ -21,7 +21,8 @@ Ingestion runs through `platform/consumer` (consumer group `grading`, topics `ai
 - Every event is applied at most once per `event_id`: a `processed_events` row is written in the same transaction as the effect (NFR-12).
 - A signal is also deduplicated by its contract `risk_id`, so a scorer that re-emits the same risk under a new `event_id` creates no second signal.
 - Incoming `risk.behavior_anomaly` events are validated against `risk.behavior_anomaly.v1.schema.json` before use. Invalid ones are written to `rejected_events` (the dead-letter log: reason and capped excerpt) and acknowledged, so they never block the partition (FR-19).
-- Envelopes that fail parsing, and events whose handler fails permanently, reach the same table through the consumer's `Rejected` hook.
+- Envelopes that fail parsing, and events whose handler fails permanently, reach the same table through the consumer's `Rejected` hook. If that write fails, it is repeated and the offset is not committed.
+- While PostgreSQL is down, ingestion waits and repeats without a limit; no event is skipped because of an outage. `quiz.submitted` with numbers outside the column range is rejected.
 - Other `risk.*` categories are acknowledged and ignored for now.
 
 ## API
