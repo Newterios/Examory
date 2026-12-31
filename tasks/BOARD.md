@@ -31,7 +31,7 @@ The team lead copies tasks to YouTrack; an existing YouTrack number is named in 
 | [T-021](cards/T-021-pr-58-71-files-garage.md) | #58 and #71: file uploads run on Garage, MinIO is gone | Aitbek | todo | T-014 | L |
 | [T-022](cards/T-022-pr-59-assignments.md) | #59: assignments give a fair receipt and the teacher can open the work | Yerdaulet | todo | T-011, T-020, T-021 | L |
 | [T-023](cards/T-023-pr-49-54-client-events-inbox.md) | #49 and #54: client events and the student inbox are merged together | Yerdaulet | todo | T-020, T-022 | L |
-| [T-024](cards/T-024-pr-67-68-analytics-core.md) | #67 and #68: analytics consumer and metric engine are merged without the live endpoints | Syrym | todo | T-008 | L |
+| [T-024](cards/T-024-pr-67-68-analytics-core.md) | #67 and #68: analytics consumer and metric engine are merged without the live endpoints | Syrym | blocked | T-008 | L |
 | [T-025](cards/T-025-pr-52-53-partial-attempts-references.md) | #52 and #53: partial attempts and per-quiz references are merged with an honest state | Yerdaulet | todo | T-015 | L |
 | [T-026](cards/T-026-pr-41-replay-and-measurement.md) | #41: replay is merged and the whole stack is measured on staging | Yerdaulet | todo | T-017 | L |
 | [T-027](cards/T-027-pr-36-37-reuse-study-chapter.md) | #36 and #37: the text reuse study and the ML chapter tell the real reason for zero recall | Yerdaulet | todo | T-002 | M |

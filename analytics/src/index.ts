@@ -22,6 +22,7 @@ async function main(): Promise<void> {
   const app = createApp({
     store,
     isConsumerReady: () => (consumer ? consumer.isReady() : true),
+    enablePrototypes: config.prototypesEnabled,
   });
 
   const server = app.listen(config.port, config.httpHost, () => {

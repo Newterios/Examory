@@ -1,0 +1,76 @@
+{
+  "student_id": "stu-demo",
+  "course_id": "c_se101",
+  "course_title": "Algorithms and Data Structures",
+  "synthetic_data": true,
+  "freshness": {
+    "refreshed_at": "2026-12-26T10:00:00.000Z",
+    "data_coverage_end": "2026-12-26T09:58:00.000Z",
+    "stale": false,
+    "timezone": "Asia/Almaty"
+  },
+  "progress": {
+    "completed_count": 9,
+    "eligible_count": 14,
+    "percentage": 64.29,
+    "status": "ok",
+    "by_module": [
+      { "module_id": "mod-1", "title": "Complexity Analysis", "completed": 4, "eligible": 4, "percentage": 100 },
+      { "module_id": "mod-2", "title": "Sorting & Searching", "completed": 3, "eligible": 4, "percentage": 75 },
+      { "module_id": "mod-3", "title": "Graph Traversal", "completed": 2, "eligible": 4, "percentage": 50 },
+      { "module_id": "mod-4", "title": "Dynamic Programming", "completed": 0, "eligible": 2, "percentage": 0 }
+    ]
+  },
+  "score_trend": [
+    { "label": "Quiz 1", "occurred_at": "2026-12-01T10:00:00Z", "percentage": 82 },
+    { "label": "Quiz 2", "occurred_at": "2026-12-08T10:00:00Z", "percentage": 74 },
+    { "label": "Quiz 3", "occurred_at": "2026-12-15T10:00:00Z", "percentage": 54 },
+    { "label": "Quiz 4", "occurred_at": "2026-12-22T10:00:00Z", "percentage": 68 }
+  ],
+  "weak_topics": [
+    {
+      "topic_id": "t_graphs",
+      "topic_name": "Graph Traversal (BFS/DFS)",
+      "mastery_pct": 46,
+      "distinct_questions": 5,
+      "status": "weak",
+      "explanation": "Mastery 46% across 5 scored questions (below 60% threshold)."
+    },
+    {
+      "topic_id": "t_dp",
+      "topic_name": "Dynamic Programming",
+      "mastery_pct": null,
+      "distinct_questions": 2,
+      "status": "insufficient_evidence",
+      "explanation": "Insufficient evidence: 2 distinct scored question(s); at least 3 are required."
+    }
+  ],
+  "recommendations": [
+    {
+      "material_id": "mat-bfs",
+      "topic_id": "t_graphs",
+      "title": "Breadth-First Search Walkthrough",
+      "reason": "Mastery 46% over 5 scored questions"
+    },
+    {
+      "material_id": "mat-dfs",
+      "topic_id": "t_graphs",
+      "title": "Cycle Detection with DFS",
+      "reason": "Follow-up practice for Graph Traversal"
+    }
+  ],
+  "deadlines": [
+    {
+      "assignment_id": "a-graph-lab",
+      "title": "Lab 4: Graph Traversal Report",
+      "deadline_at": "2026-12-28T18:00:00Z",
+      "state": "upcoming"
+    },
+    {
+      "assignment_id": "a-sort-lab",
+      "title": "Lab 3: Merge Sort Benchmark",
+      "deadline_at": "2026-12-22T18:00:00Z",
+      "state": "overdue"
+    }
+  ]
+}

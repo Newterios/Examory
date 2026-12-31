@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express, {
   type Express,
   type NextFunction,
@@ -9,7 +11,15 @@ import type { AnalyticsStore } from "../store/types.js";
 export interface AppDependencies {
   store: AnalyticsStore;
   isConsumerReady?: () => boolean;
+  enablePrototypes?: boolean;
 }
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const prototypesDir = path.resolve(currentDir, "../../prototypes");
+const chartJsDistFile = path.resolve(
+  currentDir,
+  "../../node_modules/chart.js/dist/chart.umd.min.js",
+);
 
 function sendProblem(
   res: Response,
@@ -34,6 +44,17 @@ export function createApp(deps: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "256kb" }));
+
+  const enablePrototypes =
+    deps.enablePrototypes ?? process.env.ANALYTICS_PROTOTYPES === "enabled";
+
+  if (enablePrototypes) {
+    // Offline Chart.js bundle and static fixture prototypes (enabled explicitly only).
+    app.get("/prototypes/vendor/chart.umd.min.js", (_req, res) => {
+      res.sendFile(chartJsDistFile);
+    });
+    app.use("/prototypes", express.static(prototypesDir));
+  }
 
   app.get("/healthz", (_req, res) => {
     res.status(200).json({ status: "ok" });

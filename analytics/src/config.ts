@@ -1,6 +1,7 @@
 export interface AnalyticsConfig {
   httpHost: string;
   port: number;
+  prototypesEnabled: boolean;
   mongoUrl: string;
   mongoDb: string;
   kafkaBrokers: string[];
@@ -33,6 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AnalyticsConfi
   return {
     httpHost: env.ANALYTICS_HTTP_HOST?.trim() || "127.0.0.1",
     port: parseIntEnv(env.PORT, 8090),
+    prototypesEnabled: env.ANALYTICS_PROTOTYPES === "enabled",
     mongoUrl: env.MONGO_URL ?? "mongodb://localhost:27017",
     mongoDb: env.MONGO_DB ?? "examory_analytics",
     kafkaBrokers: parseListEnv(env.KAFKA_BROKERS, ["localhost:9092"]),
