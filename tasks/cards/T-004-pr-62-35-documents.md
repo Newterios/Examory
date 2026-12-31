@@ -29,7 +29,7 @@ In each of the two branches first bring `origin/main` in (`git merge origin/main
 
 ## Done when
 
-- `gh pr view 62 --json state` and `gh pr view 35 --json state` both show `MERGED`. Both are open today.
+- `gh pr view 62 --json state` and `gh pr view 35 --json state` both show `MERGED`.
 - `git grep -n "AI Use Statement" origin/main -- docs/ai-log.md` finds the sentence, and the old form name is gone from that file.
 - The first ten lines of `docs/09_project_management/backlog_stage2_ml.md` on `main` name `tasks/BOARD.md`.
 - `node scripts/ai/check.mjs` exits with 0 and all relative links of the backlog page open.
