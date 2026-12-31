@@ -49,8 +49,9 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-033](cards/T-033-core-with-courses.md) | One Go service core with strict module walls runs courses | Aitbek | todo | T-012, T-014, T-030 | L |
 | [T-034](cards/T-034-core-assignments-notifications.md) | Assignments and notifications are modules of core | Yerdaulet | todo | T-022, T-023, T-033 | M |
 | [T-035](cards/T-035-split-gradebook-integrity-review.md) | Grades and risk signals live in two services | Yerdaulet | todo | T-020, T-030, T-032 | L |
+| [T-158](cards/T-158-sign-in-records-and-limits.md) | Sign-in follows written rules for records, sessions and keys | Aitbek | todo | T-008 | M |
 | [T-036](cards/T-036-keycloak-identity.md) | People sign in through Keycloak with passkeys and step-up | Aitbek | todo | T-030 | L |
-| [T-037](cards/T-037-people-module.md) | Module people holds accounts, roles with scope and groups, the old auth is retired | Aitbek | todo | T-033, T-036, T-038, T-039 | L |
+| [T-037](cards/T-037-people-module.md) | Module people holds accounts, roles with scope and groups, the old auth is retired | Aitbek | todo | T-033, T-036, T-038, T-039, T-158 | L |
 | [T-038](cards/T-038-web-session-server.md) | The browser holds one HttpOnly cookie and no token | Syrym | todo | T-011, T-036 | L |
 | [T-039](cards/T-039-internal-tokens-channels.md) | Every service refuses MCP, CLI, bot and Mini App tokens until a route opts in | Aitbek | todo | T-033, T-036 | L |
 | [T-040](cards/T-040-openfga-relations.md) | Access follows course, group, office and delegation relations | Aitbek | todo | T-035, T-037 | L |
