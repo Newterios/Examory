@@ -2,6 +2,7 @@
 
 Read this when you need to know what was done and why. Newest first, one line per session: `- YYYY-MM-DD [T-NNN title](YYYY-MM/file.md): result`. New entries from [TEMPLATE.md](TEMPLATE.md).
 
+- 2026-12-31 [T-007 Scorer deadline guard, readiness, bounds and retry fixes](2026-12/2026-12-31-T-007-pr-31-scorer-fixes.md): added `deadline_at`, near-deadline/crowd peer guard, processing-time readiness (`8 s` lateness), 500-peer bound, null-group rejection and `OperationalError` retry
 - 2026-12-31 [T-008 Preparation of the merge of the platform core](2026-12/2026-12-31-T-008-core-merge-preparation.md): the core has the present `main`, CI by the rules of T-002 and Go 1.26.12; the login limits of #69 are repaired; the merges wait for T-007 and the approvals
 - 2026-12-31 [T-006 Follow-up cards](2026-12/2026-12-31-T-006-follow-up-cards.md): T-158 is new and T-037 depends on it; some existing cards have more exact checks
 - 2026-12-31 [T-006 Session, admin and event-consumer defects of the Go core](2026-12/2026-12-31-T-006-pr-31-core-fixes.md): fixed on `T-006-core-fixes` for #31, unit and integration tests pass; the pull request waits for the owner
