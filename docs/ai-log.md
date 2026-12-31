@@ -1,6 +1,6 @@
 # AI log: Capstone Project, Assignment 1 (PA1)
 
-This file records how an AI tool was used in the report "Examory. Assignment 1 (PA1). Problem Definition and Related Work" of the Capstone Project course (CP 2026). It belongs to the AI Declaration Form at the end of that report.
+This file records how an AI tool was used in the report "Examory. Assignment 1 (PA1). Problem Definition and Related Work" of the Capstone Project course (CP 2026). It belongs to the AI Use Statement at the end of that report.
 
 | Item | Value |
 |---|---|
