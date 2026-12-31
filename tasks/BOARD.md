@@ -11,9 +11,9 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-001](cards/T-001-agent-workspace.md) | Agent workspace (documents, skills, hooks, board) is in main | Aitbek | done | nothing | M |
 | [T-002](cards/T-002-protect-main-and-ci.md) | Main is protected and CI also checks web, analytics and supply chain | Aitbek | review | T-001 | M |
 | [T-003](cards/T-003-architecture-record-and-privacy.md) | Target architecture and wider scope are recorded, personal data is out of the repository | Aitbek | done | T-001 | M |
-| [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | review | T-002 | S |
+| [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | done | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
-| [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | todo | T-001 | L |
+| [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | review | T-001 | L |
 | [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | todo | T-001 | L |
 | [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | todo | T-002, T-006, T-007 | M |
 | [T-009](cards/T-009-pr-63-web-login.md) | #63: web login keeps the session through network errors, two tabs and sign-out | Syrym | todo | T-008 | M |
