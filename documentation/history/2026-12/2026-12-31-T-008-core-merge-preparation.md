@@ -35,9 +35,9 @@ Branch `T-008-campus-limits`:
 | Check | Result |
 |---|---|
 | New tests of the limits before the repair | failed: 200 passwords checked instead of at most 13 (address) and 8 (account); 200 correct logins of one account instead of at most 33 |
-| `make check` on the final code of `T-008-campus-limits` | @CHECK@ |
-| `make infra && make integration` | @INT@ |
-| `make m4 && make e2e` | @E2E@ |
+| `make check` on the final code of `T-008-campus-limits` | passed |
+| `make infra && make integration` | passed, 28 packages |
+| `make m4 && make e2e` | passed: `TestM4Scenario`, and `TestE2EThroughGateway` of quizzes as in CI |
 | 200 correct logins at one moment through the gateway of the M4 stack | all 200 answered 200 with one account, before the bound of 30 per account was added. With 200 accounts it is tested without nginx, on real PostgreSQL and Redis |
 | `docker compose config` with `AUTH_CAMPUS_CIDRS=203.0.113.0/24` | shows the value in `auth`; without the change it does not |
 | govulncheck, OSV-Scanner 2.8.1, pip-audit 2.10.1 on `ml/service`, gitleaks 8.30.1, actionlint 1.7.12 with shellcheck, zizmor 1.34.0 offline, ruff 0.17.8, Squawk 2.77.0 | no finding that is not accepted. pip-audit reports the `pillow` advisory in `ml/requirements.txt`, accepted by T-002 until 15 February 2027 |
