@@ -381,12 +381,31 @@ export default function DashboardPage() {
               ) : null}
             </div>
           </section>
+        ) : user.role === "teacher" ? (
+          <section className="rounded-[8px] border border-border bg-surface p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <h2 className="text-[16px] font-semibold text-ink">Risk review</h2>
+                <p className="text-[15px] leading-[1.5] text-secondary">
+                  Inspect behavioral anomaly signals, view evidence, and confirm or
+                  dismiss with a reason. Decisions never change grades.
+                </p>
+              </div>
+              <Link
+                href="/risks"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[6px] bg-accent px-4 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover"
+              >
+                <span>Open risk review</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         ) : (
           <section className="rounded-[8px] border border-border bg-surface p-6">
             <h2 className="text-[16px] font-semibold text-ink">Account views</h2>
             <p className="mt-2 text-[15px] leading-[1.5] text-secondary">
-              Teacher risk review and analytics views will appear here when enabled. Quiz
-              taking is available to student accounts.
+              Quiz taking is available to student accounts, and risk review is available
+              to teachers.
             </p>
           </section>
         )}
