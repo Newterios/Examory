@@ -1,6 +1,6 @@
 # platform — shared Go kit for Examory services
 
-Module `github.com/Newterios/Examory/services/platform`. Services depend on it through `replace github.com/Newterios/Examory/services/platform => ../platform` (the repository does not use `go.work`). Go 1.26 (`toolchain go1.26.11`).
+Module `github.com/Newterios/Examory/services/platform`. Services depend on it through `replace github.com/Newterios/Examory/services/platform => ../platform` (the repository does not use `go.work`). Go 1.26 (`toolchain go1.26.12`).
 
 The public API below is deliberately small. Treat it as stable: additive changes are fine, breaking changes need a pull request touching every service. `auth` and `quizzes` are the reference users; `grading` and the anomaly consumer should be built the same way (see "Building a consumer service").
 

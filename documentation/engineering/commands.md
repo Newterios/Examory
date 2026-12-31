@@ -9,7 +9,7 @@ Put `node scripts/ai/quiet.mjs` in front of a noisy command. It prints failures 
 | Tool | Version | For |
 |---|---|---|
 | Docker with Compose | current | the stack |
-| Go | 1.26 for `services/` (toolchain 1.26.11 in `go.mod`), 1.23 or later for `sim/` | Go code |
+| Go | 1.26 for `services/` (toolchain 1.26.12 in `go.mod`), 1.23 or later for `sim/` | Go code |
 | Python | 3.12 | `ml/` |
 | Node.js | 24.15 or later in the 24 line. The packages of `web/` and `analytics/` need at least 22.24 in the 22 line | web, analytics, workspace scripts |
 | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `make vuln`, `make check` |

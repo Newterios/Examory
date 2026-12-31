@@ -2,7 +2,7 @@ module github.com/Newterios/Examory/services/quizzes
 
 go 1.26.10
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 replace github.com/Newterios/Examory/services/platform => ../platform
 
