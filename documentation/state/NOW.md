@@ -11,7 +11,7 @@ Checked against origin/main 00393e3 on 2026-12-31.
 - Present phase: 0, land what exists. T-001 (this workspace) is merged. T-003 is done (#73, #74, #75). T-006 is ready for review on the branch `T-006-core-fixes` (target: the branch of #31). T-157 replaces the git history of all branches soon: do not start long work on an old clone, and ask Aitbek before a push. Next are T-002 and T-007 on `tasks/BOARD.md`.
 - The target design (`documentation/architecture/overview.md`) is planned, not built. Decision records ADR-001 to ADR-023 are accepted; some wait for the university, a lawyer or a hosting offer (`documentation/architecture/decisions/README.md`). The acceptance of the diploma still rests on FR-1 to FR-58 and on 100 users.
 - No detector in an open pull request keeps a 5 % false-positive rate on a quiz it has not seen. Signals in a demo are labelled as not calibrated. Numbers: `documentation/ml/results-today.md`.
-- `main` is not protected on GitHub. CI has no job for `web/` and `analytics/`.
+- `main` is not protected on GitHub yet. T-002 prepared CI workflows for `web/`, `analytics/`, `ml/` discovery and supply chain plus `.github/rulesets/main.json`; the ruleset is applied after T-157, because it blocks a force-push of `main`.
 - Paper deadline for IEEE SIST 2027: 12 February 2027 (`docs/11_paper/sist2027/README.md`).
 <!-- session:end -->
 
