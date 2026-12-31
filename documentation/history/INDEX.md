@@ -2,6 +2,7 @@
 
 Read this when you need to know what was done and why. Newest first, one line per session: `- YYYY-MM-DD [T-NNN title](YYYY-MM/file.md): result`. New entries from [TEMPLATE.md](TEMPLATE.md).
 
+- 2026-12-31 [T-008 Preparation of the merge of the platform core](2026-12/2026-12-31-T-008-core-merge-preparation.md): the core has the present `main`, CI by the rules of T-002 and Go 1.26.12; the login limits of #69 are repaired; the merges wait for T-007 and the approvals
 - 2026-12-31 [T-006 Session, admin and event-consumer defects of the Go core](2026-12/2026-12-31-T-006-pr-31-core-fixes.md): fixed on `T-006-core-fixes` for #31, unit and integration tests pass; the pull request waits for the owner
 - 2026-12-31 [T-155 Skills for the remaining tools](2026-12/2026-12-31-T-155-skills-for-remaining-tools.md): each planned technology has a skill or its official documentation; `openfga` was added to the library, `clickhouse-best-practices` was not
 - 2026-12-31 [T-002 Main protection and CI](2026-12/2026-12-31-T-002-protect-main-and-ci.md): added web, analytics, supply-chain workflows, `scripts/ci/ml_tests.py`, pinned all Actions and prepared `.github/rulesets/main.json`; the ruleset is applied after T-157
