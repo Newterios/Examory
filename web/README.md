@@ -91,6 +91,8 @@ All grading requests run through `fetchWithAuth()` against `/api/grading/*` (pro
 | `GET` | `/api/grading/v1/risks/{riskId}` | Load signal explanation, evidence, attempt summary, `ETag: "v<version>"` (audited) |
 | `POST` | `/api/grading/v1/risks/{riskId}/review` | Confirm or dismiss with `{decision, comment}`, `If-Match`, and `Idempotency-Key` |
 
-## Design Tokens
+## Design Tokens & Accessibility
 
-Colors, typography (`Geist` 400/500/600 with `latin`, `cyrillic`, and `cyrillic-ext` subsets for Kazakh letters `Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`), spacing, border radii (`8px` cards, `6px` buttons/inputs), focus-visible outlines (`2px solid #1F3A5F`, `2px` offset), and `44px` minimum mobile touch targets follow [`student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
+Colors, typography (`Geist` 400/500/600 with `latin`, `cyrillic`, and `cyrillic-ext` subsets for Kazakh letters `Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`), spacing, border radii (`8px` cards, `6px` buttons/inputs), high-contrast control borders (`--border-control: #767E8A`), focus-visible outlines (`2px solid #1F3A5F`, `2px` offset), and `44px` minimum mobile touch targets follow [`student_design_tokens.md`](../docs/04_uml/prototypes/student_design_tokens.md).
+
+Accessibility and UI-state checks (`LMS-48`) are documented in [`docs/accessibility-checklist.md`](docs/accessibility-checklist.md) and verified by `src/__tests__/a11y-and-states.test.tsx` (`axe-core`), `src/__tests__/contrast.test.ts`, and `src/__tests__/route-titles.test.ts`.

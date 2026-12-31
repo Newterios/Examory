@@ -57,3 +57,19 @@ Part 2, #66:
 - Do not add a grade field to the risk screen. Grades stay a separate action (T-020).
 - Do not show student names; no endpoint gives them to a teacher yet.
 - Do not redesign the screens. T-071 and T-072 do that.
+
+## Status note (2026-12-30)
+
+Status: **blocked**. All doable Part 1 (`LMS-47-web-risk-review`, commit `bb581523a18e2c3ee317e10c02d9027b607bf019`) and Part 2 (`LMS-48-web-a11y-states`) code fixes, tests, and honest checklist updates are implemented locally:
+- Part 1 (#65): category-aware evidence views (`risk.behavior_anomaly` `per_question` table, `risk.plagiarism` `matches`/`overlap_spans`, neutral fallback for unknown types); `reference_scope` (`global_train` -> `"compared with simulated data"`, `unavailable` -> `"no reference"`) and `peer_comparison` deadline label; experimental uncalibrated anomaly notice in detail and list; admin access removed (`INV-06`) across `/dashboard`, `/risks`, `/risks/[riskId]`, `RiskReviewDetail`, and `README.md` with zero API requests sent for admins; single evidence fetch on `user?.id`/`user?.role` keeping typed comment across failed reloads; default `Open` list filter with `AbortController` + generation guard discarding stale `Load more` rows; removed requirement numbers and attempt-summary-missing copy on submission signals.
+- Part 2 (#66): expanded `a11y-and-states.test.tsx` to cover all named states (`populated`, `stale`, `empty`, `error`, `aged-stale`) and all 6 real `src/app/` pages in loading & error states; added unique static per-route `metadata.title` layouts + `route-titles.test.ts`; added `--border-control: #767e8a`, removed `/90`, `/70`, `/60` text opacity fading, and added `contrast.test.ts` computing WCAG 2.2 AA ratios from `globals.css`; moved `role="status"` off `<main>` in `dashboard/page.tsx`, moved focus to question container on Next/Previous in `QuizRunner.tsx`, and scoped `aria-invalid` in `LoginForm.tsx` strictly to validation and `401`/credential errors; fixed two defects caught in headless Chrome (`min-h-[44px]` on the header brand `<Link href="/dashboard">` across the 4 inner pages and `flex items-start` icon alignment in `FreshnessBanner.tsx` at 360 px); updated `web/docs/accessibility-checklist.md` honestly.
+
+Browser verification (2026-12-30, `Chrome/159.0.8154.113`, standalone Next.js `16.5.3` build with temporary local mock gateway on `localhost:3011` -> `127.0.0.1:18000`):
+- All 6 routes (`/login`, `/dashboard`, `/quizzes/quiz-1`, `/attempts/att-1`, `/risks`, `/risks/risk-1`) checked at `360x800`, `1440x900`, and `720x450` (`deviceScaleFactor: 2`, 200% zoom reflow): zero horizontal page overflow, zero controls `< 44 px`, zero `[object Object]`, zero `console.error`/`pageerror`, and unique `<title>` per route (`per_question` table scrolls inside `.overflow-x-auto` at 360 px).
+- Keyboard-only walkthrough verified `SkipLink` -> `#main-content`, `/login` sign-in, `QuizRunner` Next/Previous focus move to `<section tabindex="-1">`, `"Submit quiz"` dialog `Tab`/`Shift+Tab` trap + `Escape` focus restore, `/risks` filter buttons, and `/risks/risk-1` reason textarea + confirm button.
+- Kazakh glyphs (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`) verified via `CSS.getPlatformFontsForNode` and screenshot inspection as custom `Geist` / `Geist-SemiBold` with zero fallback.
+
+Blocked on:
+- **Live `make m4` run** (one confirm and one dismiss) waits on `T-010` / `T-008` (PR #31).
+- **Screen-reader smoke check** (NVDA/VoiceOver on `aria-live` timer milestones and alerts) remains `not done` in `web/docs/accessibility-checklist.md`.
+- **Reviews & merges** for PR #65 and PR #66 wait on T-010/T-008 and user approval.

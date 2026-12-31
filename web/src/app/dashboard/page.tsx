@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   LogOut,
   RotateCw,
 } from "lucide-react";
+import { FreshnessBanner } from "@/components/ui/FreshnessBanner";
 import { AuthApiError } from "@/lib/auth/api";
 import { useAuth } from "@/lib/auth/context";
 import { authNavigation } from "@/lib/auth/navigation";
@@ -61,11 +62,15 @@ export default function DashboardPage() {
   const [quizzesTruncated, setQuizzesTruncated] = useState(false);
   const [isLoadingQuizzes, setIsLoadingQuizzes] = useState(true);
   const [quizzesError, setQuizzesError] = useState<string | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [staleError, setStaleError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const hasLoadedQuizzesRef = useRef(false);
 
   const handleRefreshQuizzes = useCallback(() => {
     setIsLoadingQuizzes(true);
     setQuizzesError(null);
+    setStaleError(null);
     setReloadCount((n) => n + 1);
   }, []);
 
@@ -93,10 +98,36 @@ export default function DashboardPage() {
         setQuizzesNowMs(referenceNowMs);
         setQuizzesTruncated(result.truncated);
 
-        if (result.items.length > 0 || !result.error) {
+        if (result.items.length > 0) {
+          hasLoadedQuizzesRef.current = true;
           setQuizzes(sortStudentQuizzes(result.items, referenceNowMs));
+          setLastUpdatedAt(new Date().toISOString());
+          if (result.error) {
+            setStaleError(result.error.message);
+            setQuizzesError(null);
+          } else {
+            setStaleError(null);
+            setQuizzesError(null);
+          }
+          return;
         }
-        setQuizzesError(result.error ? result.error.message : null);
+
+        if (result.error) {
+          if (hasLoadedQuizzesRef.current) {
+            setStaleError(result.error.message);
+            setQuizzesError(null);
+          } else {
+            setQuizzes([]);
+            setQuizzesError(result.error.message);
+          }
+          return;
+        }
+
+        hasLoadedQuizzesRef.current = true;
+        setQuizzes([]);
+        setLastUpdatedAt(new Date().toISOString());
+        setStaleError(null);
+        setQuizzesError(null);
       })
       .finally(() => {
         if (!active) return;
@@ -137,7 +168,11 @@ export default function DashboardPage() {
 
   if (bootstrapError && !user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-screen items-center justify-center bg-page px-4 py-12"
+      >
         <div className="w-full max-w-[420px] space-y-4 rounded-[8px] border border-border bg-surface p-6 sm:p-8">
           <div
             role="alert"
@@ -166,8 +201,14 @@ export default function DashboardPage() {
 
   if (isInitializing || !user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page px-4">
-        <p className="text-[15px] text-secondary">Loading session...</p>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-screen items-center justify-center bg-page px-4"
+      >
+        <p role="status" aria-busy="true" className="text-[15px] text-secondary">
+          Loading session...
+        </p>
       </main>
     );
   }
@@ -193,7 +234,7 @@ export default function DashboardPage() {
             type="button"
             onClick={handleSignOut}
             disabled={isSigningOut}
-            className="flex h-[44px] items-center gap-2 rounded-[6px] border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+            className="flex h-[44px] items-center gap-2 rounded-[6px] border border-border-control bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
@@ -201,7 +242,11 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-[1040px] space-y-6 px-4 py-8 sm:px-6"
+      >
         {connectionError && (
           <div
             role="alert"
@@ -220,7 +265,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleRetryConnection}
               disabled={isRetrying}
-              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+              className="flex h-[44px] shrink-0 items-center justify-center rounded-[6px] border border-error-text bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
             >
               {isRetrying ? "Retrying..." : "Retry"}
             </button>
@@ -245,7 +290,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="flex h-[36px] shrink-0 items-center justify-center rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
+              className="flex h-[44px] shrink-0 items-center justify-center rounded-[6px] border border-error-text bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected disabled:cursor-not-allowed disabled:text-secondary"
             >
               {isSigningOut ? "Retrying..." : "Retry"}
             </button>
@@ -291,7 +336,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={handleRefreshQuizzes}
                 disabled={isLoadingQuizzes}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border-control bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
               >
                 <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>Refresh</span>
@@ -299,6 +344,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="mt-4 space-y-4 border-t border-border pt-4">
+              <FreshnessBanner
+                lastUpdatedAt={lastUpdatedAt}
+                staleError={staleError}
+                onRetry={handleRefreshQuizzes}
+                isRetrying={isLoadingQuizzes}
+              />
+
               {quizzesError && (
                 <div
                   role="alert"
@@ -311,7 +363,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={handleRefreshQuizzes}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-error-border bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-error-text bg-surface px-3 text-[13px] font-medium text-error-text hover:bg-selected"
                   >
                     <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     <span>Retry</span>
@@ -326,8 +378,10 @@ export default function DashboardPage() {
                 </p>
               )}
 
-              {isLoadingQuizzes && quizzes.length === 0 ? (
-                <p className="text-[15px] text-secondary">Loading assigned quizzes...</p>
+              {isLoadingQuizzes && lastUpdatedAt === null ? (
+                <p role="status" aria-busy="true" className="text-[15px] text-secondary">
+                  Loading assigned quizzes...
+                </p>
               ) : quizzes.length === 0 && !quizzesError ? (
                 <p className="text-[15px] text-secondary">
                   No quizzes are assigned to your group yet.
@@ -349,8 +403,8 @@ export default function DashboardPage() {
                             <span
                               className={`inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[12px] font-medium ${
                                 windowStatus === "open"
-                                  ? "border-accent/30 bg-selected text-accent"
-                                  : "border-border bg-page text-secondary"
+                                  ? "border-accent bg-selected text-accent"
+                                  : "border-border-control bg-page text-secondary"
                               }`}
                             >
                               {WINDOW_STATUS_LABELS[windowStatus]}

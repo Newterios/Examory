@@ -271,7 +271,7 @@ export function RiskReviewDetail({
             type="button"
             onClick={() => onReload()}
             disabled={isReloading}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-border-control bg-surface px-3 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
           >
             <RotateCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{isReloading ? "Reloading..." : "Reload signal"}</span>
@@ -648,16 +648,22 @@ export function RiskReviewDetail({
                       rows={5}
                       required
                       aria-invalid={Boolean(formError)}
+                      aria-describedby={
+                        formError
+                          ? "review-comment-error review-comment-help"
+                          : "review-comment-help"
+                      }
                       disabled={isSubmitting}
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="Explain what you verified in the attempt and evidence..."
-                      className="block w-full rounded-[6px] border border-border bg-surface px-3 py-2.5 text-[15px] leading-[1.5] text-ink placeholder:text-secondary disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                      className="block w-full rounded-[6px] border border-border-control bg-surface px-3 py-2.5 text-[15px] leading-[1.5] text-ink placeholder:text-secondary disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
                     />
                   </div>
 
                   {formError && (
                     <div
+                      id="review-comment-error"
                       role="alert"
                       aria-live="polite"
                       className="flex items-start gap-2 rounded-[6px] border border-error-border bg-error-bg px-3 py-2.5 text-[13px] leading-5 text-error-text"
@@ -671,7 +677,7 @@ export function RiskReviewDetail({
                     </div>
                   )}
 
-                  <p className="text-[13px] text-secondary">
+                  <p id="review-comment-help" className="text-[13px] text-secondary">
                     Required for either decision.
                   </p>
 
@@ -702,7 +708,7 @@ export function RiskReviewDetail({
                       type="button"
                       onClick={() => void handleReview("dismissed")}
                       disabled={isSubmitting}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[15px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[15px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
                     >
                       {submittingDecision === "dismissed" ? (
                         <Loader2
@@ -731,33 +737,35 @@ export function RiskReviewDetail({
                 </p>
               )
             ) : risk.review ? (
-              <dl className="mt-5 space-y-3 border-t border-border pt-4 text-[13px]">
-                <div>
-                  <dt className="text-secondary">Recorded decision</dt>
-                  <dd className="mt-1 text-[15px] font-semibold capitalize text-ink">
-                    {risk.review.decision}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-secondary">Reviewer</dt>
-                  <dd className="mt-1 break-all text-ink">{risk.review.reviewer_id}</dd>
-                </div>
-                <div>
-                  <dt className="text-secondary">Reviewed at</dt>
-                  <dd className="mt-1 text-ink">
-                    {formatAlmatyDateTime(risk.review.reviewed_at)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-secondary">Reason</dt>
-                  <dd className="mt-1 whitespace-pre-wrap rounded-[6px] border border-border bg-page p-3 text-[15px] leading-[1.5] text-ink">
-                    {risk.review.comment}
-                  </dd>
-                </div>
+              <div className="mt-5 space-y-3 border-t border-border pt-4">
+                <dl className="space-y-3 text-[13px]">
+                  <div>
+                    <dt className="text-secondary">Recorded decision</dt>
+                    <dd className="mt-1 text-[15px] font-semibold capitalize text-ink">
+                      {risk.review.decision}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-secondary">Reviewer</dt>
+                    <dd className="mt-1 break-all text-ink">{risk.review.reviewer_id}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-secondary">Reviewed at</dt>
+                    <dd className="mt-1 text-ink">
+                      {formatAlmatyDateTime(risk.review.reviewed_at)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-secondary">Reason</dt>
+                    <dd className="mt-1 whitespace-pre-wrap rounded-[6px] border border-border bg-page p-3 text-[15px] leading-[1.5] text-ink">
+                      {risk.review.comment}
+                    </dd>
+                  </div>
+                </dl>
                 <p className="pt-1 text-[13px] text-secondary">
                   This decision is final and did not change the grade.
                 </p>
-              </dl>
+              </div>
             ) : (
               <p className="mt-5 border-t border-border pt-4 text-[13px] text-secondary">
                 This signal has been finalized.

@@ -138,6 +138,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
 
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const submitButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const questionHeadingRef = useRef<HTMLDivElement | null>(null);
 
   const updateSaveState = useCallback(
@@ -820,7 +821,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
     });
   }, [activeQuestion, attempt.status, ensureQuestionShown]);
 
-  // Modal keyboard focus and Escape dismissal.
+  // Modal keyboard focus trap and Escape dismissal.
   useEffect(() => {
     if (!isSubmitOpen) return;
     cancelButtonRef.current?.focus();
@@ -829,6 +830,23 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
       if (event.key === "Escape" && !isSubmitting) {
         setIsSubmitOpen(false);
         submitButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
@@ -843,6 +861,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
         flushQuestion(activeId);
       }
       setCurrentIndex(clamped);
+      questionHeadingRef.current?.focus();
     },
     [currentIndex, flushQuestion, totalQuestions],
   );
@@ -1123,10 +1142,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
                         : hasError
                           ? "border-error-border bg-error-bg text-error-text"
                           : isPending
-                            ? "border-warning/40 bg-[#FFFBEB] text-warning"
+                            ? "border-warning bg-[#FFFBEB] text-warning"
                             : isConfirmed
-                              ? "border-accent/40 bg-selected text-ink hover:bg-track"
-                              : "border-border bg-surface text-secondary hover:bg-selected hover:text-ink"
+                              ? "border-accent bg-selected text-ink hover:bg-track"
+                              : "border-border-control bg-surface text-secondary hover:bg-selected hover:text-ink"
                     }`}
                   >
                     <span>{idx + 1}</span>
@@ -1229,7 +1248,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
                         className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[6px] border px-3.5 py-2.5 text-[15px] leading-[1.5] transition-colors ${
                           checked
                             ? "border-accent bg-selected text-ink"
-                            : "border-border bg-surface text-ink hover:bg-page"
+                            : "border-border-control bg-surface text-ink hover:bg-page"
                         }`}
                       >
                         <input
@@ -1286,7 +1305,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
                   type="button"
                   onClick={() => navigateToQuestion(currentIndex - 1)}
                   disabled={currentIndex === 0}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border bg-surface px-4 text-[13px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-border-control bg-surface px-4 text-[13px] font-medium text-ink transition-colors hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
                 >
                   <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   <span>Previous</span>
@@ -1330,7 +1349,10 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
           aria-modal="true"
           aria-labelledby="submit-dialog-title"
         >
-          <div className="w-full max-w-[480px] rounded-[8px] border border-border bg-surface p-6">
+          <div
+            ref={dialogRef}
+            className="w-full max-w-[480px] rounded-[8px] border border-border bg-surface p-6"
+          >
             <h2
               id="submit-dialog-title"
               className="text-[22px] font-semibold leading-tight text-ink"
@@ -1439,7 +1461,7 @@ export function QuizRunner({ initialAttempt }: QuizRunnerProps) {
                   submitButtonRef.current?.focus();
                 }}
                 disabled={isSubmitting}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-border bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-border-control bg-surface px-4 text-[13px] font-medium text-ink hover:bg-selected disabled:cursor-not-allowed disabled:bg-selected disabled:text-secondary"
               >
                 Keep working
               </button>
