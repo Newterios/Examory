@@ -37,7 +37,7 @@ def jobs(text: str) -> dict[str, dict[str, str]]:
 
 
 def triggers(text: str) -> str:
-    match = re.search(r"^on:\n(.*?)^\S", text, re.S | re.M)
+    match = re.search(r"^on:\n(.*?)^\S", text, re.DOTALL | re.MULTILINE)
     return match.group(1) if match else ""
 
 
