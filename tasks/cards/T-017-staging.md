@@ -12,6 +12,7 @@ One command deploys a tag of `main` to the staging server: web client, HTTPS, cl
 - `documentation/operations/runbooks.md` (part "Restore")
 - `docker-compose.yml`, `gateway/nginx.conf`, `scripts/dev-env.sh`
 - `services/auth/README.md` (configuration table)
+- `documentation/security/private/T-017.md` (local file, ask Aitbek when it is missing)
 
 ## Do
 
