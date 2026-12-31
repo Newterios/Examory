@@ -40,26 +40,25 @@ It is a library. It has no process, port or database of its own.
 | Part | Value in the code |
 |---|---|
 | Access token | EdDSA only, type `at+jwt`, issuer and audience checked, 30 s clock tolerance, lifetime up to 1 hour |
-| Key cache | 5 minutes; an unknown key id causes at most one refresh per 30 s |
+| Key cache | 5 minutes, then refreshed in the background; only an unknown key id waits (up to 5 s), at most one refresh per 30 s; while `auth` is down the old set is served until 1 hour after the last successful fetch |
 | HTTP server | header timeout 5 s, read 15 s, write 30 s, idle 120 s, graceful stop 20 s |
-| Database pool | statement and lock timeout 5 s, 10 connections by default |
+| Database pool | statement and lock timeout 5 s, 10 connections by default; `InTx` waits up to 5 s for a connection and its code must not use the pool |
 | Relay | 100 rows per tick, retry from 200 ms to 30 s, sent rows deleted after 72 hours, one active relay per database |
 | Order | rows with the same partition key are sent strictly in order |
 | Delivery | at least once; a repeat has identical bytes and the same `event_id` |
-| Consumer | offset is committed after the handler's transaction |
+| Consumer | offset is committed after the handler's transaction; temporary errors are retried without a limit (100 ms to 30 s); data that PostgreSQL refuses is rejected after 10 refusals; the offset waits until the rejected record is stored |
 
 ## Known defects
 
-- The consumer gives up after 10 attempts (about 51 s in the review) and commits the offset, so a longer database outage loses the event.
+- One consumer handles all its partitions in one loop: while one event waits for the database, all others wait too.
 - 100 waiting rows of one failing key fill the relay batch and stop all other keys.
-- The key cache holds a lock while it calls `auth`; if `auth` hangs, requests in other services wait up to 5 s.
 - `courseaccess` turns every failure into one error without a cause and writes no log; a missing address or token does not stop the service at start.
 - There are no metrics and no traces.
 - A module that pins an older `golang.org/x/net` stops compiling after #31 is merged, although git shows no conflict. Run `go mod tidy` in each module.
 
 ## In the target (planned)
 
-- A failed event goes to a dead-letter topic of the consumer, with a tool that replays it. Temporary errors are retried without a limit.
+- A failed event goes to a dead-letter topic of the consumer, with a tool that replays it.
 - Tokens carry audience, client, `act` claim and scopes. A route refuses delegated tokens until it opts in, see [ADR-012](../decisions/ADR-012-delegated-access.md).
 - `courseaccess` is replaced by OpenFGA checks, see [ADR-007](../decisions/ADR-007-authorization.md).
 - River runs jobs inside a service, see [ADR-018](../decisions/ADR-018-jobs-and-long-processes.md).

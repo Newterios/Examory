@@ -78,7 +78,7 @@ Effect: the services of that database stop. Today one PostgreSQL server holds al
 1. Today: `docker compose ps postgres`, `docker compose logs --tail 200 postgres`. Check disk space before a restart.
 2. `docker compose restart postgres`. Services reconnect by themselves. Check `docker compose ps` until all are healthy.
 3. If PostgreSQL reports damaged files, stop. Copy the volume and go to [Restore](#restore).
-4. Outage longer than about 50 seconds: consumers of #31 give up on an event after 10 attempts and move on. Send the period again. Events that were already handled are skipped by their id.
+4. Consumers wait for the database and continue by themselves, also after hours: no event is skipped. Check that `grading` logs no more "event processing failed; retrying". Only after a [restore](#restore) from a backup, when the database is older than the consumer position, send the period again. Events that were already handled are skipped by their id.
 
 ```bash
 docker compose stop grading

@@ -3,12 +3,12 @@
 Read this at the start of every session. It says only what is true today. Claude Code prints the marked block by itself.
 
 <!-- session:start -->
-Checked against origin/main a83e5ec on 2026-12-31.
+Checked against origin/main 0145a19 on 2026-12-31.
 
 - Main holds documents, the behaviour simulator (`sim/`) and offline ML (`ml/`). It has no platform service, no web client.
 - 34 of the 36 pull requests listed in `documentation/state/pull-requests.md` are open; #62 and #35 are merged. Newer ones, for example #80 and #81, are not in this count: `node scripts/ai/prs.mjs` shows all. The platform core is #31 (auth, quizzes, grading, anomaly scorer, gateway, `Makefile`). Everything else builds on it. Order and defects: `documentation/state/pull-requests.md`.
 - Next milestone M4, 31 January 2027, on staging: a student signs in, opens a course, takes a quiz; the scorer raises a signal; the teacher sees the evidence and decides.
-- Present phase: 0, land what exists. Merged into `main`: T-001 (#72), T-003 (#73, #74, #75), the CI of T-002 (#76, #78), T-155 (#77) and T-004 (#62, #35). T-006 (#79) is merged into the branch of #31 and reaches `main` with T-008. T-007, the scorer repair in #31, blocks T-008, the merge of #31 and #69.
+- Present phase: 0, land what exists. Merged into `main`: T-001 (#72), T-003 (#73, #74, #75), the CI of T-002 (#76, #78), T-155 (#77) and T-004 (#62, #35). T-006 (#79) and T-007 (#82) are merged into the branch of #31 and reach `main` with T-008. #31 now waits for the contract approvals of all three members and two reviews.
 - T-157 replaces the git history of all branches soon. Push finished work before it, and do not start long work on an old clone. Aitbek names the moment; from then on nobody pushes until the new clone.
 - The target design (`documentation/architecture/overview.md`) is planned, not built. Decision records ADR-001 to ADR-023 are accepted; some wait for the university, a lawyer or a hosting offer (`documentation/architecture/decisions/README.md`). The acceptance of the diploma still rests on FR-1 to FR-58 and on 100 users.
 - No detector in an open pull request keeps a 5 % false-positive rate on a quiz it has not seen. Signals in a demo are labelled as not calibrated. Numbers: `documentation/ml/results-today.md`.

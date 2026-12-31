@@ -33,7 +33,7 @@ The `main` branch ruleset is defined in [`.github/rulesets/main.json`](../../.gi
 - Pull request required before merging into `main`; direct pushes are refused.
 - At least one approving review from another member; stale approvals are dismissed after a new push; the last pusher cannot approve alone.
 - All review conversations must be resolved.
-- Required GitHub Actions checks (by job name) must pass: `ci.yml`, `agent-workspace.yml`, `web.yml`, `analytics.yml` and `supply-chain.yml`. None of them uses a `paths` filter, so every check finishes green when `web/`, `analytics/` or SQL migrations are not present yet.
+- Required GitHub Actions checks (by job name) must pass: `ci.yml`, `agent-workspace.yml`, `web.yml`, `analytics.yml` and `supply-chain.yml`. None of them uses a `paths` filter, so every check finishes green when `web/`, `analytics/` or SQL migrations are not present yet. A required job has no `if` and no `needs`, because GitHub counts a skipped job as passed. `scripts/ci/test_ruleset.py` checks this and compares the names in the ruleset with the jobs.
 - Force pushes and branch deletion are blocked, with no bypass actors.
 
 ## Order of merging

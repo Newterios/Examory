@@ -63,7 +63,6 @@ Without #69 an address may send 20 logins in 5 minutes, which blocks a class beh
 
 ## Known defects
 
-- Any database error during a refresh ends the session, so a short outage signs students out.
 - Two browser tabs that refresh with the same cookie end the session: there is no grace period.
 - The variables of #69 are read by the service but not passed in `docker-compose.yml`.
 - One role and one group per person. The university needs several.
