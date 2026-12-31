@@ -14,15 +14,15 @@ YouTrack (project `LMS`) mirrors this board. The number is named in the card. Wh
 | [T-004](cards/T-004-pr-62-35-documents.md) | #62 and #35: AI log wording and stage-2 backlog are merged | Aitbek | done | T-002 | S |
 | [T-005](cards/T-005-pr-38-44-offline-studies.md) | #38 and #44: code winnowing and AI-text studies are merged | Yerdaulet | todo | T-002 | S |
 | [T-006](cards/T-006-pr-31-core-fixes.md) | #31: session, admin and event-consumer defects of the Go core are fixed | Aitbek | review | T-001 | L |
-| [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | todo | T-001 | L |
-| [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | todo | T-002, T-006, T-007 | M |
+| [T-007](cards/T-007-pr-31-scorer-fixes.md) | #31: the scorer stops flagging classes that finish at a common deadline | Yerdaulet | review | T-001 | L |
+| [T-008](cards/T-008-pr-31-69-merge-core.md) | #31 and #69: the platform core with campus login limits is merged | Aitbek | doing | T-002, T-006, T-007 | M |
 | [T-009](cards/T-009-pr-63-web-login.md) | #63: web login keeps the session through network errors, two tabs and sign-out | Syrym | todo | T-008 | M |
 | [T-010](cards/T-010-pr-64-quiz-screen.md) | #64: the quiz screen shows the server time and never hides an unsaved answer | Syrym | todo | T-009 | L |
 | [T-011](cards/T-011-pr-65-66-risk-review-a11y.md) | #65 and #66: risk review shows all evidence and the accessibility claims are true | Syrym | todo | T-010 | L |
 | [T-012](cards/T-012-pr-43-courses.md) | #43: courses service compiles on the new core and respects course status | Yerdaulet | todo | T-008 | M |
 | [T-013](cards/T-013-pr-48-text-overlap.md) | #48: text overlap never accuses the author and says what it did not check | Yerdaulet | todo | T-012 | L |
 | [T-014](cards/T-014-pr-50-70-course-access.md) | #50 and #70: access follows course membership and answers are saved when courses is down | Yerdaulet | todo | T-013 | L |
-| [T-015](cards/T-015-pr-40-42-scorer-evidence.md) | #40 and #42: scorer metrics, processing status and per-question evidence are merged | Yerdaulet | todo | T-008 | M |
+| [T-015](cards/T-015-pr-40-42-scorer-evidence.md) | #40 and #42: scorer metrics, processing status and per-question evidence are merged | Yerdaulet | review | T-008 | M |
 | [T-016](cards/T-016-m4-course-page.md) | Student opens a course and starts its quiz in the web client | Syrym | todo | T-011, T-012 | M |
 | [T-017](cards/T-017-staging.md) | Staging runs main with TLS, backups and one restored copy | Aitbek | todo | T-008, T-009 | L |
 | [T-018](cards/T-018-m4-e2e-in-ci.md) | The M4 scenario and its refusals run in CI in a real browser | Aitbek | todo | T-014, T-015, T-016 | L |

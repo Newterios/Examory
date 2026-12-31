@@ -40,14 +40,14 @@ All are internal, on port 8081. The port is not published and not available thro
 | out | `ai.risk`, key is the attempt id | `risk.behavior_anomaly`, producer name `integrity` |
 | in, separate worker of #53 | `lms.grades` | `risk.reviewed`, to remove confirmed attempts from the reference |
 
-An attempt is scored when its peers of plus or minus 5 s can have arrived. The signal id is calculated from model, version and attempt, so a repeat cannot create a second signal.
+An attempt is scored 5 s plus `ANOMALY_LATENESS_SECONDS` after it was received, so that its peers of plus or minus 5 s can arrive. A temporary database error or a defect of the code on one attempt puts it off for a later try, and the others go on. The signal id is calculated from model, version and attempt, so a repeat cannot create a second signal.
 
 ## Tables
 
 | Table | Content | From |
 |---|---|---|
 | `quiz_events` | raw events, once per `event_id` | #31 |
-| `attempts` | state, raw score, level, reason | #31 |
+| `attempts` | state, raw score, level, reason, tries and time of the next try | #31 |
 | `risk_outbox` | signals waiting for Kafka | #31 |
 | `attempt_model_scores` | scores of both detectors | #39 |
 | `reference_exclusions`, `quiz_reference_versions`, `quiz_reference_heads` | versioned references | #53 |
@@ -58,17 +58,14 @@ An attempt is scored when its peers of plus or minus 5 s can have arrived. The s
 |---|---|---|
 | `ANOMALY_MODEL_PATH` | required | model file, built with `make anomaly-model` |
 | `ANOMALY_MODEL_SHA256` | empty | always set it: the file is a Python pickle, and loading a pickle runs code |
-| `ANOMALY_LATENESS_SECONDS` | 5 | how long to wait for late events |
+| `ANOMALY_LATENESS_SECONDS` | 8 | how long to wait for late events |
 | `ANOMALY_LIVE_REFERENCE` (#53) | 0 | references from the same quiz |
 | `ANOMALY_PUBLISH_MODEL` (#39) | `quantile_rules` | which detector publishes |
 
 ## Known defects
 
-- Honest students who finish together at the closing time look synchronous and get signals. This includes the automatic submit of the web client. It also affects #52.
-- An event of another group can end the wait too early, so a peer is missing from the evidence.
-- A database error during scoring gives the final state `not_scorable`; nobody scores the attempt again.
-- An event without a group stops the scorer until the record is removed.
-- A signal with more than 500 peers does not fit the schema and is lost.
+- Peers are not compared within 10 minutes of the deadline of an attempt, after a timeout, and when three or more students submit within 5 s. This stops the false signals of a class that ends together, but people who work together are missed there: 32 of 36 synthetic cases near the deadline. A quiz of 10 minutes or less has no peer comparison. Numbers: `ml/service/README.md`.
+- #52 was built before this rule and has to take it over.
 - Only complete quizzes with one point per question can be scored before #52. With #52 a nearly empty attempt looks anomalous.
 - The whole group is scored again for each attempt: 142 s for a group of 300 in a local measurement of the review.
 - #53: one teacher confirmation can switch the detector off for the quiz until the next hourly rebuild, and a suppressed attempt is shown as `scored`.
