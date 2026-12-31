@@ -197,4 +197,26 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: |
           set -euo pipefail
-          find services -path '*/migrations/*.sql' -type f -print0 | sort -z | xargs -0 "$RUNNER_TEMP/squawk"
+          # Accepted until 2027-02-15 for these three files only: their integer columns
+          # hold scores, counters, positions, time limits, versions and Kafka partitions.
+          # Keys are uuid or bigint. An applied file cannot change (the migrator compares
+          # checksums), so before staging keeps data (T-017) use bigint or an ignore
+          # comment there. After the date this job fails until that is done.
+          first=(
+            services/grading/internal/adapters/postgres/migrations/0001_init.sql
+            services/platform/outbox/migrations/0001_outbox.sql
+            services/quizzes/internal/adapters/postgres/migrations/0001_init.sql
+          )
+          accepted=()
+          if [ "$(date -u +%Y-%m-%d)" \< "2027-02-15" ]; then
+            # The flag replaces the list of .squawk.toml, so it repeats its two rules.
+            accepted=("--exclude=require-lock-timeout,require-statement-timeout,prefer-bigint-over-int")
+          fi
+          "$RUNNER_TEMP/squawk" "${accepted[@]}" "${first[@]}"
+          others=()
+          while IFS= read -r file; do
+            [[ " ${first[*]} " == *" $file "* ]] || others+=("$file")
+          done < <(find services -path '*/migrations/*.sql' -type f | sort)
+          if [ "${#others[@]}" -gt 0 ]; then
+            "$RUNNER_TEMP/squawk" "${others[@]}"
+          fi

@@ -60,7 +60,7 @@ A review needs `If-Match` and `Idempotency-Key`. A grade needs `Idempotency-Key`
 - With #50 the list reads all signals of the platform and asks `courses` about each pair of course and group.
 - With #50 a teacher loses a signal when the group leaves the course.
 - A signal with a new optional field is rejected, because the schema allows no unknown fields.
-- The record of a rejected event goes to the same database that failed.
+- The record of a rejected event goes to the same database as the data. While it is down the consumer waits and repeats, so nothing is lost and nothing moves.
 - A second correction can overwrite the first without a warning: the grade route has no `If-Match`. The history keeps both.
 - A student who changes group cannot read the grade of an old attempt.
 - The processing state of an attempt (pending, not scorable, failed) is not shown to the teacher.
